@@ -16,6 +16,7 @@ Behavioral model of the board's SDR SDRAM, used only in simulation. The generics
 | `row_bits` | natural | 13 | row address bits |
 | `bank_bits` | natural | 2 | bank address bits |
 | `col_bits` | natural | 10 | column address bits |
+| `cas_ck` | natural, 2 or 3 | `CAS_LATENCY` (3) | CAS latency the model expects in the mode register and applies to reads; with 2 and a period shorter than `T_CK_CL2_PS` the simulation fails |
 
 ### 2.2. Chip ports
 

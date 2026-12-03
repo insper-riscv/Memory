@@ -21,6 +21,7 @@ The chip times come from [sdram_pkg](sdram_pkg.md) and are compared with the dat
 | `row_bits` | natural | 13 | row address bits of the chip |
 | `bank_bits` | natural | 2 | bank address bits of the chip |
 | `col_bits` | natural | 10 | column address bits of the chip, at most 10 because bit 10 of `o_dram_addr` is the auto-precharge |
+| `cas_ck` | natural, 2 or 3 | `CAS_LATENCY` (3) | CAS latency in clocks, programmed into the mode register; 2 requires a period of at least `T_CK_CL2_PS` |
 
 ### 2.2. Request ports
 

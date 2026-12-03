@@ -16,6 +16,7 @@ Modelo comportamental da SDRAM SDR da placa, usado só em simulação. Os generi
 | `row_bits` | natural | 13 | bits do endereço de linha |
 | `bank_bits` | natural | 2 | bits do endereço de banco |
 | `col_bits` | natural | 10 | bits do endereço de coluna |
+| `cas_ck` | natural, 2 ou 3 | `CAS_LATENCY` (3) | latência CAS que o modelo espera no registrador de modo e aplica à leitura; com 2 e período menor que `T_CK_CL2_PS` a simulação falha |
 
 ### 2.2. Portas do chip
 

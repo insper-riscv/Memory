@@ -19,16 +19,17 @@ ADDR_BITS = 24  # 64 MB of 32-bit words, for the 16-bit chip of the DE0-CV
 PS_PER_NS = 1000
 
 
-def mem_ns(dut: Dut) -> int:
+def mem_ns(dut: Dut) -> float:
     """Return the period of the memory clock, in ns.
 
     The design takes it from its `tck_ps` generic (7000 for the 142.857
     MHz controller, 10000 for the controller on a 100 MHz core clock); a
-    design that does not expose the generic runs at `MEM_NS`.
+    design that does not expose the generic runs at `MEM_NS`. The period
+    may have a fraction of ns (7500 ps).
 
     """
     try:
-        return int(dut.tck_ps.value) // PS_PER_NS
+        return int(dut.tck_ps.value) / PS_PER_NS
     except AttributeError, ValueError:
         return MEM_NS
 

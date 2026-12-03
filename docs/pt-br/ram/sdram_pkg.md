@@ -15,6 +15,7 @@ O pacote não tem portas nem generics. Exporta constantes, uma função e nenhum
 | Constante | Valor | Significado |
 | :--- | ---: | :--- |
 | `T_CK_PS` | 7000 | período do clock que as contagens de ciclos assumem, em ps |
+| `T_CK_CL2_PS` | 7500 | menor período do clock com latência CAS 2, em ps |
 | `T_RCD_PS` | 15000 | ACTIVE até READ ou WRITE, em ps |
 | `T_RP_PS` | 15000 | PRECHARGE até ACTIVE, em ps |
 | `T_RAS_PS` | 42000 | ACTIVE até PRECHARGE, em ps |
@@ -25,7 +26,7 @@ O pacote não tem portas nem generics. Exporta constantes, uma função e nenhum
 | `T_INIT_PS` | 200000000 | espera com clock estável antes do primeiro comando, em ps |
 | `T_REFI_PS` | 7812500 | intervalo entre refreshes, em ps |
 | `INIT_REFRESHES` | 8 | comandos AUTO REFRESH da sequência de energização |
-| `CAS_LATENCY` | 3 | latência CAS, em clocks |
+| `CAS_LATENCY` | 3 | latência CAS padrão, em clocks |
 
 ### 2.2. Registrador de modo
 
@@ -35,7 +36,7 @@ O pacote não tem portas nem generics. Exporta constantes, uma função e nenhum
 | :--- | :--- | :--- |
 | 2 a 0 | `001` | rajada de 2 beats de 16 bits, o que forma uma palavra de 32 bits (`dram_mode_register` troca por `000`, rajada de 1 beat, quando o chip tem 32 bits de dados) |
 | 3 | `0` | rajada sequencial |
-| 6 a 4 | `011` | latência CAS 3 |
+| 6 a 4 | `011` | latência CAS, `011` para 3 (padrão) ou `010` para 2 |
 | 9 | `0` | escritas também em rajada |
 | 12 a 10 e 8 a 7 | `0` | reservados |
 
@@ -66,7 +67,7 @@ Cada comando é o vetor formado por chip select, RAS, CAS e write enable, todos 
 | `dram_beats` | `dq_width` | beats que movem uma palavra de 32 bits, $32 / \text{dq\_width}$ |
 | `dram_word_addr_bits` | `row_bits`, `bank_bits`, `col_bits`, `dq_width` | largura do endereço de palavra de 32 bits |
 | `dram_a_bits` | `row_bits`, `col_bits` | largura do barramento de endereço do chip, o maior entre `row_bits` e `col_bits` + 1 |
-| `dram_mode_register` | `dq_width` | `MODE_REG` com a rajada de $32 / \text{dq\_width}$ beats nos bits 2 a 0 (`001` para 16 bits, `000` para 32 bits) |
+| `dram_mode_register` | `dq_width` e `cas_ck` (padrão `CAS_LATENCY`) | `MODE_REG` com a rajada de $32 / \text{dq\_width}$ beats nos bits 2 a 0 (`001` para 16 bits, `000` para 32 bits) e a latência CAS nos bits 6 a 4 |
 | `dram_fit_a` | valor de 13 bits e `a_bits` | o valor no barramento de endereço do chip, com zeros acima e corte do que não cabe |
 
 ## 3. Comportamento

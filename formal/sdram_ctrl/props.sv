@@ -20,6 +20,9 @@
 `ifndef DQ
 `define DQ 16     // largura do barramento de dados do chip: 16 (rajada de 2) ou 32 (rajada de 1)
 `endif
+`ifndef CL
+`define CL 3      // latência CAS programada no registrador de modo: 2 ou 3
+`endif
 `ifndef INIT
 `define INIT 6
 `endif
@@ -37,8 +40,9 @@ module props (input clk);
   localparam C_RCD = `C_RCD, C_RP = `C_RP, C_RC = `C_RC, C_RFC = `C_RFC, T_MRD = 2, N_INIT_REF = 8;
   localparam [3:0] NOP = 4'b0111, ACTIVE = 4'b0011, READ = 4'b0101, WRITE = 4'b0100, PRE = 4'b0010, REF = 4'b0001, LMR = 4'b0000;
   localparam DQ = `DQ, AW = 24 + (`DQ == 32);
-  // O registrador de modo: latência CAS 3, sequencial, rajada de 2 beats (16 bits) ou de 1 (32 bits).
-  localparam [12:0] MODE = (`DQ == 32) ? 13'b0000000110000 : 13'b0000000110001;
+  // O registrador de modo: latência CAS CL, sequencial, rajada de 2 beats (16 bits) ou de 1 (32 bits).
+  localparam [2:0] CL_BITS = `CL;
+  localparam [12:0] MODE = {6'b0, CL_BITS, 1'b0, (`DQ == 32) ? 3'b000 : 3'b001};
 
   (* anyseq *) wire rst, req_tog, we, line;
   (* anyseq *) wire [AW-1:0] addr;

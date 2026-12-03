@@ -43,7 +43,9 @@ entity sdram_model is
         -- Bits do endereço de banco.
         bank_bits : natural := 2;
         -- Bits do endereço de coluna (no máximo 10).
-        col_bits  : natural := 10
+        col_bits  : natural := 10;
+        -- Latência CAS em clocks que o controlador deve programar.
+        cas_ck    : natural range 2 to 3 := CAS_LATENCY
     );
     port (
         -- Clock do módulo.
@@ -97,7 +99,7 @@ architecture rtl of sdram_model is
     constant BEATS  : natural                                                        := dram_beats(dq_width);
     -- Valor do registrador de modo que o controlador deve carregar, no barramento de endereço do chip.
     constant MODE_A : std_logic_vector(dram_a_bits(row_bits, col_bits) - 1 downto 0) :=
-        dram_fit_a(dram_mode_register(dq_width), dram_a_bits(row_bits, col_bits));
+        dram_fit_a(dram_mode_register(dq_width, cas_ck), dram_a_bits(row_bits, col_bits));
 
     -- Dado de um beat nos pinos DQ.
     subtype unit_t is std_logic_vector(dq_width - 1 downto 0);
@@ -249,6 +251,10 @@ architecture rtl of sdram_model is
     end function key_of;
 
 begin
+
+    assert cas_ck /= 2 or tck_ps >= T_CK_CL2_PS
+        report "SDRAM model: clock period shorter than the chip allows at CAS latency 2"
+        severity failure;
 
     io_dq <= dq_drv when dq_oe = '1' else (others => 'Z');
 
@@ -589,8 +595,8 @@ begin
                         -- primeiro beat lançado CL bordas depois desta, os seguintes uma borda depois do anterior
                         for k in 0 to BEATS - 1 loop
 
-                            rd_pipe(CAS_LATENCY + k).valid := true;
-                            rd_pipe(CAS_LATENCY + k).data  := mem.read(key + k);
+                            rd_pipe(cas_ck + k).valid := true;
+                            rd_pipe(cas_ck + k).data  := mem.read(key + k);
 
                         end loop;
 

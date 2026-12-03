@@ -11,6 +11,7 @@
 
 library ieee;
 use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
 
 package sdram_pkg is
 
@@ -37,7 +38,10 @@ package sdram_pkg is
     -- Comandos AUTO REFRESH da sequência de energização (datasheet: pelo menos 2).
     constant INIT_REFRESHES : natural := 8;
 
-    -- Latência CAS em clocks.
+    -- Menor período de clock com latência CAS 2 no grau -7.
+    constant T_CK_CL2_PS    : natural := 7500;
+
+    -- Latência CAS padrão em clocks.
     constant CAS_LATENCY : natural                       := 3;
     -- Registrador de modo: rajada de 2 (uma palavra de 32 bits), sequencial, latência CAS 3, escritas em rajada.
     constant MODE_REG    : std_logic_vector(12 downto 0) := "0000000110001";
@@ -72,9 +76,10 @@ package sdram_pkg is
     -- Largura do barramento de endereço do chip: cabe a linha, e a coluna mais o bit A10 de auto-precharge.
 
     function dram_a_bits (row_bits, col_bits : natural) return natural;
-    -- Valor do registrador de modo para a rajada da largura dq_width (latência CAS e modo sequencial de MODE_REG).
+    -- Valor do registrador de modo para a rajada da largura dq_width e a latência CAS cas_ck (modo sequencial de
+    -- MODE_REG).
 
-    function dram_mode_register (dq_width : natural) return std_logic_vector;
+    function dram_mode_register (dq_width : natural; cas_ck : natural := CAS_LATENCY) return std_logic_vector;
     -- Valor de 13 bits no barramento de endereço do chip de a_bits bits: zeros acima e corte do que não cabe.
 
     function dram_fit_a (v : std_logic_vector(12 downto 0); a_bits : natural) return std_logic_vector;
@@ -119,12 +124,14 @@ package body sdram_pkg is
 
     end function dram_a_bits;
 
-    function dram_mode_register (dq_width : natural) return std_logic_vector is
+    function dram_mode_register (dq_width : natural; cas_ck : natural := CAS_LATENCY) return std_logic_vector is
 
         -- Registrador de modo montado.
         variable mode : std_logic_vector(12 downto 0) := MODE_REG;
 
     begin
+
+        mode(6 downto 4) := std_logic_vector(to_unsigned(cas_ck, 3));
 
         if dram_beats(dq_width) = 1 then
             mode(2 downto 0) := "000";
