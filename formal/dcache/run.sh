@@ -48,7 +48,8 @@ start_mutant hit_store_address_lost "s/wr_a_q <= i_addr(INDEX_BITS + 3 downto 2)
 start_mutant write_back_on_hit    "s/elsif (write_through or is_rom = '1' or i_bypass = '1') and i_wren = '1' then/elsif (is_rom = '1' or i_bypass = '1') and i_wren = '1' then/"
 start_mutant byteena_lost         "s/d_be_i    <= i_byteena;/d_be_i    <= (others => '1');/"
 start_mutant fill_word_swapped    "s/i_d_rdata_x(XLEN - 1 downto 0)[[:space:]]*when cnt = \"01\" else/i_d_rdata_x(2 * XLEN - 1 downto XLEN) when cnt = \"01\" else/"
-start_mutant hit_ignores_tag      "s/hit     <= valid(to_integer(unsigned(cur_idx))) when tag_rd = req_tag else '0';/hit     <= valid(to_integer(unsigned(cur_idx)));/"
+start_mutant hit_ignores_tag      "s/hit     <= valid_rd and not rq_q when tag_rd = req_tag else '0';/hit     <= valid_rd and not rq_q;/"
+start_mutant hit_ignores_valid    "s/hit     <= valid_rd and not rq_q when tag_rd = req_tag else '0';/hit     <= '1' when tag_rd = req_tag else '0';/"
 start_mutant store_acked_early    "s/            st        <= S_WT_WAIT;/            st        <= S_DONE;/"
 start_mutant store_data_lost      "s/d_wdata_i <= i_wdata;/d_wdata_i <= (others => '0');/"
 wait
@@ -74,7 +75,7 @@ done
 for m in region_ignored fill_stays_valid fill_not_marked region_one_short; do
   expect "mutant $m is caught" FAIL "mut_$m"
 done
-for m in hit_store_not_cached hit_store_data_lost hit_store_byteena_lost hit_store_address_lost write_back_on_hit byteena_lost fill_word_swapped hit_ignores_tag store_acked_early store_data_lost inv_inverted; do
+for m in hit_store_not_cached hit_store_data_lost hit_store_byteena_lost hit_store_address_lost write_back_on_hit byteena_lost fill_word_swapped hit_ignores_tag hit_ignores_valid store_acked_early store_data_lost inv_inverted; do
   expect "mutant $m is caught" FAIL "mut_$m"
 done
 

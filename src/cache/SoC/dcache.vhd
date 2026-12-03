@@ -254,6 +254,13 @@ architecture rtl of dcache is
     -- Primeiro bit da tag no endereço, logo acima do índice e do deslocamento dentro da linha.
     constant TAG_LOW    : natural := INDEX_BITS + 4;
 
+    -- Bits baixos do índice que escolhem a linha dentro do grupo, antes do registrador de validade e sujeira.
+    constant SEL_BITS  : natural  := (INDEX_BITS + 1) / 2;
+    -- Linhas de cada grupo.
+    constant GROUP_LEN : positive := 2 ** SEL_BITS;
+    -- Grupos de linhas, escolhidos depois do registrador.
+    constant GROUPS    : positive := LINES / GROUP_LEN;
+
     -- Memória de dados: quatro palavras por linha, um byte por faixa.
     type lane_t is array(0 to 4 * LINES - 1) of std_logic_vector(7 downto 0);
 
@@ -321,6 +328,18 @@ architecture rtl of dcache is
     signal f_idx      : unsigned(INDEX_BITS - 1 downto 0) := (others => '0');
     -- A instrução pedida está na cache.
     signal hit        : std_logic;
+    -- Bit de validade da linha consultada, lido na mesma borda que a tag (o vetor valid não entra no caminho do acerto).
+    signal valid_rd : std_logic;
+    -- Bit de linha suja da linha consultada, lido na mesma borda que a tag.
+    signal dirty_rd : std_logic;
+    -- Um bit de validade por grupo, o da posição consultada dentro dele, registrado na borda que lê a tag.
+    signal valid_g  : std_logic_vector(GROUPS - 1 downto 0) := (others => '0');
+    -- O mesmo para os bits de linha suja.
+    signal dirty_g  : std_logic_vector(GROUPS - 1 downto 0) := (others => '0');
+    -- Grupo da linha consultada, registrado na mesma borda.
+    signal grp_q    : natural range 0 to GROUPS - 1         := 0;
+    -- Uma invalidação por região foi aplicada na borda que leu valid_rd, que por isso não vale como acerto.
+    signal rq_q     : std_logic := '0';
 
     -- Palavra lida da cache à espera do avanço do pipeline.
     signal pend      : word_t     := (others => '0');
@@ -405,7 +424,7 @@ begin
     req_tag <= is_rom & i_addr(window_bits - 1 downto TAG_LOW);
     req_idx <= i_addr(INDEX_BITS + 3 downto 4);
     cur_idx <= std_logic_vector(f_idx) when flushing = '1' else req_idx;
-    hit     <= valid(to_integer(unsigned(cur_idx))) when tag_rd = req_tag else '0';
+    hit     <= valid_rd and not rq_q when tag_rd = req_tag else '0';
 
     -- endereços de leitura: a palavra do acesso enquanto é consultada, a palavra em movimento nos outros casos
     ram_ra <= i_addr(INDEX_BITS + 3 downto 2) when (st = S_IDLE or st = S_LOOK) else cur_idx & std_logic_vector(cnt);
@@ -450,11 +469,31 @@ begin
 
     end process p_write_hit;
 
+    valid_rd <= valid_g(grp_q);
+    dirty_rd <= dirty_g(grp_q);
+
     p_tag_ram : process (i_clk) is
+
+        -- Posição da linha consultada dentro do grupo.
+        variable pos  : natural range 0 to GROUP_LEN - 1;
+        -- Bits de um grupo de linhas.
+        variable part : std_logic_vector(GROUP_LEN - 1 downto 0);
+
     begin
 
         if rising_edge(i_clk) then
             tag_rd <= tag_ram(to_integer(unsigned(tag_ra)));
+            -- validade e sujeira acompanham a tag; a invalidação aplicada nesta borda é registrada em rq_q. A escolha
+            -- entre as linhas é dividida pelo registrador: dentro de cada grupo antes dele, entre os grupos depois.
+            pos := to_integer(unsigned(tag_ra(SEL_BITS - 1 downto 0)));
+            for g in 0 to GROUPS - 1 loop
+                part       := valid((g + 1) * GROUP_LEN - 1 downto g * GROUP_LEN);
+                valid_g(g) <= part(pos);
+                part       := dirty((g + 1) * GROUP_LEN - 1 downto g * GROUP_LEN);
+                dirty_g(g) <= part(pos);
+            end loop;
+            grp_q <= to_integer(unsigned(tag_ra)) / GROUP_LEN;
+            rq_q  <= rq_v;
             if tag_we = '1' then
                 tag_ram(to_integer(unsigned(tag_wa))) <= tag_wd;
             end if;
@@ -622,7 +661,7 @@ begin
                             st <= S_DONE;
                         else
                             cnt <= (others => '0');
-                            if valid(ci) = '1' and dirty(ci) = '1' then
+                            if valid_rd = '1' and dirty_rd = '1' then
                                 st <= S_WB_RD;
                             else
                                 st <= S_FILL_REQ;
@@ -780,7 +819,7 @@ begin
 
                     when S_FL_CHK =>
 
-                        if valid(ci) = '1' and dirty(ci) = '1' then
+                        if valid_rd = '1' and dirty_rd = '1' then
                             cnt <= (others => '0');
                             st  <= S_WB_RD;
                         else
