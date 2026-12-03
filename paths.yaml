@@ -93,6 +93,19 @@ provides:
     requires: []
     sources:
       - src/block_ram/altera/block_ram.vhd
+  # The block_ram of the ASIC target: the same entity over the mask ROM and SRAM macros, black boxes in synthesis.
+  block_ram_asic:
+    requires: []
+    sources:
+      - src/block_ram/asic/block_ram.vhd
+  # The behavioural models of the macros of block_ram_asic; only for simulation.
+  asic_macro_models:
+    requires: []
+    sources:
+      - src/block_ram/asic/sim/mif_pkg.vhd
+      - src/block_ram/asic/sim/rom_1r.vhd
+      - src/block_ram/asic/sim/sram_1rw.vhd
+      - src/block_ram/asic/sim/sram_2rw.vhd
   boot_memory:
     requires: [Common-Components/utils, block_ram]
     sources:
