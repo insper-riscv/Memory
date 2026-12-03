@@ -114,6 +114,66 @@
             "refresh_cycles": 703
         }
     },
+    "SdramSystemCl2": {
+        "toplevel": "sdram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 7500,
+            "init_cycles": 26667,
+            "refresh_cycles": 937,
+            "cas_ck": 2
+        }
+    },
+    "SdramSystemCl2At125MHz": {
+        "toplevel": "sdram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 8000,
+            "init_cycles": 25000,
+            "refresh_cycles": 878,
+            "cas_ck": 2
+        }
+    },
     "SdramBist": {
         "toplevel": "sdram_bist_system",
         "sources": [

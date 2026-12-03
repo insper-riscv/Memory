@@ -56,7 +56,9 @@ entity sdram_ctrl is
         -- Bits do endereço de banco do chip.
         bank_bits      : natural := 2;
         -- Bits do endereço de coluna do chip (no máximo 10, o A10 é o auto-precharge).
-        col_bits       : natural := 10
+        col_bits       : natural := 10;
+        -- Latência CAS em clocks; a 2 exige um período de pelo menos T_CK_CL2_PS.
+        cas_ck         : natural range 2 to 3 := CAS_LATENCY
     );
     port (
         -- Clock do módulo.
@@ -128,7 +130,7 @@ architecture rtl of sdram_ctrl is
     -- Bytes do barramento DQ (largura da máscara DQM).
     constant DQB       : natural                               := dq_width / 8;
     -- Registrador de modo da rajada desta largura, no barramento de endereço do chip.
-    constant MODE_A    : std_logic_vector(A_BITS - 1 downto 0) := dram_fit_a(dram_mode_register(dq_width), A_BITS);
+    constant MODE_A    : std_logic_vector(A_BITS - 1 downto 0) := dram_fit_a(dram_mode_register(dq_width, cas_ck), A_BITS);
 
     -- ACTIVE até READ/WRITE, em ciclos.
     constant C_RCD           : natural := cycles(T_RCD_PS, tck_ps);
@@ -144,12 +146,12 @@ architecture rtl of sdram_ctrl is
     -- tRCD, latência CAS, os beats e um clock de folga); o caminho de escrita (tRCD, os beats, tWR, tRP) nunca é mais
     -- longo.
     constant ACT_TO_ACT      : natural :=
-        max_natural(C_RC, max_natural(C_RCD + CAS_LATENCY + BEATS + 2, C_RCD + BEATS + C_WR + C_RP));
+        max_natural(C_RC, max_natural(C_RCD + cas_ck + BEATS + 2, C_RCD + BEATS + C_WR + C_RP));
     -- O mesmo intervalo para uma linha: o último comando sai três palavras de beats depois do primeiro e o último beat
     -- dois clocks depois dele.
     constant ACT_TO_ACT_LINE : natural :=
         max_natural(C_RC,
-            max_natural(C_RCD + 3 * BEATS + CAS_LATENCY + BEATS + 2,
+            max_natural(C_RCD + 3 * BEATS + cas_ck + BEATS + 2,
                 C_RCD + 4 * BEATS + C_WR + C_RP));
 
     -- Coluna do chip do comando READ ou WRITE: a coluna da palavra (ou a da palavra lcnt da linha) seguida dos bits que
@@ -334,7 +336,7 @@ begin
 
                     for m in 0 to 4 * BEATS - 1 loop
 
-                        if rd_t = CAS_LATENCY + 2 + capture_extra + m then
+                        if rd_t = cas_ck + 2 + capture_extra + m then
                             if m * dq_width < 32 then
                                 rdata_i(m * dq_width + dq_width - 1 downto m * dq_width) <= i_dram_dq_in;
                             else

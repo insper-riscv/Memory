@@ -4,6 +4,8 @@ chip: IS42S16320D-7
 kind: sdram
 organization: {words: 33554432, width: 16, banks: 4, row_bits: 13, col_bits: 10}
 cas_latency: 3
+# Menor periodo com latencia CAS 2 no grau -7 (tCK2 de 7,5 ns, 133 MHz).
+tck_cl2_ps: 7500
 timing:
   tck_ps: 7000
   trcd_ps: 15000

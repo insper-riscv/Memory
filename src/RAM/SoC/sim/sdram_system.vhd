@@ -38,7 +38,9 @@ entity sdram_system is
         -- Bit mais significativo do endereço de palavra que a ponte de instruções força ('0', '1') ou deixa ('U').
         ins_fixed_msb  : std_logic := 'U';
         -- Deslocamento, em palavras, que a ponte de instruções soma ao endereço do chip.
-        ins_word_offset : natural := 0
+        ins_word_offset : natural := 0;
+        -- Latência CAS do controlador e do modelo do chip.
+        cas_ck          : natural := CAS_LATENCY
     );
     port (
         -- Clock do lado do controlador SDRAM.
@@ -456,7 +458,7 @@ begin
         generic map (
             tck_ps   => tck_ps, init_cycles => init_cycles, refresh_cycles => refresh_cycles,
             sync_req => false, dq_width => dq_width, row_bits => row_bits, bank_bits => bank_bits,
-            col_bits => col_bits
+            col_bits => col_bits, cas_ck => cas_ck
         )
         port map (
             i_clk         => i_clk_mem,
@@ -492,7 +494,7 @@ begin
     u_chip : entity work.sdram_model
         generic map (
             tck_ps    => tck_ps, init_file => init_file, dq_width => dq_width, row_bits => row_bits,
-            bank_bits => bank_bits, col_bits => col_bits
+            bank_bits => bank_bits, col_bits => col_bits, cas_ck => cas_ck
         )
         port map (
             i_clk           => i_clk_mem,

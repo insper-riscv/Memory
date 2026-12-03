@@ -15,6 +15,7 @@ The package has no ports and no generics. It exports constants, one function and
 | Constant | Value | Meaning |
 | :--- | ---: | :--- |
 | `T_CK_PS` | 7000 | clock period the cycle counts assume, in ps |
+| `T_CK_CL2_PS` | 7500 | shortest clock period with CAS latency 2, in ps |
 | `T_RCD_PS` | 15000 | ACTIVE to READ or WRITE, in ps |
 | `T_RP_PS` | 15000 | PRECHARGE to ACTIVE, in ps |
 | `T_RAS_PS` | 42000 | ACTIVE to PRECHARGE, in ps |
@@ -25,7 +26,7 @@ The package has no ports and no generics. It exports constants, one function and
 | `T_INIT_PS` | 200000000 | wait with a stable clock before the first command, in ps |
 | `T_REFI_PS` | 7812500 | interval between refreshes, in ps |
 | `INIT_REFRESHES` | 8 | AUTO REFRESH commands of the power-up sequence |
-| `CAS_LATENCY` | 3 | CAS latency, in clocks |
+| `CAS_LATENCY` | 3 | default CAS latency, in clocks |
 
 ### 2.2. Mode register
 
@@ -35,7 +36,7 @@ The package has no ports and no generics. It exports constants, one function and
 | :--- | :--- | :--- |
 | 2 to 0 | `001` | burst of 2 beats of 16 bits, which makes one 32-bit word (`dram_mode_register` replaces it with `000`, a burst of 1 beat, when the chip has 32 data bits) |
 | 3 | `0` | sequential burst |
-| 6 to 4 | `011` | CAS latency 3 |
+| 6 to 4 | `011` | CAS latency, `011` for 3 (default) or `010` for 2 |
 | 9 | `0` | writes are also bursts |
 | 12 to 10 and 8 to 7 | `0` | reserved |
 
@@ -66,7 +67,7 @@ Each command is the vector formed by chip select, RAS, CAS and write enable, all
 | `dram_beats` | `dq_width` | beats that move a 32-bit word, $32 / \text{dq\_width}$ |
 | `dram_word_addr_bits` | `row_bits`, `bank_bits`, `col_bits`, `dq_width` | width of the 32-bit word address |
 | `dram_a_bits` | `row_bits`, `col_bits` | width of the chip address bus, the larger of `row_bits` and `col_bits` + 1 |
-| `dram_mode_register` | `dq_width` | `MODE_REG` with the burst of $32 / \text{dq\_width}$ beats in bits 2 to 0 (`001` for 16 bits, `000` for 32 bits) |
+| `dram_mode_register` | `dq_width` and `cas_ck` (default `CAS_LATENCY`) | `MODE_REG` with the burst of $32 / \text{dq\_width}$ beats in bits 2 to 0 (`001` for 16 bits, `000` for 32 bits) and the CAS latency in bits 6 to 4 |
 | `dram_fit_a` | 13-bit value and `a_bits` | the value on the chip address bus, with zeros above and a cut of what does not fit |
 
 ## 3. Behavior

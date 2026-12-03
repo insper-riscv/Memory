@@ -18,7 +18,7 @@ The DE0-CV carries a 512 Mbit (32M x 16) SDR SDRAM. The timings come from the AC
 | Refresh | 8192 cycles in 64 ms | `T_REFI_PS` = 7812500 | 1116 | 782 |
 | Power-up wait before the first command | 100 us | `T_INIT_PS` = 200 us | |  |
 | AUTO REFRESH commands at power-up | at least 2 | `INIT_REFRESHES` = 8 | |  |
-| CAS latency | 3 at 143 MHz | `CAS_LATENCY` = 3 | |  |
+| CAS latency | 3 up to 143 MHz, 2 up to 133 MHz (tCK2 of 7.5 ns) | `CAS_LATENCY` = 3 (default), `T_CK_CL2_PS` = 7500 | |  |
 
 Every constant is equal to the datasheet value or more conservative. The cycle counts the controller derives from the constants equal the cycle counts of the datasheet's frequency and latency table for the `-7` grade at CL3 (tRCD 3, tRAS 6, tRP 3, tRC 9, tDPL 2, tMRD 2). The 10 ns column is the controller on the 100 MHz clock of the core: the cycle function rounds each time up at the 10 ns period, and since `T_CK_PS` does not enter the timing constants, no chip timing is violated.
 

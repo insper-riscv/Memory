@@ -18,10 +18,10 @@ fail=0
 source "$root/formal/common.sh"
 
 # The wait of 200 us and the refresh period shrink to INIT and REFC clocks; the chip timings stay the project's.
-netlist() {  # <vhdl> <name> [período do clock em ps] [largura do DQ em bits]
+netlist() {  # <vhdl> <name> [período do clock em ps] [largura do DQ em bits] [latência CAS]
   local work="$out/work_$2"; mkdir -p "$work"
   ghdl_run -a --std=08 --workdir="$work" "$root/src/common/src/utils_pkg.vhd" "$root/src/common/src/config_pkg.vhd" "$root/src/RAM/SoC/sdram/sdram_pkg.vhd" "$root/src/ROM/SoC/chip_timing_pkg.vhd" "$(formal_vhdl "$root/src/common/src/synchronizer.vhd" "synchronizer_$2")" "$1"
-  ghdl_run --synth --std=08 --workdir="$work" --out=verilog -gtck_ps="${3:-7000}" -gdq_width="${4:-16}" -ginit_cycles=6 -grefresh_cycles=24 sdram_ctrl > "$2.v"
+  ghdl_run --synth --std=08 --workdir="$work" --out=verilog -gtck_ps="${3:-7000}" -gdq_width="${4:-16}" -gcas_ck="${5:-3}" -ginit_cycles=6 -grefresh_cycles=24 sdram_ctrl > "$2.v"
   cp "$2.v" "$2_dbg.v"
   expose "$2_dbg.v"
 }
@@ -32,6 +32,8 @@ netlist "$src" ctrl
 netlist "$src" ctrl10 10000
 # O chip de 32 bits (DE2-115): rajada de um beat, DQM de 4 bits e endereço de palavra de 25 bits.
 netlist "$src" ctrl32 7000 32
+# Latência CAS 2 no clock de 7,5 ns (133,33 MHz): tRCD e tRP em 2 ciclos, tRC em 8 e tRFC em 9.
+netlist "$src" ctrlcl2 7500 16 2
 
 # The longest proofs start first.
 start prove ctrl_dbg.v bmc   150 ''        safety
@@ -39,6 +41,9 @@ start prove ctrl_dbg.v cover 150 '-DCOVER' cover
 
 start prove ctrl32_dbg.v bmc   150 '-DDQ=32'          safety32
 start prove ctrl32_dbg.v cover 150 '-DCOVER -DDQ=32' cover32
+
+start prove ctrlcl2_dbg.v bmc   150 '-DCL=2 -DC_RCD=2 -DC_RP=2 -DC_RC=8'          safetycl2
+start prove ctrlcl2_dbg.v cover 150 '-DCOVER -DCL=2 -DC_RCD=2 -DC_RP=2 -DC_RC=8' covercl2
 
 start prove ctrl10_dbg.v bmc   150 '-DC_RCD=2 -DC_RP=2 -DC_RC=6 -DC_RFC=7'          safety10
 start prove ctrl10_dbg.v cover 150 '-DCOVER -DC_RCD=2 -DC_RP=2 -DC_RC=6 -DC_RFC=7' cover10
@@ -63,6 +68,8 @@ expect "32-bit chip: init sequence with the burst-of-1 mode register, chip timin
 expect "32-bit chip: cover of init, refresh, word and line reads and writes"                     PASS cover32
 expect "10 ns clock: init sequence, chip timings (2, 2, 6, 7 cycles), refresh period and answers" PASS safety10
 expect "10 ns clock: cover of init, refresh, word and line reads and writes"                      PASS cover10
+expect "CAS latency 2 at 7.5 ns: init sequence with its mode register, chip timings, refresh period and answers" PASS safetycl2
+expect "CAS latency 2 at 7.5 ns: cover of init, refresh, word and line reads and writes"                      PASS covercl2
 for m in no_precharge few_refreshes init_wait_short mode_wrong init_done_early trcd_short trp_short trfc_short trc_short refresh_never; do
   expect "mutant $m is caught" FAIL "mut_$m"
 done
