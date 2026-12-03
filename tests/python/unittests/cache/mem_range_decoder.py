@@ -1,0 +1,382 @@
+"""mem_range_decoder: one read master, up to three contiguous memories.
+
+The slaves are models with their own latencies. A late slave changes its
+read data only on the advance edge, like the SDRAM bridge; the others
+show the new data while ready is high, like the flash chip. The ranges
+are read from the generics of the testbench, so the same module runs
+with one and with three slaves.
+
+"""
+
+from typing import NamedTuple
+
+import cocotb
+from cocotb.clock import Clock
+from cocotb.triggers import RisingEdge, Timer
+
+from tests.python.unittests.checks import (
+    Prng,
+    check_equal,
+    check_true,
+)
+from tests.python.unittests.dut import Dut
+
+MASK32 = 0xFFFFFFFF
+# Latency, in clocks, of each slave model.
+LATENCY = (3, 11, 1)
+# The caches reach the same bytes through this alias of the window.
+ALIAS = 0x20000000
+
+
+class Config(NamedTuple):
+    """The ranges of the design under test.
+
+    Attributes
+    ----------
+    starts : list of int
+        First byte of each range, and the end of the last one.
+    late : list of bool
+        Whether each slave only changes its data on the advance.
+    """
+
+    starts: list[int]
+    late: list[bool]
+
+    def owner(self, addr: int) -> int | None:
+        """Return the slave of an address, or None outside all."""
+        offset = addr & 0x3FFFFFF
+        for i in range(len(self.late)):
+            if self.starts[i] <= offset < self.starts[i + 1]:
+                return i
+        return None
+
+
+def read_config(dut: Dut) -> Config:
+    """Read the ranges from the generics of the testbench."""
+    count = int(dut.slaves.value)
+    starts = [1024 * int(dut.base_kib.value)]
+    late: list[bool] = []
+    for i in range(count):
+        size = int(getattr(dut, f"size{i}_kib").value)
+        starts.append(starts[-1] + 1024 * size)
+        late.append(bool(getattr(dut, f"late{i}").value))
+    return Config(starts, late)
+
+
+def words_of(slave: int, addr: int, line: int) -> list[int]:
+    """Return the words a slave model answers for a request."""
+    if line:
+        base = addr & ~15
+        return [words_of(slave, base + 4 * i, 0)[0] for i in range(4)]
+    return [((slave + 1) << 28) | (addr & 0x03FFFFFC)]
+
+
+class Slaves:
+    """The slave models, driven together clock by clock."""
+
+    def __init__(self, dut: Dut, config: Config):
+        """Bind the models to the DUT."""
+        self.dut = dut
+        self.config = config
+        count = len(config.late)
+        self.count = count
+        self.log: list[tuple[int, int, int]] = []
+        self.left = [0] * count
+        self.state = ["idle"] * count
+        self.pending: list[list[int]] = [[0, 0, 0, 0] for _ in range(count)]
+        self.data: list[list[int]] = [[0, 0, 0, 0] for _ in range(count)]
+
+    def _drive(self) -> None:
+        ready = busy = rdata = rdata_x = 0
+        for i in range(self.count):
+            ready |= int(self.state[i] == "done") << i
+            busy |= int(self.state[i] == "wait") << i
+            rdata |= self.data[i][0] << (32 * i)
+            for k in range(3):
+                rdata_x |= self.data[i][k + 1] << (96 * i + 32 * k)
+        self.dut.i_s_ready.value = ready
+        self.dut.i_s_busy.value = busy
+        self.dut.i_s_rdata.value = rdata
+        self.dut.i_s_rdata_x.value = rdata_x
+
+    def _step(self, i: int, request: tuple[int, int, int, int]) -> None:
+        rden, advance, addr, line = request
+        if self.state[i] == "idle" and rden:
+            words = words_of(i, addr, line)
+            self.pending[i] = words + [0] * (4 - len(words))
+            self.log.append((i, addr, line))
+            self.state[i], self.left[i] = "wait", LATENCY[i]
+        elif self.state[i] == "wait":
+            self.left[i] -= 1
+            if self.left[i] == 0:
+                self.state[i] = "done"
+                if not self.config.late[i]:
+                    self.data[i] = self.pending[i]
+        elif self.state[i] == "done" and advance:
+            self.state[i] = "idle"
+            self.data[i] = self.pending[i]
+
+    async def run(self) -> None:
+        """Sample the DUT at each edge and drive the answers."""
+        self._drive()
+        while True:
+            await RisingEdge(self.dut.i_clk)
+            rden = int(self.dut.o_s_rden.value)
+            advance = int(self.dut.o_s_advance.value)
+            addr = int(self.dut.o_s_addr.value)
+            line = int(self.dut.o_s_line.value)
+            for i in range(self.count):
+                self._step(
+                    i, ((rden >> i) & 1, (advance >> i) & 1, addr, line)
+                )
+            self._drive()
+
+
+async def tick(dut: Dut) -> None:
+    """Advance one clock and let the combinational logic settle."""
+    await RisingEdge(dut.i_clk)
+    await Timer(1, unit="ns")
+
+
+async def start(dut: Dut) -> tuple[Config, Slaves]:
+    """Start the clock and the slaves, and reset the DUT."""
+    config = read_config(dut)
+    cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
+    dut.i_rst.value = 1
+    for name in ("i_rden", "i_line", "i_advance", "i_addr"):
+        getattr(dut, name).value = 0
+    slaves = Slaves(dut, config)
+    for _ in range(3):
+        await RisingEdge(dut.i_clk)
+    dut.i_rst.value = 0
+    cocotb.start_soon(slaves.run())
+    await tick(dut)
+    return config, slaves
+
+
+def read_words(dut: Dut, line: int) -> list[int]:
+    """Return the data on the master side of the DUT."""
+    words = [int(dut.o_rdata.value)]
+    if line:
+        x = int(dut.o_rdata_x.value)
+        words += [(x >> (32 * i)) & MASK32 for i in range(3)]
+    return words
+
+
+class Master:
+    """A read master that checks what it sees around each request."""
+
+    def __init__(self, dut: Dut, config: Config, slaves: Slaves):
+        """Bind the master to the DUT and to the slave models."""
+        self.dut = dut
+        self.config = config
+        self.slaves = slaves
+        self.last = [0, 0, 0, 0]
+        self.previous: int | None = None
+
+    async def read(
+        self, addr: int, line: int, hold: int = 0, wander: bool = False
+    ) -> int:
+        """Run one transaction and return the clocks until ready.
+
+        Parameters
+        ----------
+        addr : int
+            Byte address of the request.
+        line : int
+            1 for a line of four words.
+        hold : int, optional
+            Clocks to keep ready before the advance.
+        wander : bool, optional
+            Change the address while the request is in progress; the
+            selected slave must not change.
+
+        Returns
+        -------
+        int
+            Clocks from the request to ready.
+        """
+        dut = self.dut
+        owner = self.config.owner(addr)
+        seen = len(self.slaves.log)
+        dut.i_addr.value = addr
+        dut.i_line.value = line
+        dut.i_rden.value = 1
+        await Timer(1, unit="ns")
+        expected_rden = 0 if owner is None else 1 << owner
+        check_equal(int(dut.o_s_rden.value), expected_rden, hex(addr))
+        check_equal(int(dut.o_ready.value), 0, "no ready at the request")
+        clocks = await self._wait_ready(owner, wander)
+        dut.i_addr.value = addr
+        self._check_ready(addr, line, owner)
+        for _ in range(hold):
+            await tick(dut)
+            self._check_ready(addr, line, owner)
+        dut.i_advance.value = 1
+        await Timer(1, unit="ns")
+        check_equal(int(dut.o_s_advance.value), expected_rden, "advance")
+        await tick(dut)
+        dut.i_advance.value = 0
+        dut.i_rden.value = 0
+        await Timer(1, unit="ns")
+        check_equal(int(dut.o_ready.value), 0, "ready drops on advance")
+        self._check_done(addr, line, owner, seen)
+        return clocks
+
+    async def _wait_ready(self, owner: int | None, wander: bool) -> int:
+        dut = self.dut
+        expected_rden = 0 if owner is None else 1 << owner
+        for clocks in range(1, 100):
+            await tick(dut)
+            if int(dut.o_ready.value) == 1:
+                return clocks
+            # The data of the previous request holds while waiting,
+            # unless the same slave is already working again.
+            if owner != self.previous:
+                check_equal(read_words(dut, 1), self.last, "old data")
+            if wander:
+                dut.i_addr.value = self.config.starts[clocks % 2] + 16
+                await Timer(1, unit="ns")
+            check_equal(int(dut.o_s_rden.value), expected_rden, "held")
+        raise AssertionError("no ready")
+
+    def _expected(self, addr: int, line: int, owner: int | None) -> list[int]:
+        count = 4 if line else 1
+        if owner is None:
+            return [0] * count
+        return words_of(owner, addr, line)
+
+    def _check_ready(self, addr: int, line: int, owner: int | None) -> None:
+        got = read_words(self.dut, line)
+        if owner is not None and self.config.late[owner]:
+            check_equal(got, self.last[: len(got)], "late slave: old data")
+        else:
+            check_equal(got, self._expected(addr, line, owner), hex(addr))
+
+    def _check_done(
+        self, addr: int, line: int, owner: int | None, seen: int
+    ) -> None:
+        got = read_words(self.dut, line)
+        check_equal(got, self._expected(addr, line, owner), "after advance")
+        full = got + [0] * (4 - len(got))
+        self.last = full if line else [got[0], *self._tail(owner)]
+        self.previous = owner
+        new = self.slaves.log[seen:]
+        expected: list[tuple[int, int, int]] = []
+        if owner is not None:
+            expected.append((owner, addr, line))
+        check_equal(new, expected, "one request, to the right slave")
+
+    def _tail(self, owner: int | None) -> list[int]:
+        if owner is None:
+            return [0, 0, 0]
+        return self.slaves.data[owner][1:]
+
+
+async def master(dut: Dut) -> tuple[Config, Master]:
+    """Set up the DUT, its slaves and the master."""
+    config, slaves = await start(dut)
+    return config, Master(dut, config, slaves)
+
+
+@cocotb.test()
+async def test_every_boundary(dut: Dut):
+    """Read the first and the last line of every range."""
+    config, m = await master(dut)
+    for i in range(len(config.late)):
+        for addr in (config.starts[i], config.starts[i + 1] - 16):
+            await m.read(addr, 1)
+            await m.read(addr + 12, 0)
+
+
+@cocotb.test()
+async def test_crossing_a_boundary(dut: Dut):
+    """Walk sequentially across each boundary, lines and words."""
+    config, m = await master(dut)
+    for edge in config.starts:
+        for line in (1, 0):
+            step = 16 if line else 4
+            for addr in range(edge - 3 * step, edge + 3 * step, step):
+                await m.read(addr, line)
+
+
+@cocotb.test()
+async def test_outside_every_range(dut: Dut):
+    """A request outside answers zeros in one clock, reaching no one."""
+    config, m = await master(dut)
+    outside = (
+        0,
+        config.starts[0] - 4,
+        config.starts[-1],
+        0x3FFFFF0,
+    )
+    await m.read(config.starts[0], 1)
+    for addr in outside:
+        check_equal(await m.read(addr, 0), 1, "one clock")
+        check_equal(await m.read(addr, 1, hold=3), 1, "one clock")
+    check_equal(int(dut.o_busy.value), 0)
+
+
+@cocotb.test()
+async def test_the_upper_address_bits_are_ignored(dut: Dut):
+    """The alias of the caches selects the same range."""
+    config, m = await master(dut)
+    for i in range(len(config.late)):
+        await m.read(ALIAS + config.starts[i], 1)
+        await m.read(0x40000000 + ALIAS + config.starts[i] + 4, 0)
+    await m.read(ALIAS + config.starts[-1], 1)
+
+
+@cocotb.test()
+async def test_latencies_and_a_held_ready(dut: Dut):
+    """Each slave keeps its own latency and its ready until advance."""
+    config, m = await master(dut)
+    for i in range(len(config.late)):
+        clocks = await m.read(config.starts[i], 1, hold=4)
+        check_equal(clocks, LATENCY[i] + 1, f"slave {i}")
+
+
+@cocotb.test()
+async def test_the_selection_holds_while_the_address_moves(dut: Dut):
+    """A moving address does not retarget a request in progress."""
+    config, m = await master(dut)
+    for i in range(len(config.late)):
+        await m.read(config.starts[i] + 32, 1, wander=True)
+    await m.read(config.starts[-1] + 32, 0, wander=True)
+
+
+@cocotb.test()
+async def test_busy_is_any_slave(dut: Dut):
+    """The busy flag follows the slave that is working."""
+    config, slaves = await start(dut)
+    m = Master(dut, config, slaves)
+    check_equal(int(dut.o_busy.value), 0)
+    task = cocotb.start_soon(m.read(config.starts[0], 0))
+    await tick(dut)
+    check_equal(int(dut.o_busy.value), 1)
+    await task
+
+
+@cocotb.test()
+async def test_random_traffic(dut: Dut):
+    """Random lines and words, inside and outside, with random holds."""
+    config, m = await master(dut)
+    rng = Prng(0x5EED)
+    visited: set[int | None] = set()
+    for _ in range(600):
+        edge = rng.choice(config.starts)
+        addr = edge + 4 * (rng.randrange(64) - 32)
+        line = rng.randrange(2)
+        if line:
+            addr &= ~15
+        visited.add(config.owner(addr))
+        await m.read(
+            addr,
+            line,
+            hold=rng.randrange(3),
+            wander=rng.randrange(4) == 0,
+        )
+        for _ in range(rng.randrange(2)):
+            await tick(dut)
+    check_equal(len(visited), len(config.late) + 1, "every target")
+    check_true(m.slaves.log, "the slaves were used")
