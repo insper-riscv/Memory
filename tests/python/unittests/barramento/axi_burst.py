@@ -85,10 +85,8 @@ async def write_burst(  # noqa: PLR0913, PLR0917
     return await write_response(dut, 100)
 
 
-async def read_burst(
-    dut: Dut, addr: int, n: int, size: int = 2, burst: int = 1
-):
-    """Read a burst of n beats; return [(data, resp, last)]."""
+async def _request_read(dut: Dut, addr: int, n: int, size: int, burst: int):
+    """Drive the address of a read burst until it is accepted."""
     dut.i_s_araddr.value = addr
     dut.i_s_arlen.value = n - 1
     dut.i_s_arsize.value = size
@@ -107,6 +105,13 @@ async def read_burst(
     dut.i_s_arlen.value = 0
     dut.i_s_arsize.value = 2
     dut.i_s_arburst.value = 1
+
+
+async def read_burst(
+    dut: Dut, addr: int, n: int, size: int = 2, burst: int = 1
+):
+    """Read a burst of n beats; return [(data, resp, last)]."""
+    await _request_read(dut, addr, n, size, burst)
     dut.i_s_rready.value = 1
     got: list[tuple[int, int, int]] = []
     for _ in range(200):
