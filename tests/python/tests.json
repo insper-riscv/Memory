@@ -1948,5 +1948,71 @@
             "SCRATCH_KIB": 4,
             "SCRATCH_BASE_KIB": 1048608
         }
+    },
+    "BlockRamAsicRom": {
+        "toplevel": "block_ram",
+        "sources": [
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/asic/sim/rom_1r.vhd",
+            "src/block_ram/asic/sim/sram_1rw.vhd",
+            "src/block_ram/asic/sim/sram_2rw.vhd",
+            "src/block_ram/asic/block_ram.vhd"
+        ],
+        "test_module": "tests.python.unittests.block_ram.rom",
+        "parameters": {
+            "word_count": 16,
+            "address_width": 4,
+            "init_file": "tests/python/unittests/block_ram/data/rom.mif"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "BlockRamAsicSram": {
+        "toplevel": "block_ram",
+        "sources": [
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/asic/sim/rom_1r.vhd",
+            "src/block_ram/asic/sim/sram_1rw.vhd",
+            "src/block_ram/asic/sim/sram_2rw.vhd",
+            "src/block_ram/asic/block_ram.vhd"
+        ],
+        "test_module": "tests.python.unittests.block_ram.sram",
+        "parameters": {
+            "word_count": 16,
+            "address_width": 4,
+            "byte_lanes": 4
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "BlockRamAsicDual": {
+        "toplevel": "block_ram",
+        "sources": [
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/asic/sim/rom_1r.vhd",
+            "src/block_ram/asic/sim/sram_1rw.vhd",
+            "src/block_ram/asic/sim/sram_2rw.vhd",
+            "src/block_ram/asic/block_ram.vhd"
+        ],
+        "test_module": "tests.python.unittests.block_ram.dual",
+        "parameters": {
+            "word_count": 16,
+            "address_width": 4,
+            "operation_mode": "BIDIR_DUAL_PORT"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
     }
 }
