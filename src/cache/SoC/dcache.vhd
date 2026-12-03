@@ -321,6 +321,12 @@ architecture rtl of dcache is
     signal f_idx      : unsigned(INDEX_BITS - 1 downto 0) := (others => '0');
     -- A instrução pedida está na cache.
     signal hit        : std_logic;
+    -- Bit de validade da linha consultada, lido na mesma borda que a tag (o vetor valid não entra no caminho do acerto).
+    signal valid_rd : std_logic := '0';
+    -- Bit de linha suja da linha consultada, lido na mesma borda que a tag.
+    signal dirty_rd : std_logic := '0';
+    -- Uma invalidação por região foi aplicada na borda que leu valid_rd, que por isso não vale como acerto.
+    signal rq_q     : std_logic := '0';
 
     -- Palavra lida da cache à espera do avanço do pipeline.
     signal pend      : word_t     := (others => '0');
@@ -405,7 +411,7 @@ begin
     req_tag <= is_rom & i_addr(window_bits - 1 downto TAG_LOW);
     req_idx <= i_addr(INDEX_BITS + 3 downto 4);
     cur_idx <= std_logic_vector(f_idx) when flushing = '1' else req_idx;
-    hit     <= valid(to_integer(unsigned(cur_idx))) when tag_rd = req_tag else '0';
+    hit     <= valid_rd and not rq_q when tag_rd = req_tag else '0';
 
     -- endereços de leitura: a palavra do acesso enquanto é consultada, a palavra em movimento nos outros casos
     ram_ra <= i_addr(INDEX_BITS + 3 downto 2) when (st = S_IDLE or st = S_LOOK) else cur_idx & std_logic_vector(cnt);
@@ -455,6 +461,10 @@ begin
 
         if rising_edge(i_clk) then
             tag_rd <= tag_ram(to_integer(unsigned(tag_ra)));
+            -- validade e sujeira acompanham a tag; a invalidação aplicada nesta borda é registrada em rq_q
+            valid_rd <= valid(to_integer(unsigned(tag_ra)));
+            dirty_rd <= dirty(to_integer(unsigned(tag_ra)));
+            rq_q     <= rq_v;
             if tag_we = '1' then
                 tag_ram(to_integer(unsigned(tag_wa))) <= tag_wd;
             end if;
@@ -622,7 +632,7 @@ begin
                             st <= S_DONE;
                         else
                             cnt <= (others => '0');
-                            if valid(ci) = '1' and dirty(ci) = '1' then
+                            if valid_rd = '1' and dirty_rd = '1' then
                                 st <= S_WB_RD;
                             else
                                 st <= S_FILL_REQ;
@@ -780,7 +790,7 @@ begin
 
                     when S_FL_CHK =>
 
-                        if valid(ci) = '1' and dirty(ci) = '1' then
+                        if valid_rd = '1' and dirty_rd = '1' then
                             cnt <= (others => '0');
                             st  <= S_WB_RD;
                         else
