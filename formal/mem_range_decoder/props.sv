@@ -1,10 +1,17 @@
 // Propriedades do mem_range_decoder, verificadas na netlist Verilog que o GHDL sintetiza do VHDL, com três faixas
 // contíguas a partir de 4 KiB dentro da janela de 26 bits: o escravo 0 de 64 KiB, o 1 de 128 KiB e o 2 de 4 KiB, o
-// único de dado atrasado. O mestre e os três escravos são entradas livres; os registradores (transação em andamento,
+// único de dado atrasado. Com -DHOLES as faixas são soltas (bases_kib): o escravo 0 em 4 KiB, o 2 em 128 KiB e o 1 em
+// 256 KiB, fora de ordem e com buracos entre elas. O mestre e os três escravos são entradas livres; os registradores
+// (transação em andamento,
 // escravo dela e escravo do último pedido concluído) são expostos. Nada se supõe sobre o endereço: ele pode mudar no
 // meio de um pedido, e a seleção não pode mudar.
 module props (input clk);
-  localparam [15:0] S0 = 16'd4, S1 = 16'd68, S2 = 16'd196, S3 = 16'd200;
+  // Começo e fim (exclusivo), em KiB, da faixa de cada escravo.
+`ifdef HOLES
+  localparam [15:0] B0 = 16'd4, E0 = 16'd68, B1 = 16'd256, E1 = 16'd384, B2 = 16'd128, E2 = 16'd132;
+`else
+  localparam [15:0] B0 = 16'd4, E0 = 16'd68, B1 = 16'd68, E1 = 16'd196, B2 = 16'd196, E2 = 16'd200;
+`endif
   localparam [2:0] LATE = 3'b100;
   (* anyseq *) wire rst;
   (* anyseq *) wire [31:0] addr;
@@ -25,7 +32,7 @@ module props (input clk);
 
   // A faixa do endereço atual: só os bits 25 a 10 contam.
   wire [15:0] kib = addr[25:10];
-  wire [2:0] range = {kib >= S2 && kib < S3, kib >= S1 && kib < S2, kib >= S0 && kib < S1};
+  wire [2:0] range = {kib >= B2 && kib < E2, kib >= B1 && kib < E1, kib >= B0 && kib < E0};
 
   function [31:0] word_of(input [2:0] who);
     word_of = ({32{who[0]}} & s_rdata[31:0]) | ({32{who[1]}} & s_rdata[63:32]) | ({32{who[2]}} & s_rdata[95:64]);
@@ -104,6 +111,10 @@ module props (input clk);
     cover (ready && f_sel == 3'b100 && f_last == 3'b001 && rdata != word_of(3'b100));
     cover (ready && advance && f_sel == 3'b000);
     cover (f_busy && f_sel == 3'b001 && range == 3'b010);
+`ifdef HOLES
+    // Um pedido num buraco entre duas faixas conclui sem escravo.
+    cover (ready && advance && f_sel == 3'b000 && kib >= E0 && kib < B2);
+`endif
   end
 `endif
 endmodule
