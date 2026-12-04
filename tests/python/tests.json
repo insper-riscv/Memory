@@ -822,6 +822,33 @@
             "--std=08"
         ]
     },
+    "MemRangeDecoderRam": {
+        "toplevel": "mem_range_decoder_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/cache/SoC/sim/mem_range_decoder_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_range_decoder",
+        "parameters": {
+            "slaves": 3,
+            "base_kib": 4,
+            "size0_kib": 64,
+            "size1_kib": 4,
+            "size2_kib": 8,
+            "late0": true,
+            "late1": true,
+            "late2": true,
+            "late_outside": true
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
     "MemRangeDecoderOne": {
         "toplevel": "mem_range_decoder_tb",
         "sources": [
@@ -857,6 +884,81 @@
             "src/cache/SoC/sim/mem_range_system.vhd"
         ],
         "test_module": "tests.python.unittests.cache.mem_range_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "RamPortArbiter": {
+        "toplevel": "ram_port_arbiter",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/ram_port_arbiter.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.ram_port_arbiter",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "RamRangeSystem": {
+        "toplevel": "ram_range_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/sim/SoC/sim_util_pkg.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_simulation.vhd",
+            "src/RAM/SoC/onchip_ram_port.vhd",
+            "src/RAM/SoC/sram_ctrl.vhd",
+            "src/RAM/SoC/sim/sram_model.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/SoC/ram_port_arbiter.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/RAM/SoC/sim/ram_range_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.ram_range_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "RamRangeSystemSlow": {
+        "toplevel": "ram_range_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/sim/SoC/sim_util_pkg.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_simulation.vhd",
+            "src/RAM/SoC/onchip_ram_port.vhd",
+            "src/RAM/SoC/sram_ctrl.vhd",
+            "src/RAM/SoC/sim/sram_model.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/SoC/ram_port_arbiter.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/RAM/SoC/sim/ram_range_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.ram_range_system",
+        "parameters": {
+            "emulated_latency": 40,
+            "sdram_delay": 20
+        },
         "build_args": [
             "--std=08"
         ],
