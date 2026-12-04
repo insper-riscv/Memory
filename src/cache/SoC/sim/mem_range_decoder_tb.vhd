@@ -22,6 +22,8 @@ entity mem_range_decoder_tb is
         loose1    : integer               := -1;
         -- Início da faixa do escravo 2, em KiB, nas faixas soltas.
         loose2    : integer               := -1;
+        -- Ciclos a mais antes da resposta fora de todas as faixas.
+        hole_wait : natural range 0 to 15 := 0;
         -- Tamanho da faixa do escravo 0, em KiB.
         size0_kib : positive              := 64;
         -- Tamanho da faixa do escravo 1, em KiB.
@@ -108,6 +110,7 @@ begin
             slaves     => slaves,
             base_kib   => base_kib,
             bases_kib  => bases,
+            hole_wait  => hole_wait,
             size_kib   => ALL_SIZES(0 to slaves - 1),
             late_rdata => ALL_LATE(0 to slaves - 1)
         )

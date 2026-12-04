@@ -18,6 +18,7 @@ The block only reads. An arbiter between two masters, such as the [flash_arbiter
 | `window_bits` | natural from 26 to 29 | 26 | Low address bits covered by the memory window |
 | `base_kib` | natural | 4 | Start of the range of slave 0 inside the window, in KiB, with contiguous ranges |
 | `bases_kib` | integer_vector | (0 => -1) | Start of each range inside the window, in KiB, one element per slave; the default, one negative element, keeps the ranges contiguous |
+| `hole_wait` | natural from 0 to 15 | 0 | Extra cycles before the `o_ready` of a request outside every range (section 3.3) |
 | `size_kib` | integer_vector | (1024, 1024) | Size of each range in KiB, one element per slave, slave 0 first |
 | `late_rdata` | boolean_vector | (false, false) | Marks the late data slaves (section 3.4), one element per slave, slave 0 first |
 
@@ -82,7 +83,9 @@ The address goes to the slaves unchanged. A controller that expects the offset i
 
 `o_ready` does not rise in the cycle of the request itself, so a slave cannot answer in it. As a result the address has no combinational path to `o_ready` or to the read data. A cache line is a single transaction, with the four words delivered together.
 
-A request outside every range reaches no slave. `o_ready` rises in the cycle after the request, stays at 1 until the advance, and the read data is zero.
+A request outside every range reaches no slave. `o_ready` rises in the cycle after the request, plus `hole_wait` cycles, stays at 1 until the advance, and the read data is zero.
+
+A master that copies the line in the cycles after the advance, as the caches do, counts on the data not changing that soon, which a chip guarantees with its latency. A system whose program reaches addresses outside the ranges uses a `hole_wait` of 3, which keeps the previous data until the copy ends.
 
 ### 3.4. Read data
 
@@ -123,7 +126,7 @@ The tests are cocotb in `tests/python/unittests/cache`, registered in `tests/pyt
 | `tests.json` entry | Test module | What it covers |
 | :--- | :--- | :--- |
 | `MemRangeDecoder` | [mem_range_decoder.py](../../../tests/python/unittests/cache/mem_range_decoder.py) | Three slaves of different latencies, one of them late; boundaries and crossing of the ranges, requests outside all of them, alias, held `o_ready`, address that changes during the request and random traffic of lines and words |
-| `MemRangeDecoderHoles` | the same | Three loose ranges, out of order and with holes |
+| `MemRangeDecoderHoles` | the same | Three loose ranges, out of order and with holes, with a `hole_wait` of 3 |
 | `MemRangeDecoderOne` | the same | A single slave, late |
 | `MemRangeSystem` | [mem_range_system.py](../../../tests/python/unittests/cache/mem_range_system.py) | Sequential reading across the three memories, jumps between them and the latency of each one |
 

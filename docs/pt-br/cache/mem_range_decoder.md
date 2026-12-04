@@ -18,6 +18,7 @@ O bloco só lê. Um árbitro entre dois mestres, como o [flash_arbiter](flash_ar
 | `window_bits` | natural de 26 a 29 | 26 | Bits baixos do endereço que a janela da memória cobre |
 | `base_kib` | natural | 4 | Início da faixa do escravo 0 dentro da janela, em KiB, nas faixas contíguas |
 | `bases_kib` | integer_vector | (0 => -1) | Início de cada faixa dentro da janela, em KiB, um elemento por escravo; o padrão, um elemento negativo, deixa as faixas contíguas |
+| `hole_wait` | natural de 0 a 15 | 0 | Ciclos a mais antes do `o_ready` de um pedido fora de todas as faixas (seção 3.3) |
 | `size_kib` | integer_vector | (1024, 1024) | Tamanho de cada faixa em KiB, um elemento por escravo, o escravo 0 primeiro |
 | `late_rdata` | boolean_vector | (false, false) | Marca os escravos de dado atrasado (seção 3.4), um elemento por escravo, o escravo 0 primeiro |
 
@@ -82,7 +83,9 @@ O endereço segue aos escravos sem mudança. Um controlador que espera o desloca
 
 `o_ready` não sobe no ciclo do próprio pedido, então um escravo não pode responder nele. Com isso o endereço não tem caminho combinacional até `o_ready` nem até o dado lido. Uma linha de cache é uma transação só, com as quatro palavras entregues juntas.
 
-Um pedido fora de todas as faixas não chega a escravo algum. `o_ready` sobe no ciclo seguinte ao do pedido, fica em 1 até o avanço, e o dado lido é zero.
+Um pedido fora de todas as faixas não chega a escravo algum. `o_ready` sobe no ciclo seguinte ao do pedido, mais `hole_wait` ciclos, fica em 1 até o avanço, e o dado lido é zero.
+
+Um mestre que copia a linha nos ciclos seguintes ao avanço, como as caches, conta que o dado não mude tão cedo, o que um chip garante com a latência dele. Um sistema em que o programa alcança endereços fora das faixas usa `hole_wait` de 3, o que mantém o dado anterior até o fim da cópia.
 
 ### 3.4. Dado lido
 
@@ -123,7 +126,7 @@ Os testes são cocotb em `tests/python/unittests/cache`, registrados em `tests/p
 | Entrada de `tests.json` | Módulo de teste | O que cobre |
 | :--- | :--- | :--- |
 | `MemRangeDecoder` | [mem_range_decoder.py](../../../tests/python/unittests/cache/mem_range_decoder.py) | Três escravos de latências diferentes, um deles atrasado; bordas e travessia das faixas, pedidos fora de todas, alias, `o_ready` mantido, endereço que muda durante o pedido e tráfego aleatório de linhas e palavras |
-| `MemRangeDecoderHoles` | o mesmo | Três faixas soltas, fora de ordem e com buracos |
+| `MemRangeDecoderHoles` | o mesmo | Três faixas soltas, fora de ordem e com buracos, com `hole_wait` de 3 |
 | `MemRangeDecoderOne` | o mesmo | Um só escravo, atrasado |
 | `MemRangeSystem` | [mem_range_system.py](../../../tests/python/unittests/cache/mem_range_system.py) | Leitura em sequência através das três memórias, saltos entre elas e a latência própria de cada uma |
 

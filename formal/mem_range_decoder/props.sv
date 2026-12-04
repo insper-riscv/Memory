@@ -1,7 +1,7 @@
 // Propriedades do mem_range_decoder, verificadas na netlist Verilog que o GHDL sintetiza do VHDL, com três faixas
 // contíguas a partir de 4 KiB dentro da janela de 26 bits: o escravo 0 de 64 KiB, o 1 de 128 KiB e o 2 de 4 KiB, o
 // único de dado atrasado. Com -DHOLES as faixas são soltas (bases_kib): o escravo 0 em 4 KiB, o 2 em 128 KiB e o 1 em
-// 256 KiB, fora de ordem e com buracos entre elas. O mestre e os três escravos são entradas livres; os registradores
+// 256 KiB, fora de ordem e com buracos entre elas, e o pedido fora delas espera 3 ciclos a mais (hole_wait). O mestre e os três escravos são entradas livres; os registradores
 // (transação em andamento,
 // escravo dela e escravo do último pedido concluído) são expostos. Nada se supõe sobre o endereço: ele pode mudar no
 // meio de um pedido, e a seleção não pode mudar.
@@ -9,8 +9,10 @@ module props (input clk);
   // Começo e fim (exclusivo), em KiB, da faixa de cada escravo.
 `ifdef HOLES
   localparam [15:0] B0 = 16'd4, E0 = 16'd68, B1 = 16'd256, E1 = 16'd384, B2 = 16'd128, E2 = 16'd132;
+  localparam [3:0] WAIT = 4'd3;
 `else
   localparam [15:0] B0 = 16'd4, E0 = 16'd68, B1 = 16'd68, E1 = 16'd196, B2 = 16'd196, E2 = 16'd200;
+  localparam [3:0] WAIT = 4'd0;
 `endif
   localparam [2:0] LATE = 3'b100;
   (* anyseq *) wire rst;
@@ -23,11 +25,17 @@ module props (input clk);
   wire [31:0] rdata, saddr;
   wire [95:0] rdata_x;
   wire [2:0] srden, sadv, d_sel, d_rd;
+`ifdef HOLES
+  wire [3:0] d_waited;
+`endif
 
   mem_range_decoder dut (.i_clk(clk), .i_rst(rst),
     .i_addr(addr), .i_rden(rden), .i_line(line), .i_advance(advance), .o_ready(ready), .o_busy(busy),
     .o_rdata(rdata), .o_rdata_x(rdata_x), .o_s_addr(saddr), .o_s_line(sline), .o_s_rden(srden), .o_s_advance(sadv),
     .i_s_ready(s_ready), .i_s_busy(s_busy), .i_s_rdata(s_rdata), .i_s_rdata_x(s_rdata_x),
+`ifdef HOLES
+    .dbg_waited_q(d_waited),
+`endif
     .dbg_busy_q(d_busy), .dbg_sel_q(d_sel), .dbg_rd_q(d_rd));
 
   // A faixa do endereço atual: só os bits 25 a 10 contam.
@@ -45,16 +53,20 @@ module props (input clk);
   // O modelo de referência: há uma transação, o escravo escolhido quando ela começou e o do último pedido concluído.
   reg f_busy = 0;
   reg [2:0] f_sel = 0, f_last = 0;
+  // Ciclos já passados na transação, até WAIT.
+  reg [3:0] f_waited = 0;
   wire req = f_busy || rden;
   wire [2:0] cur = f_busy ? f_sel : range;
   wire done = ready && advance;
   always @(posedge clk) begin
     if (rst) begin
-      f_busy <= 0; f_sel <= 0; f_last <= 0;
+      f_busy <= 0; f_sel <= 0; f_last <= 0; f_waited <= 0;
     end else begin
       f_busy <= req && !done;
       f_sel <= cur;
       if (done) f_last <= f_sel;
+      if (!f_busy) f_waited <= 0;
+      else if (f_waited < WAIT) f_waited <= f_waited + 1;
     end
   end
 
@@ -81,9 +93,14 @@ module props (input clk);
     assert (srden == (rden ? cur : 3'b000));
     // 2. O avanço só vai ao escravo da transação em andamento.
     assert (sadv == ((f_busy && advance) ? f_sel : 3'b000));
-    // 3. A resposta é a do escravo escolhido; fora de todas as faixas, sobe no ciclo seguinte sem escravo algum.
+    // 3. A resposta é a do escravo escolhido; fora de todas as faixas, sobe sem escravo algum no ciclo seguinte e
+    // mais os WAIT de espera.
+    assert (f_waited <= WAIT);
+`ifdef HOLES
+    assert (d_waited == f_waited);
+`endif
     if (!f_busy) assert (!ready);
-    if (f_busy && f_sel == 3'b000) assert (ready);
+    if (f_busy && f_sel == 3'b000) assert (ready == (f_waited == WAIT));
     if (f_busy && f_sel != 3'b000) assert (ready == |(f_sel & s_ready));
     // 4. O dado visto é o do escravo da transação no ready de um escravo comum e o do último concluído no resto.
     if (ready && (f_sel & LATE) == 3'b000) assert (rdata == word_of(f_sel) && rdata_x == line_of(f_sel));
@@ -92,8 +109,9 @@ module props (input clk);
     assert (saddr == addr && sline == line && busy == |s_busy);
   end
 
-  // 6. Sem travar: um pedido fora de todas as faixas está pronto na borda seguinte à do pedido.
-  always @(posedge clk) if (f_past_valid && !p_rst && !p_busy && p_rden && f_sel == 3'b000) assert (ready);
+  // 6. Sem travar: sem espera, um pedido fora de todas as faixas está pronto na borda seguinte à do pedido; a
+  // propriedade 3 conta a espera.
+  always @(posedge clk) if (f_past_valid && !p_rst && !p_busy && p_rden && f_sel == 3'b000 && WAIT == 0) assert (ready);
   // 7. Depois do avanço de um pedido concluído, o dado fica no escravo dele até o próximo pedido concluir.
   always @(posedge clk) if (f_past_valid && !p_rst && !(p_ready && p_adv)) assert (f_last == p_last);
 

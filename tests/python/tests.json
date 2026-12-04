@@ -837,6 +837,7 @@
             "loose0": 4,
             "loose1": 256,
             "loose2": 128,
+            "hole_wait": 3,
             "size0_kib": 64,
             "size1_kib": 128,
             "size2_kib": 4

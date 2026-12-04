@@ -324,9 +324,13 @@ async def test_outside_every_range(dut: Dut):
     check_true(max(config.ends) in after, "past the last range")
     outside = (0, min(config.starts) - 4, *after, 0x3FFFFF0)
     await m.read(config.starts[0], 1)
+    # The data of the previous read holds until ready, hole_wait more
+    # clocks: a master still copying a line does not see it change.
+    clocks = 1 + int(dut.hole_wait.value)
     for addr in outside:
-        check_equal(await m.read(addr, 0), 1, "one clock")
-        check_equal(await m.read(addr, 1, hold=3), 1, "one clock")
+        await m.read(config.starts[0], 1)
+        check_equal(await m.read(addr, 0), clocks, "clocks")
+        check_equal(await m.read(addr, 1, hold=3), clocks, "clocks")
     check_equal(int(dut.o_busy.value), 0)
 
 

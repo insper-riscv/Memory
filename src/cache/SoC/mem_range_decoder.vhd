@@ -12,6 +12,9 @@
 --
 -- Faixas soltas. Com bases_kib, a faixa do escravo n começa em bases_kib(n) KiB dentro da janela, em vez de logo
 -- depois da anterior. A ordem é livre, as faixas não se sobrepõem e o que fica entre elas é fora de qualquer faixa.
+-- Um mestre que copia a linha nos ciclos seguintes ao avanço, como as caches, conta que o dado não mude tão cedo, o
+-- que um chip garante com a latência dele. Com buracos ao alcance do programa, hole_wait atrasa a resposta fora de
+-- faixa por esses ciclos, para o zero não chegar no meio da cópia.
 --
 -- Transação. O escravo é escolhido na primeira borda do pedido e fica registrado até a borda em que o_ready e
 -- i_advance valem juntos, então o endereço pode mudar no meio sem trocar o escravo. o_ready só sobe a partir do
@@ -45,6 +48,8 @@ entity mem_range_decoder is
         -- Início de cada faixa dentro da janela, em KiB, o escravo 0 primeiro. O padrão, um só elemento negativo,
         -- deixa as faixas contíguas a partir de base_kib.
         bases_kib   : integer_vector         := (0 => -1);
+        -- Ciclos a mais antes do o_ready de um pedido fora de todas as faixas.
+        hole_wait   : natural range 0 to 15  := 0;
         -- Tamanho da faixa de cada escravo em KiB, o escravo 0 primeiro.
         size_kib    : integer_vector         := (1024, 1024);
         -- Verdadeiro para o escravo cujo dado lido só muda na borda do avanço, o escravo 0 primeiro.
@@ -195,6 +200,8 @@ architecture rtl of mem_range_decoder is
     signal rd_q     : std_logic_vector(slaves - 1 downto 0) := (others => '0');
     -- Escravo cujo dado o mestre vê.
     signal rd_sel   : std_logic_vector(slaves - 1 downto 0);
+    -- Ciclos já esperados pela transação em andamento, até hole_wait.
+    signal waited_q : natural range 0 to 15                 := 0;
     -- Pedido concluído neste ciclo.
     signal ready    : std_logic;
     -- O escravo da transação mostra o dado novo já no ciclo do ready.
@@ -238,7 +245,9 @@ begin
     sel <= sel_q when busy_q = '1' else hit;
 
     -- Fora de todas as faixas (sel_q zero) não há escravo a esperar.
-    ready    <= '1' when busy_q = '1' and (sel_q = NONE or (sel_q and i_s_ready) /= NONE) else '0';
+    ready    <= '1' when busy_q = '1' and (sel_q = NONE or (sel_q and i_s_ready) /= NONE)
+                         and (waited_q = hole_wait or sel_q /= NONE) else
+                '0';
     show_now <= '1' when ready = '1' and (sel_q and LATE_BITS) = NONE else '0';
     rd_sel   <= sel_q when show_now = '1' else rd_q;
 
@@ -295,5 +304,18 @@ begin
         end if;
 
     end process p_transaction;
+
+    p_hole_wait : process (i_clk) is
+    begin
+
+        if rising_edge(i_clk) then
+            if i_rst = '1' or busy_q = '0' then
+                waited_q <= 0;
+            elsif waited_q < hole_wait then
+                waited_q <= waited_q + 1;
+            end if;
+        end if;
+
+    end process p_hole_wait;
 
 end architecture rtl;
