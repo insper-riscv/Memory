@@ -1,10 +1,12 @@
-"""mem_range_decoder: one read master, up to three contiguous memories.
+"""mem_range_decoder: one master, up to three contiguous memories.
 
 The slaves are models with their own latencies. A late slave changes its
 read data only on the advance edge, like the SDRAM bridge; the others
 show the new data while ready is high, like the flash chip. The ranges
 are read from the generics of the testbench, so the same module runs
 with one and with three slaves.
+A write goes through the same selection and never changes the read data
+the master sees.
 
 """
 
@@ -37,10 +39,14 @@ class Config(NamedTuple):
         First byte of each range, and the end of the last one.
     late : list of bool
         Whether each slave only changes its data on the advance.
+    late_outside : bool
+        Whether a read outside every range only shows its zero after the
+        advance.
     """
 
     starts: list[int]
     late: list[bool]
+    late_outside: bool
 
     def owner(self, addr: int) -> int | None:
         """Return the slave of an address, or None outside all."""
@@ -60,7 +66,7 @@ def read_config(dut: Dut) -> Config:
         size = int(getattr(dut, f"size{i}_kib").value)
         starts.append(starts[-1] + 1024 * size)
         late.append(bool(getattr(dut, f"late{i}").value))
-    return Config(starts, late)
+    return Config(starts, late, bool(dut.late_outside.value))
 
 
 def words_of(slave: int, addr: int, line: int) -> list[int]:
@@ -81,6 +87,8 @@ class Slaves:
         count = len(config.late)
         self.count = count
         self.log: list[tuple[int, int, int]] = []
+        self.writes: list[tuple[int, int, int, int, int, int]] = []
+        self.writing = [False] * count
         self.left = [0] * count
         self.state = ["idle"] * count
         self.pending: list[list[int]] = [[0, 0, 0, 0] for _ in range(count)]
@@ -99,21 +107,40 @@ class Slaves:
         self.dut.i_s_rdata.value = rdata
         self.dut.i_s_rdata_x.value = rdata_x
 
-    def _step(self, i: int, request: tuple[int, int, int, int]) -> None:
-        rden, advance, addr, line = request
-        if self.state[i] == "idle" and rden:
+    def _accept(self, i: int, wren: int, addr: int, line: int) -> None:
+        self.writing[i] = bool(wren)
+        if wren:
+            self.writes.append(
+                (
+                    i,
+                    addr,
+                    line,
+                    int(self.dut.o_s_wdata.value),
+                    int(self.dut.o_s_byteena.value),
+                    int(self.dut.o_s_wdata_x.value),
+                )
+            )
+        else:
             words = words_of(i, addr, line)
             self.pending[i] = words + [0] * (4 - len(words))
             self.log.append((i, addr, line))
-            self.state[i], self.left[i] = "wait", LATENCY[i]
+        self.state[i], self.left[i] = "wait", LATENCY[i]
+
+    def _step(self, i: int, request: tuple[int, int, int, int, int]) -> None:
+        rden, wren, advance, addr, line = request
+        if self.state[i] == "idle" and (rden or wren):
+            self._accept(i, wren, addr, line)
         elif self.state[i] == "wait":
             self.left[i] -= 1
             if self.left[i] == 0:
                 self.state[i] = "done"
-                if not self.config.late[i]:
-                    self.data[i] = self.pending[i]
+                self._show(i, early=True)
         elif self.state[i] == "done" and advance:
             self.state[i] = "idle"
+            self._show(i, early=False)
+
+    def _show(self, i: int, early: bool) -> None:
+        if not self.writing[i] and not (early and self.config.late[i]):
             self.data[i] = self.pending[i]
 
     async def run(self) -> None:
@@ -122,13 +149,19 @@ class Slaves:
         while True:
             await RisingEdge(self.dut.i_clk)
             rden = int(self.dut.o_s_rden.value)
+            wren = int(self.dut.o_s_wren.value)
             advance = int(self.dut.o_s_advance.value)
             addr = int(self.dut.o_s_addr.value)
             line = int(self.dut.o_s_line.value)
             for i in range(self.count):
-                self._step(
-                    i, ((rden >> i) & 1, (advance >> i) & 1, addr, line)
+                request = (
+                    (rden >> i) & 1,
+                    (wren >> i) & 1,
+                    (advance >> i) & 1,
+                    addr,
+                    line,
                 )
+                self._step(i, request)
             self._drive()
 
 
@@ -143,7 +176,9 @@ async def start(dut: Dut) -> tuple[Config, Slaves]:
     config = read_config(dut)
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     dut.i_rst.value = 1
-    for name in ("i_rden", "i_line", "i_advance", "i_addr"):
+    inputs = ("i_rden", "i_line", "i_advance", "i_addr")
+    writes = ("i_wren", "i_wdata", "i_byteena", "i_wdata_x")
+    for name in (*inputs, *writes):
         getattr(dut, name).value = 0
     slaves = Slaves(dut, config)
     for _ in range(3):
@@ -212,16 +247,30 @@ class Master:
         for _ in range(hold):
             await tick(dut)
             self._check_ready(addr, line, owner)
-        dut.i_advance.value = 1
-        await Timer(1, unit="ns")
-        check_equal(int(dut.o_s_advance.value), expected_rden, "advance")
-        await tick(dut)
-        dut.i_advance.value = 0
-        dut.i_rden.value = 0
-        await Timer(1, unit="ns")
-        check_equal(int(dut.o_ready.value), 0, "ready drops on advance")
+        await self._consume(expected_rden)
         self._check_done(addr, line, owner, seen)
         return clocks
+
+    async def _consume(self, mask: int) -> None:
+        """Advance a ready request and drop it."""
+        dut = self.dut
+        dut.i_advance.value = 1
+        await Timer(1, unit="ns")
+        check_equal(int(dut.o_s_advance.value), mask, "advance")
+        await tick(dut)
+        for name in ("i_advance", "i_wren", "i_rden"):
+            getattr(dut, name).value = 0
+        await Timer(1, unit="ns")
+        check_equal(int(dut.o_ready.value), 0, "ready drops on advance")
+
+    async def _wait_write(self) -> int:
+        """Return the clocks until a write is ready."""
+        for clocks in range(1, 100):
+            await tick(self.dut)
+            check_equal(read_words(self.dut, 1), self.last, "write keeps")
+            if int(self.dut.o_ready.value) == 1:
+                return clocks
+        raise AssertionError("no ready")
 
     async def _wait_ready(self, owner: int | None, wander: bool) -> int:
         dut = self.dut
@@ -240,6 +289,64 @@ class Master:
             check_equal(int(dut.o_s_rden.value), expected_rden, "held")
         raise AssertionError("no ready")
 
+    async def write(
+        self, addr: int, line: int, data: int, byteena: int, both: bool
+    ) -> int:
+        """Run one write and return the clocks until ready.
+
+        Parameters
+        ----------
+        addr : int
+            Byte address of the request.
+        line : int
+            1 for a line of four words.
+        data : int
+            Four words to write, word 0 in the low bits.
+        byteena : int
+            Byte enables of word 0.
+        both : bool
+            Drive the read request together; the write wins.
+
+        Returns
+        -------
+        int
+            Clocks from the request to ready.
+        """
+        dut = self.dut
+        owner = self.config.owner(addr)
+        seen = (len(self.slaves.log), len(self.slaves.writes))
+        dut.i_addr.value = addr
+        dut.i_line.value = line
+        dut.i_wren.value = 1
+        dut.i_rden.value = int(both)
+        dut.i_wdata.value = data & MASK32
+        dut.i_wdata_x.value = data >> 32
+        dut.i_byteena.value = byteena
+        await Timer(1, unit="ns")
+        mask = 0 if owner is None else 1 << owner
+        check_equal(int(dut.o_s_wren.value), mask, hex(addr))
+        clocks = await self._wait_write()
+        await self._consume(mask)
+        check_equal(read_words(dut, 1), self.last, "data after the write")
+        self._check_write(seen, owner, (addr, line, data, byteena))
+        return clocks
+
+    def _check_write(
+        self,
+        seen: tuple[int, int],
+        owner: int | None,
+        request: tuple[int, int, int, int],
+    ) -> None:
+        addr, line, data, byteena = request
+        check_equal(len(self.slaves.log), seen[0], "no read request")
+        count = seen[1]
+        new = self.slaves.writes[count:]
+        expected: list[tuple[int, int, int, int, int, int]] = []
+        if owner is not None:
+            word = data & MASK32
+            expected.append((owner, addr, line, word, byteena, data >> 32))
+        check_equal(new, expected, "one write, to the right slave")
+
     def _expected(self, addr: int, line: int, owner: int | None) -> list[int]:
         count = 4 if line else 1
         if owner is None:
@@ -248,7 +355,10 @@ class Master:
 
     def _check_ready(self, addr: int, line: int, owner: int | None) -> None:
         got = read_words(self.dut, line)
-        if owner is not None and self.config.late[owner]:
+        late = self.config.late_outside
+        if owner is not None:
+            late = self.config.late[owner]
+        if late:
             check_equal(got, self.last[: len(got)], "late slave: old data")
         else:
             check_equal(got, self._expected(addr, line, owner), hex(addr))
@@ -380,3 +490,48 @@ async def test_random_traffic(dut: Dut):
             await tick(dut)
     check_equal(len(visited), len(config.late) + 1, "every target")
     check_true(m.slaves.log, "the slaves were used")
+
+
+@cocotb.test()
+async def test_writes_reach_one_slave_and_keep_the_data(dut: Dut):
+    """Write every range after reading it and another one."""
+    config, m = await master(dut)
+    count = len(config.late)
+    for i in range(count):
+        await m.read(config.starts[(i + 1) % count] + 16, 1)
+        data = (0x44444444 << 96) | (0x33333333 << 64) | 0x2222222211111111
+        await m.write(config.starts[i] + 8, 0, data, 0b0101, both=False)
+        await m.write(config.starts[i], 1, data + i, 0b1111, both=True)
+        await m.read(config.starts[i], 0)
+
+
+@cocotb.test()
+async def test_writes_outside_every_range_are_dropped(dut: Dut):
+    """A write outside answers in one clock and reaches no slave."""
+    config, m = await master(dut)
+    await m.read(config.starts[0], 1)
+    for addr in (0, config.starts[-1], 0x3FFFFF0):
+        clocks = await m.write(addr, 0, 0x55AA55AA, 0b1111, both=False)
+        check_equal(clocks, 1, "one clock")
+    check_equal(len(m.slaves.writes), 0)
+
+
+@cocotb.test()
+async def test_random_reads_and_writes(dut: Dut):
+    """Mix reads and writes around the boundaries."""
+    config, m = await master(dut)
+    rng = Prng(0xD00D)
+    for _ in range(600):
+        edge = rng.choice(config.starts)
+        addr = edge + 4 * (rng.randrange(64) - 32)
+        line = rng.randrange(2)
+        if line:
+            addr &= ~15
+        if rng.randrange(2):
+            data = 0
+            for _ in range(4):
+                data = (data << 32) | rng.randrange(1 << 30)
+            await m.write(addr, line, data, rng.randrange(16), both=False)
+        else:
+            await m.read(addr, line, hold=rng.randrange(3))
+    check_true(m.slaves.writes, "the slaves were written")
