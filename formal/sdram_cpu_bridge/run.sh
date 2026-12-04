@@ -58,13 +58,27 @@ start_mutant win_msb_free    "s/v(addr_bits - 1) := fixed_msb;/null;/"
 start_mutant win_offset_lost "s/v := v + to_unsigned(word_offset, addr_bits);/null;/"
 start_mutant win_offset_off  "s/to_unsigned(word_offset, addr_bits)/to_unsigned(word_offset + 1, addr_bits)/"
 unset MUT_DEFS NETLIST_G
+
+# The bridge that shows the read data with ready (early_rdata), the instruction path without a cache: the same
+# properties, with the read data of a finished read already the captured one.
+early_generics="-gearly_rdata=true"
+NETLIST_G="$early_generics" netlist "$src" early
+start prove early_dbg.v bmc   30 '-DEARLY'          safety_early
+start prove early_dbg.v cover 40 '-DEARLY -DCOVER'  cover_early
+export NETLIST_G="$early_generics"
+MUT_DEFS="-DEARLY"
+start_mutant early_not_shown "s/o_rdata   <= pending when show_pend else rdata_q;/o_rdata   <= rdata_q;/"
+start_mutant early_on_write  "s/ and we_l = '0';/;/"
+unset MUT_DEFS NETLIST_G
 wait
 
 expect "safety, bounded (30 clocks)"               PASS safety
 expect "cover: every situation is reachable"        PASS cover
 expect "safety of the window, bounded (30 clocks)"   PASS safety_window
 expect "cover of the window: the address is moved"  PASS cover_window
-for m in win_msb_free win_offset_lost win_offset_off; do
+expect "safety with early_rdata, bounded (30 clocks)" PASS safety_early
+expect "cover with early_rdata"                       PASS cover_early
+for m in win_msb_free win_offset_lost win_offset_off early_not_shown early_on_write; do
   expect "mutant $m is caught" FAIL "mut_$m"
 done
 for m in wrong_rdata rdata_x_zero init_ignored ack_unsynced no_advance_wait write_as_read address_shifted request_lost write_updates_rdata; do

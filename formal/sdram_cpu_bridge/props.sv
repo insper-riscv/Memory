@@ -121,7 +121,14 @@ module props (input clk);
     assert (resp_wait <= `K + 4);
     // 6. Os dados de leitura saem na ordem: o dado entregue é o capturado quando a resposta foi vista, e uma
     //    escrita não mexe nele.
+`ifdef EARLY
+    // Com early_rdata, a leitura terminada já mostra o dado capturado no ciclo do pronto; fora dela vale o último
+    // entregue.
+    if (d_st == 2'd2 && !c_we) assert (rdata == cap && rdata_x == cap_x);
+    else assert (rdata == m_r && rdata_x == m_rx);
+`else
     assert (rdata == m_r && rdata_x == m_rx);
+`endif
   end
 
 `ifdef COVER

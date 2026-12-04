@@ -7,6 +7,10 @@
 -- nessa mesma borda, porque o load que ainda está no estágio de write-back lê o
 -- valor anterior até lá.
 --
+-- Com early_rdata, o dado de uma leitura aparece em rdata já no ciclo do ready, como num chip de FLASH, e continua
+-- depois do avanço. É o que a ponte de instruções precisa quando não há cache: a busca sem cache toma o dado na
+-- mesma borda em que o consome, e sem isso receberia o da leitura anterior.
+--
 -- Um acesso de linha (line = '1' com rden ou wren) move as quatro palavras que
 -- começam em addr (alinhado em 16 bytes): a palavra 0 em wdata/byteena/rdata,
 -- como numa palavra, e as palavras 1 a 3 em wdata_x/byteena_x/rdata_x (32 bits
@@ -42,7 +46,9 @@ entity sdram_cpu_bridge is
         fixed_msb   : std_logic := 'U';
         -- Deslocamento constante, em palavras de 32 bits, somado ao endereço depois do bit fixo (módulo 2**addr_bits);
         -- 0 (o padrão) não gera somador. Coloca no chip uma região que não começa numa fronteira de metade.
-        word_offset : natural   := 0
+        word_offset : natural   := 0;
+        -- O dado lido aparece já no ciclo do ready (true), e não só na borda do avanço (false, o padrão).
+        early_rdata : boolean   := false
     );
     port (
         -- Clock do lado do core.
@@ -128,6 +134,8 @@ architecture rtl of sdram_cpu_bridge is
     signal rdx_q     : std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
     -- O acesso em andamento é de linha.
     signal line_l    : std_logic                     := '0';
+    -- A leitura terminada é mostrada antes do avanço (só com early_rdata).
+    signal show_pend : boolean;
 
     -- Endereço de palavra do chip que corresponde ao endereço do core: bit mais significativo forçado por fixed_msb e
     -- deslocamento word_offset.
@@ -182,8 +190,9 @@ begin
     o_req_tog <= req_i;
     o_c_we    <= we_l;
     o_ready   <= '1' when st = ST_DONE else '0';
-    o_rdata   <= rdata_q;
-    o_rdata_x <= rdx_q;
+    show_pend <= early_rdata and st = ST_DONE and we_l = '0';
+    o_rdata   <= pending when show_pend else rdata_q;
+    o_rdata_x <= pending_x when show_pend else rdx_q;
     o_c_line  <= line_l;
 
     p_bridge_fsm : process (i_clk_cpu) is
