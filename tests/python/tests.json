@@ -2139,5 +2139,92 @@
         "test_args": [
             "--std=08"
         ]
+    },
+    "LutRamRom": {
+        "toplevel": "lut_ram",
+        "sources": [
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/SoC/lut_ram_lane.vhd",
+            "src/block_ram/SoC/lut_rom.vhd",
+            "src/block_ram/SoC/lut_ram.vhd"
+        ],
+        "test_module": "tests.python.unittests.block_ram.rom",
+        "parameters": {
+            "word_count": 16,
+            "address_width": 4,
+            "operation_mode": "ROM",
+            "init_file": "tests/python/unittests/block_ram/data/rom.mif"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "LutRamSingle": {
+        "toplevel": "lut_ram",
+        "sources": [
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/SoC/lut_ram_lane.vhd",
+            "src/block_ram/SoC/lut_rom.vhd",
+            "src/block_ram/SoC/lut_ram.vhd"
+        ],
+        "test_module": "tests.python.unittests.block_ram.lut_single",
+        "parameters": {
+            "word_count": 16,
+            "address_width": 4,
+            "byte_lanes": 4
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "LutRamRegisters": {
+        "toplevel": "lut_ram",
+        "sources": [
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/SoC/lut_ram_lane.vhd",
+            "src/block_ram/SoC/lut_rom.vhd",
+            "src/block_ram/SoC/lut_ram.vhd"
+        ],
+        "test_module": "tests.python.unittests.block_ram.lut_single",
+        "parameters": {
+            "word_count": 16,
+            "address_width": 4,
+            "byte_lanes": 4,
+            "ram_style": "logic"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "LutRamDual": {
+        "toplevel": "lut_ram",
+        "sources": [
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/SoC/lut_ram_lane.vhd",
+            "src/block_ram/SoC/lut_rom.vhd",
+            "src/block_ram/SoC/lut_ram.vhd"
+        ],
+        "test_module": "tests.python.unittests.block_ram.lut_dual",
+        "parameters": {
+            "word_count": 16,
+            "address_width": 4,
+            "operation_mode": "DUAL_PORT",
+            "init_file": "tests/python/unittests/block_ram/data/rom.mif"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
     }
 }
