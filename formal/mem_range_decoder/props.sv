@@ -1,0 +1,109 @@
+// Propriedades do mem_range_decoder, verificadas na netlist Verilog que o GHDL sintetiza do VHDL, com três faixas
+// contíguas a partir de 4 KiB dentro da janela de 26 bits: o escravo 0 de 64 KiB, o 1 de 128 KiB e o 2 de 4 KiB, o
+// único de dado atrasado. O mestre e os três escravos são entradas livres; os registradores (transação em andamento,
+// escravo dela e escravo do último pedido concluído) são expostos. Nada se supõe sobre o endereço: ele pode mudar no
+// meio de um pedido, e a seleção não pode mudar.
+module props (input clk);
+  localparam [15:0] S0 = 16'd4, S1 = 16'd68, S2 = 16'd196, S3 = 16'd200;
+  localparam [2:0] LATE = 3'b100;
+  (* anyseq *) wire rst;
+  (* anyseq *) wire [31:0] addr;
+  (* anyseq *) wire rden, line, advance;
+  (* anyseq *) wire [2:0] s_ready, s_busy;
+  (* anyseq *) wire [95:0] s_rdata;
+  (* anyseq *) wire [287:0] s_rdata_x;
+  wire ready, busy, sline, d_busy;
+  wire [31:0] rdata, saddr;
+  wire [95:0] rdata_x;
+  wire [2:0] srden, sadv, d_sel, d_rd;
+
+  mem_range_decoder dut (.i_clk(clk), .i_rst(rst),
+    .i_addr(addr), .i_rden(rden), .i_line(line), .i_advance(advance), .o_ready(ready), .o_busy(busy),
+    .o_rdata(rdata), .o_rdata_x(rdata_x), .o_s_addr(saddr), .o_s_line(sline), .o_s_rden(srden), .o_s_advance(sadv),
+    .i_s_ready(s_ready), .i_s_busy(s_busy), .i_s_rdata(s_rdata), .i_s_rdata_x(s_rdata_x),
+    .dbg_busy_q(d_busy), .dbg_sel_q(d_sel), .dbg_rd_q(d_rd));
+
+  // A faixa do endereço atual: só os bits 25 a 10 contam.
+  wire [15:0] kib = addr[25:10];
+  wire [2:0] range = {kib >= S2 && kib < S3, kib >= S1 && kib < S2, kib >= S0 && kib < S1};
+
+  function [31:0] word_of(input [2:0] who);
+    word_of = ({32{who[0]}} & s_rdata[31:0]) | ({32{who[1]}} & s_rdata[63:32]) | ({32{who[2]}} & s_rdata[95:64]);
+  endfunction
+  function [95:0] line_of(input [2:0] who);
+    line_of = ({96{who[0]}} & s_rdata_x[95:0]) | ({96{who[1]}} & s_rdata_x[191:96])
+            | ({96{who[2]}} & s_rdata_x[287:192]);
+  endfunction
+
+  // O modelo de referência: há uma transação, o escravo escolhido quando ela começou e o do último pedido concluído.
+  reg f_busy = 0;
+  reg [2:0] f_sel = 0, f_last = 0;
+  wire req = f_busy || rden;
+  wire [2:0] cur = f_busy ? f_sel : range;
+  wire done = ready && advance;
+  always @(posedge clk) begin
+    if (rst) begin
+      f_busy <= 0; f_sel <= 0; f_last <= 0;
+    end else begin
+      f_busy <= req && !done;
+      f_sel <= cur;
+      if (done) f_last <= f_sel;
+    end
+  end
+
+  reg f_past_valid = 0;
+  reg p_busy = 0, p_rden = 0, p_ready = 0, p_adv = 0;
+  reg [2:0] p_last = 0;
+  reg p_rst = 1;
+  always @(posedge clk) begin
+    f_past_valid <= 1;
+    p_busy <= f_busy; p_rden <= rden; p_ready <= ready; p_adv <= advance; p_last <= f_last; p_rst <= rst;
+  end
+
+  // ---- o ambiente ----
+  always @* if (!f_past_valid) assume (rst);
+  always @* if (f_past_valid) assume (!rst);
+
+  always @* if (f_past_valid) begin
+    // 0. Os registradores do decodificador são os do modelo de referência.
+    assert (d_busy == f_busy && d_rd == f_last);
+    if (f_busy) assert (d_sel == f_sel);
+    assert ($onehot0(f_sel) && $onehot0(f_last));
+    // 1. No máximo um escravo recebe o pedido, e é o da faixa do começo da transação.
+    assert ($onehot0(srden) && $onehot0(sadv));
+    assert (srden == (rden ? cur : 3'b000));
+    // 2. O avanço só vai ao escravo da transação em andamento.
+    assert (sadv == ((f_busy && advance) ? f_sel : 3'b000));
+    // 3. A resposta é a do escravo escolhido; fora de todas as faixas, sobe no ciclo seguinte sem escravo algum.
+    if (!f_busy) assert (!ready);
+    if (f_busy && f_sel == 3'b000) assert (ready);
+    if (f_busy && f_sel != 3'b000) assert (ready == |(f_sel & s_ready));
+    // 4. O dado visto é o do escravo da transação no ready de um escravo comum e o do último concluído no resto.
+    if (ready && (f_sel & LATE) == 3'b000) assert (rdata == word_of(f_sel) && rdata_x == line_of(f_sel));
+    else assert (rdata == word_of(f_last) && rdata_x == line_of(f_last));
+    // 5. Endereço e pedido de linha passam sem mudar, e o ocupado é o de algum escravo.
+    assert (saddr == addr && sline == line && busy == |s_busy);
+  end
+
+  // 6. Sem travar: um pedido fora de todas as faixas está pronto na borda seguinte à do pedido.
+  always @(posedge clk) if (f_past_valid && !p_rst && !p_busy && p_rden && f_sel == 3'b000) assert (ready);
+  // 7. Depois do avanço de um pedido concluído, o dado fica no escravo dele até o próximo pedido concluir.
+  always @(posedge clk) if (f_past_valid && !p_rst && !(p_ready && p_adv)) assert (f_last == p_last);
+
+`ifdef COVER
+  reg [3:0] seen = 0;
+  reg crossed = 0;
+  always @(posedge clk) if (!rst && done) begin
+    if (f_sel == 3'b000) seen[3] <= 1;
+    else seen[2:0] <= seen[2:0] | f_sel;
+    if (f_last == 3'b001 && f_sel == 3'b010 && line) crossed <= 1;
+  end
+  always @* if (f_past_valid) begin
+    cover (seen == 4'b1111);
+    cover (crossed);
+    cover (ready && f_sel == 3'b100 && f_last == 3'b001 && rdata != word_of(3'b100));
+    cover (ready && advance && f_sel == 3'b000);
+    cover (f_busy && f_sel == 3'b001 && range == 3'b010);
+  end
+`endif
+endmodule
