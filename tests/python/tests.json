@@ -822,6 +822,33 @@
             "--std=08"
         ]
     },
+    "MemRangeDecoderHoles": {
+        "toplevel": "mem_range_decoder_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/cache/SoC/sim/mem_range_decoder_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_range_decoder",
+        "parameters": {
+            "slaves": 3,
+            "base_kib": 4,
+            "loose0": 4,
+            "loose1": 256,
+            "loose2": 128,
+            "hole_wait": 3,
+            "size0_kib": 64,
+            "size1_kib": 128,
+            "size2_kib": 4
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
     "MemRangeDecoderOne": {
         "toplevel": "mem_range_decoder_tb",
         "sources": [

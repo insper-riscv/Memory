@@ -10,6 +10,12 @@
 -- ou pelo alias que as caches usam, que diferem nos bits de cima. O endereço segue aos escravos sem mudança: quem
 -- precisa do deslocamento dentro do chip o calcula na ligação do escravo.
 --
+-- Faixas soltas. Com bases_kib, a faixa do escravo n começa em bases_kib(n) KiB dentro da janela, em vez de logo
+-- depois da anterior. A ordem é livre, as faixas não se sobrepõem e o que fica entre elas é fora de qualquer faixa.
+-- Um mestre que copia a linha nos ciclos seguintes ao avanço, como as caches, conta que o dado não mude tão cedo, o
+-- que um chip garante com a latência dele. Com buracos ao alcance do programa, hole_wait atrasa a resposta fora de
+-- faixa por esses ciclos, para o zero não chegar no meio da cópia.
+--
 -- Transação. O escravo é escolhido na primeira borda do pedido e fica registrado até a borda em que o_ready e
 -- i_advance valem juntos, então o endereço pode mudar no meio sem trocar o escravo. o_ready só sobe a partir do
 -- ciclo seguinte ao do pedido, e o caminho do endereço até o_ready e até o dado lido passa por um registrador. Um
@@ -39,7 +45,12 @@ entity mem_range_decoder is
         window_bits : natural range 26 to 29 := 26;
         -- Início da faixa do escravo 0 dentro da janela, em KiB.
         base_kib    : natural                := 4;
-        -- Tamanho da faixa de cada escravo em KiB, o escravo 0 primeiro; as faixas são contíguas.
+        -- Início de cada faixa dentro da janela, em KiB, o escravo 0 primeiro. O padrão, um só elemento negativo,
+        -- deixa as faixas contíguas a partir de base_kib.
+        bases_kib   : integer_vector         := (0 => -1);
+        -- Ciclos a mais antes do o_ready de um pedido fora de todas as faixas.
+        hole_wait   : natural range 0 to 15  := 0;
+        -- Tamanho da faixa de cada escravo em KiB, o escravo 0 primeiro.
         size_kib    : integer_vector         := (1024, 1024);
         -- Verdadeiro para o escravo cujo dado lido só muda na borda do avanço, o escravo 0 primeiro.
         late_rdata  : boolean_vector         := (false, false)
@@ -93,20 +104,33 @@ architecture rtl of mem_range_decoder is
     -- Marcas de dado atrasado com o índice de zero a slaves - 1.
     constant LATE  : boolean_vector(0 to slaves - 1) := late_rdata;
 
-    -- Início em KiB da faixa do escravo n; com n igual a slaves, o fim da última faixa.
+    -- Início de cada faixa como pedido, com o índice a partir de zero.
+    constant BASES      : integer_vector(0 to bases_kib'length - 1) := bases_kib;
+    -- As faixas seguem uma à outra a partir de base_kib.
+    constant CONTIGUOUS : boolean                                   := BASES'length = 1 and BASES(0) < 0;
+
+    -- Início em KiB da faixa do escravo n.
 
     function start_kib (n : natural) return natural is
 
-        -- Soma da base e das faixas anteriores.
+        -- Soma da base e das faixas anteriores, ou o início pedido.
         variable v_start : natural := base_kib;
 
     begin
 
-        -- O laço cobre todas as faixas e filtra pelo índice, porque o Quartus avisa de um laço de faixa nula.
+        -- Os laços cobrem tudo e filtram pelo índice, porque o Quartus avisa de um laço de faixa nula.
         for i in 0 to slaves - 1 loop
 
-            if i < n then
+            if CONTIGUOUS and i < n then
                 v_start := v_start + SIZES(i);
+            end if;
+
+        end loop;
+
+        for i in BASES'range loop
+
+            if not CONTIGUOUS and i = n and BASES(i) >= 0 then
+                v_start := BASES(i);
             end if;
 
         end loop;
@@ -114,6 +138,27 @@ architecture rtl of mem_range_decoder is
         return v_start;
 
     end function start_kib;
+
+    -- A faixa do escravo n não toca a de outro.
+
+    function is_alone (n : natural) return boolean is
+
+        -- Nenhuma outra faixa se sobrepõe até aqui.
+        variable v_alone : boolean := true;
+
+    begin
+
+        for i in 0 to slaves - 1 loop
+
+            if i /= n and start_kib(i) < start_kib(n) + SIZES(n) and start_kib(n) < start_kib(i) + SIZES(i) then
+                v_alone := false;
+            end if;
+
+        end loop;
+
+        return v_alone;
+
+    end function is_alone;
 
     -- Escravos atrasados, um bit por escravo.
 
@@ -155,6 +200,8 @@ architecture rtl of mem_range_decoder is
     signal rd_q     : std_logic_vector(slaves - 1 downto 0) := (others => '0');
     -- Escravo cujo dado o mestre vê.
     signal rd_sel   : std_logic_vector(slaves - 1 downto 0);
+    -- Ciclos já esperados pela transação em andamento, até hole_wait.
+    signal waited_q : natural range 0 to 15                 := 0;
     -- Pedido concluído neste ciclo.
     signal ready    : std_logic;
     -- O escravo da transação mostra o dado novo já no ciclo do ready.
@@ -171,8 +218,8 @@ begin
     assert size_kib'length = slaves and late_rdata'length = slaves
         report "size_kib e late_rdata têm um elemento por escravo"
         severity failure;
-    assert start_kib(slaves) <= 2 ** (window_bits - 10)
-        report "as faixas não cabem na janela de window_bits bits"
+    assert CONTIGUOUS or BASES'length = slaves
+        report "bases_kib tem um elemento por escravo, ou o padrão"
         severity failure;
 
     kib <= unsigned(i_addr(window_bits - 1 downto 10));
@@ -184,14 +231,23 @@ begin
             report "toda faixa de size_kib tem pelo menos 1 KiB"
             severity failure;
 
-        hit(i) <= '1' when kib >= start_kib(i) and kib < start_kib(i + 1) else '0';
+        assert start_kib(i) + SIZES(i) <= 2 ** (window_bits - 10)
+            report "as faixas não cabem na janela de window_bits bits"
+            severity failure;
+        assert is_alone(i)
+            report "as faixas de bases_kib não podem se sobrepor"
+            severity failure;
+
+        hit(i) <= '1' when kib >= start_kib(i) and kib < start_kib(i) + SIZES(i) else '0';
 
     end generate gen_range;
 
     sel <= sel_q when busy_q = '1' else hit;
 
     -- Fora de todas as faixas (sel_q zero) não há escravo a esperar.
-    ready    <= '1' when busy_q = '1' and (sel_q = NONE or (sel_q and i_s_ready) /= NONE) else '0';
+    ready    <= '1' when busy_q = '1' and (sel_q = NONE or (sel_q and i_s_ready) /= NONE)
+                         and (waited_q = hole_wait or sel_q /= NONE) else
+                '0';
     show_now <= '1' when ready = '1' and (sel_q and LATE_BITS) = NONE else '0';
     rd_sel   <= sel_q when show_now = '1' else rd_q;
 
@@ -248,5 +304,18 @@ begin
         end if;
 
     end process p_transaction;
+
+    p_hole_wait : process (i_clk) is
+    begin
+
+        if rising_edge(i_clk) then
+            if i_rst = '1' or busy_q = '0' then
+                waited_q <= 0;
+            elsif waited_q < hole_wait then
+                waited_q <= waited_q + 1;
+            end if;
+        end if;
+
+    end process p_hole_wait;
 
 end architecture rtl;

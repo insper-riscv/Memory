@@ -4,7 +4,7 @@
 
 ## 1. Função do componente no SoC
 
-O decodificador de faixas faz vários chips de memória de leitura parecerem um só, de endereços contíguos. Ele fica entre a porta de FLASH do SoC e os controladores dos chips, e escolhe pela faixa de endereço qual deles atende cada pedido. O mestre e todos os escravos usam o contrato do [chip de FLASH](../rom/flash_chip.md), então o SoC, as caches e os controladores não mudam.
+O decodificador de faixas faz vários chips de memória de leitura parecerem um só, em faixas de endereço contíguas ou soltas. Ele fica entre a porta de FLASH do SoC e os controladores dos chips, e escolhe pela faixa de endereço qual deles atende cada pedido. O mestre e todos os escravos usam o contrato do [chip de FLASH](../rom/flash_chip.md), então o SoC, as caches e os controladores não mudam.
 
 O bloco só lê. Um árbitro entre dois mestres, como o [flash_arbiter](flash_arbiter.md), entra antes dele.
 
@@ -16,11 +16,13 @@ O bloco só lê. Um árbitro entre dois mestres, como o [flash_arbiter](flash_ar
 | :--- | :--- | :--- | :--- |
 | `slaves` | positive | 2 | Número de escravos |
 | `window_bits` | natural de 26 a 29 | 26 | Bits baixos do endereço que a janela da memória cobre |
-| `base_kib` | natural | 4 | Início da faixa do escravo 0 dentro da janela, em KiB |
+| `base_kib` | natural | 4 | Início da faixa do escravo 0 dentro da janela, em KiB, nas faixas contíguas |
+| `bases_kib` | integer_vector | (0 => -1) | Início de cada faixa dentro da janela, em KiB, um elemento por escravo; o padrão, um elemento negativo, deixa as faixas contíguas |
+| `hole_wait` | natural de 0 a 15 | 0 | Ciclos a mais antes do `o_ready` de um pedido fora de todas as faixas (seção 3.3) |
 | `size_kib` | integer_vector | (1024, 1024) | Tamanho de cada faixa em KiB, um elemento por escravo, o escravo 0 primeiro |
 | `late_rdata` | boolean_vector | (false, false) | Marca os escravos de dado atrasado (seção 3.4), um elemento por escravo, o escravo 0 primeiro |
 
-Com um só escravo os dois vetores são escritos com associação por nome, como `(0 => 1024)`.
+Com um só escravo os vetores são escritos com associação por nome, como `(0 => 1024)`.
 
 ### 2.2. Portas do mestre
 
@@ -62,7 +64,9 @@ $$
 K = \left\lfloor \frac{A \bmod 2^{w}}{1024} \right\rfloor, \qquad S_i = B + \sum_{j<i} T_j, \qquad S_i \le K < S_i + T_i
 $$
 
-Os bits do endereço a partir de $w$ são ignorados, porque o mesmo byte chega pelo endereço do mapa ou pelo alias que as caches usam. As faixas somadas precisam caber na janela, o que a elaboração confere. Uma linha de 16 bytes nunca cruza duas faixas.
+Os bits do endereço a partir de $w$ são ignorados, porque o mesmo byte chega pelo endereço do mapa ou pelo alias que as caches usam. Toda faixa precisa caber na janela, o que a elaboração confere. Uma linha de 16 bytes nunca cruza duas faixas.
+
+Com `bases_kib`, $S_i$ é o elemento $i$ dele em vez da soma, e `base_kib` não conta. As faixas podem vir em qualquer ordem e deixar buracos, e a elaboração recusa duas que se sobrepõem. Um endereço num buraco está fora de todas as faixas.
 
 ### 3.2. Endereço entregue ao escravo
 
@@ -79,7 +83,9 @@ O endereço segue aos escravos sem mudança. Um controlador que espera o desloca
 
 `o_ready` não sobe no ciclo do próprio pedido, então um escravo não pode responder nele. Com isso o endereço não tem caminho combinacional até `o_ready` nem até o dado lido. Uma linha de cache é uma transação só, com as quatro palavras entregues juntas.
 
-Um pedido fora de todas as faixas não chega a escravo algum. `o_ready` sobe no ciclo seguinte ao do pedido, fica em 1 até o avanço, e o dado lido é zero.
+Um pedido fora de todas as faixas não chega a escravo algum. `o_ready` sobe no ciclo seguinte ao do pedido, mais `hole_wait` ciclos, fica em 1 até o avanço, e o dado lido é zero.
+
+Um mestre que copia a linha nos ciclos seguintes ao avanço, como as caches, conta que o dado não mude tão cedo, o que um chip garante com a latência dele. Um sistema em que o programa alcança endereços fora das faixas usa `hole_wait` de 3, o que mantém o dado anterior até o fim da cópia.
 
 ### 3.4. Dado lido
 
@@ -120,6 +126,7 @@ Os testes são cocotb em `tests/python/unittests/cache`, registrados em `tests/p
 | Entrada de `tests.json` | Módulo de teste | O que cobre |
 | :--- | :--- | :--- |
 | `MemRangeDecoder` | [mem_range_decoder.py](../../../tests/python/unittests/cache/mem_range_decoder.py) | Três escravos de latências diferentes, um deles atrasado; bordas e travessia das faixas, pedidos fora de todas, alias, `o_ready` mantido, endereço que muda durante o pedido e tráfego aleatório de linhas e palavras |
+| `MemRangeDecoderHoles` | o mesmo | Três faixas soltas, fora de ordem e com buracos, com `hole_wait` de 3 |
 | `MemRangeDecoderOne` | o mesmo | Um só escravo, atrasado |
 | `MemRangeSystem` | [mem_range_system.py](../../../tests/python/unittests/cache/mem_range_system.py) | Leitura em sequência através das três memórias, saltos entre elas e a latência própria de cada uma |
 

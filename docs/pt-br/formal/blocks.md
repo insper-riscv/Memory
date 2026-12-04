@@ -30,7 +30,7 @@ Além do árbitro da SDRAM e das pontes AXI (`formal.md`), as provas cobrem o co
 | :--- | :--- |
 | Todos | Um clock de reset no início e nenhum depois; o núcleo mantém o pedido e o endereço até a resposta e consome a resposta no ciclo em que ela chega |
 | `flash_arbiter` | A flash responde só a um pedido ativo, em até 2 ciclos |
-| `mem_range_decoder` | Três faixas contíguas a partir de 4 KiB, de 64, 128 e 4 KiB, a última de dado atrasado; só o reset é suposto, e o endereço, o pedido, o avanço e as respostas dos escravos são livres em todo ciclo |
+| `mem_range_decoder` | Três faixas contíguas a partir de 4 KiB, de 64, 128 e 4 KiB, a última de dado atrasado, e numa segunda rodada as mesmas soltas, em 4, 256 e 128 KiB, fora de ordem e com buracos e com 3 ciclos de espera fora delas; só o reset é suposto, e o endereço, o pedido, o avanço e as respostas dos escravos são livres em todo ciclo |
 | `flash_cmd_port` | Chip de 64 bytes, setores de 16 bytes, páginas de 8 bytes e esperas de 1 ciclo; uma palavra vigiada qualquer do armazenamento guarda o valor que a escrita lhe dá e a leitura registrada o devolve, e o buffer de página devolve um valor qualquer na posição dela; as demais palavras são livres |
 | `latency_counter` | `max_count` igual a 6; o pulso de carga, o valor e o reset são livres, com o valor até 6 e um clock de reset no início |
 | `nor_flash_ctrl` | Chip de 8 KB com dois setores de 4 KB e páginas de 8 bytes; configuração A com um ciclo em cada fase e B com 3, 2, 2, 3, 5, 2 e 3; o dado do chip, o `RY`, o comando e o pedido de leitura são livres, e o buffer de página devolve uma palavra qualquer na posição vigiada e `0xFFFFFFFF` na outra; cada cenário liga só as entradas que usa e, na gravação, limita o buffer a um byte a gravar |
@@ -61,7 +61,7 @@ Cada defeito proposital do VHDL precisa fazer uma prova falhar. O `run.sh` de ca
 | `max10_xip` | `base_ignored`, `line_unaligned`, `line_of_three`, `address_not_stepped`, `window_ignored`, `words_swapped`, `read_not_held`, `ready_early`, `ready_not_held` |
 | `sram_ctrl` | `lanes_swapped`, `empty_half_written`, `stride_two`, `data_early`, `window_ignored`, `data_bus_in_read`, `oe_with_we`, `we_pulse_dropped`, `we_high_wc_dropped`, `read_wait_rc_only` |
 | `mem_region_router` | `end_inclusive`, `write_not_local`, `slave_sees_flash`, `local_not_zero`, `local_hangs`, `flash_gets_local`, `window_by_base`, `advance_to_both` |
-| `mem_range_decoder` | `selection_follows_addr`, `end_inclusive`, `outside_hangs`, `ready_from_any_slave`, `advance_to_all`, `late_shown_early`, `data_follows_addr`, `last_not_kept`, `alias_not_ignored` |
+| `mem_range_decoder` | `selection_follows_addr`, `end_inclusive`, `outside_hangs`, `ready_from_any_slave`, `advance_to_all`, `late_shown_early`, `data_follows_addr`, `last_not_kept`, `alias_not_ignored`, `bases_shifted`, `hole_answers_early` |
 | `sdram_cpu_bridge` | `wrong_rdata`, `rdata_x_zero`, `init_ignored`, `ack_unsynced`, `no_advance_wait`, `write_as_read`, `address_shifted`, `request_lost`, `write_updates_rdata`, `win_msb_free`, `win_offset_lost`, `win_offset_off` |
 | `sdram_ctrl` | `no_precharge`, `few_refreshes`, `init_wait_short`, `mode_wrong`, `init_done_early`, `trcd_short`, `trp_short`, `trfc_short`, `trc_short`, `refresh_never` |
 | `icache` | `dropped_fill_valid`, `invalidate_keeps`, `tag_always_matches`, `ready_without_addr`, `fill_word_swapped`, `hit_without_sel`, `partial_line`, `region_ignored`, `fill_not_dropped`, `region_too_wide`, `region_one_short`, `big_region_partial` |
