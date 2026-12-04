@@ -375,6 +375,25 @@
             "--std=08"
         ]
     },
+    "SdramCpuBridgeEarly": {
+        "toplevel": "sdram_cpu_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_cpu_bridge_early",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "early_rdata": true
+        }
+    },
     "SdramCpuBridgeWindowNeutral": {
         "toplevel": "sdram_cpu_bridge",
         "sources": [
