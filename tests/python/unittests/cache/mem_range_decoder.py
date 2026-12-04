@@ -1,4 +1,4 @@
-"""mem_range_decoder: one master, up to three contiguous memories.
+"""mem_range_decoder: one master, up to three memories.
 
 The slaves are models with their own latencies. A late slave changes its
 read data only on the advance edge, like the SDRAM bridge; the others
@@ -36,7 +36,9 @@ class Config(NamedTuple):
     Attributes
     ----------
     starts : list of int
-        First byte of each range, and the end of the last one.
+        First byte of each range.
+    ends : list of int
+        First byte after each range.
     late : list of bool
         Whether each slave only changes its data on the advance.
     late_outside : bool
@@ -45,6 +47,7 @@ class Config(NamedTuple):
     """
 
     starts: list[int]
+    ends: list[int]
     late: list[bool]
     late_outside: bool
 
@@ -52,21 +55,31 @@ class Config(NamedTuple):
         """Return the slave of an address, or None outside all."""
         offset = addr & 0x3FFFFFF
         for i in range(len(self.late)):
-            if self.starts[i] <= offset < self.starts[i + 1]:
+            if self.starts[i] <= offset < self.ends[i]:
                 return i
         return None
+
+    def edges(self) -> list[int]:
+        """Return every address where a range starts or ends."""
+        return sorted(set(self.starts + self.ends))
 
 
 def read_config(dut: Dut) -> Config:
     """Read the ranges from the generics of the testbench."""
     count = int(dut.slaves.value)
-    starts = [1024 * int(dut.base_kib.value)]
+    starts: list[int] = []
+    ends: list[int] = []
     late: list[bool] = []
+    next_kib = int(dut.base_kib.value)
     for i in range(count):
         size = int(getattr(dut, f"size{i}_kib").value)
-        starts.append(starts[-1] + 1024 * size)
+        loose = getattr(dut, f"loose{i}").value.to_signed()
+        first = next_kib if loose < 0 else loose
+        next_kib = first + size
+        starts.append(1024 * first)
+        ends.append(1024 * (first + size))
         late.append(bool(getattr(dut, f"late{i}").value))
-    return Config(starts, late, bool(dut.late_outside.value))
+    return Config(starts, ends, late, bool(dut.late_outside.value))
 
 
 def words_of(slave: int, addr: int, line: int) -> list[int]:
@@ -284,7 +297,7 @@ class Master:
             if owner != self.previous:
                 check_equal(read_words(dut, 1), self.last, "old data")
             if wander:
-                dut.i_addr.value = self.config.starts[clocks % 2] + 16
+                dut.i_addr.value = self.config.edges()[clocks % 2] + 16
                 await Timer(1, unit="ns")
             check_equal(int(dut.o_s_rden.value), expected_rden, "held")
         raise AssertionError("no ready")
@@ -394,7 +407,7 @@ async def test_every_boundary(dut: Dut):
     """Read the first and the last line of every range."""
     config, m = await master(dut)
     for i in range(len(config.late)):
-        for addr in (config.starts[i], config.starts[i + 1] - 16):
+        for addr in (config.starts[i], config.ends[i] - 16):
             await m.read(addr, 1)
             await m.read(addr + 12, 0)
 
@@ -403,7 +416,7 @@ async def test_every_boundary(dut: Dut):
 async def test_crossing_a_boundary(dut: Dut):
     """Walk sequentially across each boundary, lines and words."""
     config, m = await master(dut)
-    for edge in config.starts:
+    for edge in config.edges():
         for line in (1, 0):
             step = 16 if line else 4
             for addr in range(edge - 3 * step, edge + 3 * step, step):
@@ -412,18 +425,22 @@ async def test_crossing_a_boundary(dut: Dut):
 
 @cocotb.test()
 async def test_outside_every_range(dut: Dut):
-    """A request outside answers zeros in one clock, reaching no one."""
+    """A request outside answers zeros in one clock, reaching no one.
+
+    With loose ranges the holes between them are outside too.
+    """
     config, m = await master(dut)
-    outside = (
-        0,
-        config.starts[0] - 4,
-        config.starts[-1],
-        0x3FFFFF0,
-    )
+    after = [a for a in config.ends if config.owner(a) is None]
+    check_true(max(config.ends) in after, "past the last range")
+    outside = (0, min(config.starts) - 4, *after, 0x3FFFFF0)
     await m.read(config.starts[0], 1)
+    # The data of the previous read holds until ready, hole_wait more
+    # clocks: a master still copying a line does not see it change.
+    clocks = 1 + int(dut.hole_wait.value)
     for addr in outside:
-        check_equal(await m.read(addr, 0), 1, "one clock")
-        check_equal(await m.read(addr, 1, hold=3), 1, "one clock")
+        await m.read(config.starts[0], 1)
+        check_equal(await m.read(addr, 0), clocks, "clocks")
+        check_equal(await m.read(addr, 1, hold=3), clocks, "clocks")
     check_equal(int(dut.o_busy.value), 0)
 
 
@@ -434,7 +451,7 @@ async def test_the_upper_address_bits_are_ignored(dut: Dut):
     for i in range(len(config.late)):
         await m.read(ALIAS + config.starts[i], 1)
         await m.read(0x40000000 + ALIAS + config.starts[i] + 4, 0)
-    await m.read(ALIAS + config.starts[-1], 1)
+    await m.read(ALIAS + max(config.ends), 1)
 
 
 @cocotb.test()
@@ -452,7 +469,7 @@ async def test_the_selection_holds_while_the_address_moves(dut: Dut):
     config, m = await master(dut)
     for i in range(len(config.late)):
         await m.read(config.starts[i] + 32, 1, wander=True)
-    await m.read(config.starts[-1] + 32, 0, wander=True)
+    await m.read(max(config.ends) + 32, 0, wander=True)
 
 
 @cocotb.test()
@@ -474,7 +491,7 @@ async def test_random_traffic(dut: Dut):
     rng = Prng(0x5EED)
     visited: set[int | None] = set()
     for _ in range(600):
-        edge = rng.choice(config.starts)
+        edge = rng.choice(config.edges())
         addr = edge + 4 * (rng.randrange(64) - 32)
         line = rng.randrange(2)
         if line:
@@ -507,12 +524,17 @@ async def test_writes_reach_one_slave_and_keep_the_data(dut: Dut):
 
 @cocotb.test()
 async def test_writes_outside_every_range_are_dropped(dut: Dut):
-    """A write outside answers in one clock and reaches no slave."""
+    """A write outside answers after the hole wait and reaches no slave.
+
+    With loose ranges the holes between them are outside too.
+    """
     config, m = await master(dut)
     await m.read(config.starts[0], 1)
-    for addr in (0, config.starts[-1], 0x3FFFFF0):
+    after = [a for a in config.ends if config.owner(a) is None]
+    expected = 1 + int(dut.hole_wait.value)
+    for addr in (0, *after, 0x3FFFFF0):
         clocks = await m.write(addr, 0, 0x55AA55AA, 0b1111, both=False)
-        check_equal(clocks, 1, "one clock")
+        check_equal(clocks, expected, "clocks")
     check_equal(len(m.slaves.writes), 0)
 
 
@@ -522,7 +544,7 @@ async def test_random_reads_and_writes(dut: Dut):
     config, m = await master(dut)
     rng = Prng(0xD00D)
     for _ in range(600):
-        edge = rng.choice(config.starts)
+        edge = rng.choice(config.edges())
         addr = edge + 4 * (rng.randrange(64) - 32)
         line = rng.randrange(2)
         if line:

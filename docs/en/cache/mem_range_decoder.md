@@ -4,7 +4,7 @@
 
 ## 1. Role of the component in the SoC
 
-The range decoder makes several memory chips look like a single one with contiguous addresses, and picks by address range which of them serves each request. It serves two places of the SoC, and in neither of them do the SoC, the caches or the controllers change.
+The range decoder makes several memory chips look like a single one, in contiguous or loose address ranges, and picks by address range which of them serves each request. It serves two places of the SoC, and in neither of them do the SoC, the caches or the controllers change.
 
 | Place | Contract of the master and the slaves | Configuration |
 | :--- | :--- | :--- |
@@ -22,12 +22,14 @@ The block has a single master. On the FLASH, the arbiter between fetch and data 
 | :--- | :--- | :--- | :--- |
 | `slaves` | positive | 2 | Number of slaves |
 | `window_bits` | natural from 26 to 29 | 26 | Low address bits covered by the memory window |
-| `base_kib` | natural | 4 | Start of the range of slave 0 inside the window, in KiB |
+| `base_kib` | natural | 4 | Start of the range of slave 0 inside the window, in KiB, with contiguous ranges |
+| `bases_kib` | integer_vector | (0 => -1) | Start of each range inside the window, in KiB, one element per slave; the default, one negative element, keeps the ranges contiguous |
+| `hole_wait` | natural from 0 to 15 | 0 | Extra cycles before the `o_ready` of a request outside every range (section 3.3) |
 | `size_kib` | integer_vector | (1024, 1024) | Size of each range in KiB, one element per slave, slave 0 first |
 | `late_rdata` | boolean_vector | (false, false) | Marks the late data slaves (section 3.4), one element per slave, slave 0 first |
 | `late_outside` | boolean | false | A request outside every range follows the late data (section 3.4) |
 
-With a single slave both vectors are written with named association, as in `(0 => 1024)`.
+With a single slave the vectors are written with named association, as in `(0 => 1024)`.
 
 ### 2.2. Master ports
 
@@ -77,7 +79,9 @@ $$
 K = \left\lfloor \frac{A \bmod 2^{w}}{1024} \right\rfloor, \qquad S_i = B + \sum_{j<i} T_j, \qquad S_i \le K < S_i + T_i
 $$
 
-The address bits from $w$ upward are ignored, because the same byte arrives by the map address or by the alias the caches use. The summed ranges must fit in the window, which elaboration checks. A line of 16 bytes never crosses two ranges.
+The address bits from $w$ upward are ignored, because the same byte arrives by the map address or by the alias the caches use. Every range must fit in the window, which elaboration checks. A line of 16 bytes never crosses two ranges.
+
+With `bases_kib`, $S_i$ is its element $i$ instead of the sum, and `base_kib` does not count. The ranges may come in any order and leave holes, and elaboration refuses two that overlap. An address in a hole is outside every range.
 
 ### 3.2. Address delivered to the slave
 
@@ -94,7 +98,9 @@ The address goes to the slaves unchanged. A controller that expects the offset i
 
 `o_ready` does not rise in the cycle of the request itself, so a slave cannot answer in it. As a result the address has no combinational path to `o_ready` or to the read data. A cache line is a single transaction, with the four words delivered together.
 
-A request outside every range reaches no slave. `o_ready` rises in the cycle after the request and stays at 1 until the advance. A read returns zero and a write is dropped.
+A request outside every range reaches no slave. `o_ready` rises in the cycle after the request, plus `hole_wait` cycles, and stays at 1 until the advance. A read returns zero and a write is dropped.
+
+A master that copies the line in the cycles after the advance, as the caches do, counts on the data not changing that soon, which a chip guarantees with its latency. A system whose program reaches addresses outside the ranges uses a `hole_wait` of 3, which keeps the previous data until the copy ends.
 
 ### 3.4. Read data
 
@@ -151,6 +157,8 @@ The tests are cocotb in `tests/python/unittests/cache`, registered in `tests/pyt
 | `tests.json` entry | Test module | What it covers |
 | :--- | :--- | :--- |
 | `MemRangeDecoder` | [mem_range_decoder.py](../../../tests/python/unittests/cache/mem_range_decoder.py) | Three slaves of different latencies, one of them late; boundaries and crossing of the ranges, requests outside all of them, alias, held `o_ready`, address that changes during the request, writes inside and outside the ranges and random traffic of lines and words |
+| `MemRangeDecoderHoles` | the same | Three loose ranges, out of order and with holes, with a `hole_wait` of 3 |
+| `MemRangeDecoderRamHoles` | the same | The loose ranges with the three slaves late and `late_outside` true |
 | `MemRangeDecoderOne` | the same | A single slave, late |
 | `MemRangeDecoderRam` | the same | Three late slaves and `late_outside` true |
 | `RamRangeSystem`, `RamRangeSystemSlow` | [ram_range_system.py](../../../tests/python/unittests/ram/ram_range_system.py) | Reads and writes on the three data memories, byte enables, boundaries, outside every range, different latencies and both ports at once |
