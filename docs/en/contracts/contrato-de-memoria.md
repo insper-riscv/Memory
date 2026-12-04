@@ -110,7 +110,7 @@ Two agents that need the same device have three solutions.
 | :--- | :--- | :--- |
 | Dual-port memory | Two simultaneous accesses in an FPGA memory block | One block with two ports |
 | Two single-port copies | Two simultaneous accesses and rewriting by the In-System Memory Content Editor in Quartus Lite | Twice the blocks, with the same content in both copies, rewritten together |
-| A single-port device with an arbiter | A chip that has a single interface, such as the SDRAM and the FLASH chip | Accesses are serialized, and one master waits for the other, as in [sdram_arbiter](../ram/sdram_arbiter.md) and [flash_arbiter](../cache/flash_arbiter.md) |
+| A single-port device with an arbiter | A chip that has a single interface, such as the SDRAM and the FLASH chip | Accesses are serialized, and one master waits for the other, as in [sdram_arbiter](../ram/sdram_arbiter.md), [flash_arbiter](../cache/flash_arbiter.md) and [ram_port_arbiter](../ram/ram_port_arbiter.md) |
 
 The Quartus Lite of this project does not compile a two-port `altsyncram` together with `ENABLE_RUNTIME_MOD=YES`, which is what gives access through the In-System Memory Content Editor. So the FLASH of the internal memory design uses a single true dual-port copy without that hint, [flash](../rom/flash.md), with port A on instruction fetch and port B on data reads. Rewriting goes through a loader of its own, [flash_loader](../rom/flash_loader.md), which writes port B over JTAG only while the core is halted.
 
