@@ -906,6 +906,21 @@
             "--std=08"
         ]
     },
+    "RamDbgPort": {
+        "toplevel": "ram_dbg_port",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/ram_dbg_port.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.ram_dbg_port",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
     "RamRangeSystem": {
         "toplevel": "ram_range_system",
         "sources": [
