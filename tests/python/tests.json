@@ -799,6 +799,71 @@
             "--std=08"
         ]
     },
+    "MemRangeDecoder": {
+        "toplevel": "mem_range_decoder_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/cache/SoC/sim/mem_range_decoder_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_range_decoder",
+        "parameters": {
+            "slaves": 3,
+            "base_kib": 4,
+            "size0_kib": 64,
+            "size1_kib": 128,
+            "size2_kib": 4
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "MemRangeDecoderOne": {
+        "toplevel": "mem_range_decoder_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/cache/SoC/sim/mem_range_decoder_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_range_decoder",
+        "parameters": {
+            "slaves": 1,
+            "base_kib": 4,
+            "size0_kib": 64,
+            "late0": true
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "MemRangeSystem": {
+        "toplevel": "mem_range_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/cache/SoC/flash_chip.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/cache/SoC/sim/mem_range_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_range_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
     "MemRegionRouterHold": {
         "toplevel": "mem_region_router",
         "sources": [
