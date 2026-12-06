@@ -181,7 +181,7 @@ begin
 
     gen_icache : if not use_bridge generate
 
-        u_icache : entity work.icache
+        inst_icache : entity work.icache
             port map (
                 i_clk        => i_clk,
                 i_clk_cpu    => i_clk,
@@ -207,7 +207,7 @@ begin
 
     gen_bridge : if use_bridge generate
 
-        u_bridge : entity work.ifetch_bridge
+        inst_bridge : entity work.ifetch_bridge
             generic map (
                 fetch_line => fetch_line
             )
@@ -231,7 +231,7 @@ begin
 
     end generate gen_bridge;
 
-    u_router_i : entity work.mem_region_router
+    inst_router_i : entity work.mem_region_router
         port map (
             i_clk       => i_clk,
             i_rst       => i_rst,
@@ -264,7 +264,7 @@ begin
             i_f_rdata_x => ra_rdata_x
         );
 
-    u_router_b : entity work.mem_region_router
+    inst_router_b : entity work.mem_region_router
         port map (
             i_clk       => i_clk,
             i_rst       => i_rst,
@@ -297,7 +297,7 @@ begin
             i_f_rdata_x => rb_rdata_x
         );
 
-    u_arbiter : entity work.flash_arbiter
+    inst_arbiter : entity work.flash_arbiter
         port map (
             i_clk       => i_clk,
             i_rst       => i_rst,
@@ -324,7 +324,7 @@ begin
             i_rdata_x   => ch_rdata_x
         );
 
-    u_chip : entity work.flash_chip
+    inst_chip : entity work.flash_chip
         generic map (
             first_latency => first_latency, next_latency => next_latency
         )
@@ -343,17 +343,17 @@ begin
         );
 
     -- Armazenamento de leitura registrada: a palavra do endereço da borda anterior.
-    p_read_storage : process (i_clk) is
+    proc_read_storage : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
             mem_data <= pattern_word(mem_addr(31 downto 2) & "00");
         end if;
 
-    end process p_read_storage;
+    end process proc_read_storage;
 
     -- Conta os pedidos que o chip aceita (uma subida de rden com o chip livre).
-    p_count_requests : process (i_clk) is
+    proc_count_requests : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -370,7 +370,7 @@ begin
             end if;
         end if;
 
-    end process p_count_requests;
+    end process proc_count_requests;
 
     o_chip_reqs <= std_logic_vector(reqs);
 

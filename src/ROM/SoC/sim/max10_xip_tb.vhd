@@ -122,7 +122,7 @@ begin
     xip_rvalid   <= data_rvalid when i_sel_xip = '1' else '0';
     reg_rvalid   <= data_rvalid when i_sel_xip = '0' else '0';
 
-    u_ctrl : entity work.max10_flash
+    inst_ctrl : entity work.max10_flash
         generic map (
             data_addr_bits => data_addr_bits
         )
@@ -149,7 +149,7 @@ begin
             i_csr_rdata   => csr_rdata
         );
 
-    u_xip : entity work.max10_xip
+    inst_xip : entity work.max10_xip
         generic map (
             data_addr_bits => data_addr_bits,
             window_bytes   => window_bytes,
@@ -173,7 +173,7 @@ begin
             i_data_rdata  => data_rdata
         );
 
-    u_model : entity work.max10_flash_model
+    inst_model : entity work.max10_flash_model
         generic map (
             data_addr_bits => data_addr_bits,
             sector_words   => sector_words,

@@ -242,7 +242,7 @@ begin
         severity failure;
 
     -- Leva o toggle de pedido do clock do core ao do controlador (sem uso quando sync_req = false).
-    u_sync_req : entity work.synchronizer
+    inst_sync_req : entity work.synchronizer
         port map (
             i_clk  => i_clk,
             i_rst  => i_rst,
@@ -257,7 +257,7 @@ begin
     o_rdata_x   <= rdx_i;
     o_dram_cke  <= '1';
 
-    p_ctrl_fsm : process (i_clk) is
+    proc_ctrl_fsm : process (i_clk) is
 
         -- Comando de quatro bits (cs_n & ras_n & cas_n & we_n) emitido neste clock.
         variable cmd : std_logic_vector(3 downto 0);
@@ -509,6 +509,6 @@ begin
             o_dram_we_n  <= cmd(0);
         end if;
 
-    end process p_ctrl_fsm;
+    end process proc_ctrl_fsm;
 
 end architecture rtl;

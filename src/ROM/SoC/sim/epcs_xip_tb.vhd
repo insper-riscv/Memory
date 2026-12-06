@@ -68,7 +68,7 @@ begin
 
     o_cs_n <= cs_n;
 
-    u_xip : entity work.epcs_xip
+    inst_xip : entity work.epcs_xip
         generic map (
             window_bytes => window_bytes,
             chip_offset  => chip_offset,
@@ -93,7 +93,7 @@ begin
             i_miso    => miso
         );
 
-    u_chip : entity work.epcs_model
+    inst_chip : entity work.epcs_model
         generic map (
             size_bytes    => size_bytes,
             protect_below => chip_offset

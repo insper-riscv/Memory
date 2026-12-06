@@ -287,7 +287,7 @@ begin
     o_init_done <= init_i;
     b_addr      <= std_logic_vector(resize(unsigned(dbg_addr), ADDR_BITS));
 
-    u_bridge : entity work.sdram_cpu_bridge
+    inst_bridge : entity work.sdram_cpu_bridge
         generic map (
             addr_bits => ADDR_BITS,
             fixed_msb   => data_fixed_msb,
@@ -322,7 +322,7 @@ begin
             i_c_rdata_x   => a_rdx
         );
 
-    u_ibridge : entity work.sdram_cpu_bridge
+    inst_ibridge : entity work.sdram_cpu_bridge
         generic map (
             addr_bits => ADDR_BITS,
             fixed_msb   => ins_fixed_msb,
@@ -357,7 +357,7 @@ begin
             i_c_rdata_x   => i_crdx
         );
 
-    u_jtag : entity work.sdram_jtag_core
+    inst_jtag : entity work.sdram_jtag_core
         port map (
             i_tck        => i_jtag_tck,
             i_tdi        => i_jtag_tdi,
@@ -378,7 +378,7 @@ begin
             i_rsp_status => r_status
         );
 
-    u_dbg : entity work.sdram_dbg_master
+    inst_dbg : entity work.sdram_dbg_master
         generic map (
             addr_bits => DBG_BITS
         )
@@ -405,7 +405,7 @@ begin
             o_core_hold  => o_core_hold
         );
 
-    u_arb : entity work.sdram_arbiter
+    inst_arb : entity work.sdram_arbiter
         generic map (
             addr_bits => ADDR_BITS
         )
@@ -454,7 +454,7 @@ begin
             i_c_rdata_x   => c_rdx
         );
 
-    u_ctrl : entity work.sdram_ctrl
+    inst_ctrl : entity work.sdram_ctrl
         generic map (
             tck_ps   => tck_ps, init_cycles => init_cycles, refresh_cycles => refresh_cycles,
             sync_req => false, dq_width => dq_width, row_bits => row_bits, bank_bits => bank_bits,
@@ -491,7 +491,7 @@ begin
     -- os pinos: o controlador os dirige com o seu habilita de saída, o modelo nos outros casos
     dq <= dq_out when dq_oe = '1' else (others => 'Z');
 
-    u_chip : entity work.sdram_model
+    inst_chip : entity work.sdram_model
         generic map (
             tck_ps    => tck_ps, init_file => init_file, dq_width => dq_width, row_bits => row_bits,
             bank_bits => bank_bits, col_bits => col_bits, cas_ck => cas_ck

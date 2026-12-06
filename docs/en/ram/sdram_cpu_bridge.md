@@ -112,8 +112,8 @@ After that the acknowledge crosses the synchronizer back to the core clock, and 
 
 | Instance | Arbiter master | Notes |
 | :--- | :--- | :--- |
-| `u_bridge` in `sdram_system` | A, the data path | full read, write and line |
-| `u_ibridge` in `sdram_system` | I, the instruction path | `i_wren` and the write data fixed at zero, so it only reads |
+| `inst_bridge` in `sdram_system` | A, the data path | full read, write and line |
+| `inst_ibridge` in `sdram_system` | I, the instruction path | `i_wren` and the write data fixed at zero, so it only reads |
 
 The two instances of `sdram_system` take the window through generics of their own (`data_fixed_msb`, `data_word_offset`, `ins_fixed_msb` and `ins_word_offset`).
 

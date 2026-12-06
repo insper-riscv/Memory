@@ -117,7 +117,7 @@ begin
 
     o_init_done <= init_i;
 
-    u_bist : entity work.sdram_bist
+    inst_bist : entity work.sdram_bist
         generic map (
             window_log2 => window_log2, sweep_log2 => sweep_log2, random_log2 => random_log2
         )
@@ -146,7 +146,7 @@ begin
             i_c_rdata    => c_rdata
         );
 
-    u_ctrl : entity work.sdram_ctrl
+    inst_ctrl : entity work.sdram_ctrl
         generic map (
             capture_extra => capture_extra
         )
@@ -180,14 +180,14 @@ begin
 
     gen_registered : if capture_extra = 1 generate
 
-        p_capture_dq : process (i_clk) is
+        proc_capture_dq : process (i_clk) is
         begin
 
             if rising_edge(i_clk) then
                 dq_in_r <= dq;
             end if;
 
-        end process p_capture_dq;
+        end process proc_capture_dq;
 
     end generate gen_registered;
 
@@ -195,7 +195,7 @@ begin
         dq_in_r <= dq;
     end generate gen_direct;
 
-    u_chip : entity work.sdram_model
+    inst_chip : entity work.sdram_model
         port map (
             i_clk           => i_clk,
             i_cke           => cke,

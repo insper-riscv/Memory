@@ -125,7 +125,7 @@ begin
                  '0';
     lat_count <= first_latency when st = S_IDLE else next_latency;
 
-    u_latency : entity work.latency_counter
+    inst_latency : entity work.latency_counter
         generic map (
             max_count => first_latency + next_latency
         )
@@ -138,7 +138,7 @@ begin
             o_wait  => open
         );
 
-    p_chip_fsm : process (i_clk) is
+    proc_chip_fsm : process (i_clk) is
 
         -- Endereço-base da linha em andamento.
         variable next_base : unsigned(ADDR_BITS - 1 downto 0);
@@ -213,6 +213,6 @@ begin
             end if;
         end if;
 
-    end process p_chip_fsm;
+    end process proc_chip_fsm;
 
 end architecture rtl;

@@ -140,7 +140,7 @@ begin
     o_b_rdata   <= i_rdata when b_fresh_q = '1' else b_data_q;
     o_b_rdata_x <= i_rdata_x when b_fresh_q = '1' else b_line_q;
 
-    p_arbiter : process (i_clk) is
+    proc_arbiter : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -186,9 +186,9 @@ begin
             end if;
         end if;
 
-    end process p_arbiter;
+    end process proc_arbiter;
 
-    p_read_data : process (i_clk) is
+    proc_read_data : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -209,6 +209,6 @@ begin
             end if;
         end if;
 
-    end process p_read_data;
+    end process proc_read_data;
 
 end architecture rtl;

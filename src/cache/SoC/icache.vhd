@@ -321,7 +321,7 @@ begin
     -- Os controles, o endereço e o dado das escritas saem de registradores do clock do core: o caminho até as RAMs (no
     -- clock de busca) deixa de passar pela lógica da máquina e pelo roteador da memória. A escrita acontece um ciclo
     -- depois do estado que a pede.
-    p_write_regs : process (i_clk_cpu) is
+    proc_write_regs : process (i_clk_cpu) is
     begin
 
         if rising_edge(i_clk_cpu) then
@@ -342,9 +342,9 @@ begin
             w_valid_wd <= valid_wd;
         end if;
 
-    end process p_write_regs;
+    end process proc_write_regs;
 
-    p_ram_read : process (i_clk) is
+    proc_ram_read : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -364,7 +364,7 @@ begin
             end if;
         end if;
 
-    end process p_ram_read;
+    end process proc_ram_read;
 
     o_miss <= '1' when st = S_FILL_REQ else '0';
 
@@ -373,7 +373,7 @@ begin
     o_d_line    <= d_line_i;
     o_d_advance <= i_d_ready;
 
-    p_cache_fsm : process (i_clk_cpu) is
+    proc_cache_fsm : process (i_clk_cpu) is
 
         -- Linhas da região pedida menos uma, em linhas de 16 bytes.
         variable span_m1 : unsigned(27 downto 0);
@@ -534,6 +534,6 @@ begin
             end if;
         end if;
 
-    end process p_cache_fsm;
+    end process proc_cache_fsm;
 
 end architecture rtl;

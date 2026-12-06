@@ -194,7 +194,7 @@ begin
     o_inval_first <= std_logic_vector(first_q);
     o_inval_last  <= std_logic_vector(last_q);
 
-    p_cmd_port : process (i_clk) is
+    proc_cmd_port : process (i_clk) is
 
         -- Deslocamento do endereço do comando dentro do chip.
         variable off     : unsigned(WINDOW_BITS - 1 downto 0);
@@ -309,6 +309,6 @@ begin
             end if;
         end if;
 
-    end process p_cmd_port;
+    end process proc_cmd_port;
 
 end architecture rtl;

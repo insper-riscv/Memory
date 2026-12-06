@@ -96,7 +96,7 @@ begin
     o_wel       <= wel_s;
     o_wip       <= wip_s;
 
-    p_chip : process is
+    proc_chip : process is
         -- Bits recebidos no byte atual.
         variable bit_cnt    : natural := 0;
         -- Bytes completos do quadro.
@@ -250,6 +250,6 @@ begin
                 end if;
             end if;
         end if;
-    end process p_chip;
+    end process proc_chip;
 
 end architecture sim;

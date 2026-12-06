@@ -13,7 +13,7 @@ All hardware code in the project is written and validated under the **IEEE 1076-
 | Language standard | VHDL-2008 (`--std=08`) across all `.vhd` files |
 | Permitted IEEE packages | Only `ieee.std_logic_1164.all` and `ieee.numeric_std.all` |
 | Prohibited packages | `std_logic_arith`, `std_logic_unsigned`, and `std_logic_signed` must never be used |
-| Module instantiation | Direct entity instantiation (`u_name : entity work.entity_name`) for all project code, without exception and without a `component` declaration. The only exception is the narrow list of vendor primitives with no entity visible to VHDL, defined in `vendor_primitives.yaml` of `riscv-tools`; `altsyncram` and `sld_virtual_jtag` (they require `library altera_mf;`) and `sdram_platform_pll` (no library) use `component`, because Quartus Lite 25.1 rejects direct instantiation of them (error 10481). A generated and documented PLL goes in `tree.vhdl_style.exclude` of `paths.yaml` |
+| Module instantiation | Direct entity instantiation (`inst_name : entity work.entity_name`) for all project code, without exception and without a `component` declaration. The only exception is the narrow list of vendor primitives with no entity visible to VHDL, defined in `vendor_primitives.yaml` of `riscv-tools`; `altsyncram` and `sld_virtual_jtag` (they require `library altera_mf;`) and `sdram_platform_pll` (no library) use `component`, because Quartus Lite 25.1 rejects direct instantiation of them (error 10481). A generated and documented PLL goes in `tree.vhdl_style.exclude` of `paths.yaml` |
 | Port mapping (`port map`) | Always associate by name (`i_port => signal`) and use intermediate signals for logical expressions or dynamic slices, because GHDL requires globally static expressions in port map actuals |
 | Latch prevention | Every signal assigned in a combinational process or conditional assignment must receive an explicit default value across all branches (`else` / `when others =>`) |
 
@@ -87,11 +87,12 @@ All code identifiers must be written in **English**, whereas all comments and fi
 | Output ports (`out`) | Mandatory `o_` prefix + `snake_case` | `o_data`, `o_d_addr`, `o_d_advance` |
 | Generics | Descriptive `snake_case` | `size_bits`, `tck_ps`, `init_cycles`, `refresh_cycles` |
 | Constants (`constant`) | `UPPER_SNAKE_CASE` | `INDEX_BITS`, `TAG_BITS`, `C_RCD` |
-| Types and subtypes (`type`, `subtype`) | `snake_case` with `_t` suffix | `state_t`, `data_t`, `tag_t` |
+| Types (`type`) | `snake_case` with `_t` suffix | `state_t`, `data_t`, `tag_t` |
+| Subtypes (`subtype`) | `snake_case` with `_st` suffix | `word_st`, `addr_st` |
 | Internal signals and variables | `snake_case` | `data_ram`, `tag_ram`, `valid` |
-| Instance labels | `u_` prefix + `snake_case` | `u_sync_req` |
+| Instance labels | `inst_` prefix + `snake_case` | `inst_sync_req` |
 | Generate labels | `gen_` prefix + `snake_case` | `gen_has_m`, `gen_lanes` |
-| Process labels | `p_` prefix + `snake_case`, mandatory on every process and repeated on `end process` | `p_regs`, `p_next_state`, `p_sync_done` |
+| Process labels | `proc_` prefix + `snake_case`, mandatory on every process and repeated on `end process` | `proc_regs`, `proc_next_state`, `proc_sync_done` |
 
 ## 4. VHDL File Headers and Docstrings
 

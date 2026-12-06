@@ -237,7 +237,7 @@ begin
                  N_WH when st = S_WLOW else
                  N_RD;
 
-    u_latency : entity work.latency_counter
+    inst_latency : entity work.latency_counter
         generic map (
             max_count => CNT_MAX
         )
@@ -250,7 +250,7 @@ begin
             o_wait  => open
         );
 
-    p_ctrl_fsm : process (i_clk) is
+    proc_ctrl_fsm : process (i_clk) is
 
         -- Endereço de byte do acesso, alinhado a palavra ou a linha.
         variable a      : unsigned(ADDR_BITS - 1 downto 0);
@@ -395,6 +395,6 @@ begin
             end if;
         end if;
 
-    end process p_ctrl_fsm;
+    end process proc_ctrl_fsm;
 
 end architecture rtl;

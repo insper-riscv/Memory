@@ -171,7 +171,7 @@ begin
         severity failure;
 
     -- Leva o toggle de confirmação e o init_done do clock do controlador ao do core.
-    u_sync_ack : entity work.synchronizer
+    inst_sync_ack : entity work.synchronizer
         port map (
             i_clk  => i_clk_cpu,
             i_rst  => i_rst_cpu,
@@ -179,7 +179,7 @@ begin
             o_d    => ack_sync
         );
 
-    u_sync_init : entity work.synchronizer
+    inst_sync_init : entity work.synchronizer
         port map (
             i_clk  => i_clk_cpu,
             i_rst  => i_rst_cpu,
@@ -195,7 +195,7 @@ begin
     o_rdata_x <= pending_x when show_pend else rdx_q;
     o_c_line  <= line_l;
 
-    p_bridge_fsm : process (i_clk_cpu) is
+    proc_bridge_fsm : process (i_clk_cpu) is
     begin
 
         if rising_edge(i_clk_cpu) then
@@ -244,6 +244,6 @@ begin
             end if;
         end if;
 
-    end process p_bridge_fsm;
+    end process proc_bridge_fsm;
 
 end architecture rtl;

@@ -105,7 +105,7 @@ begin
 
     fast_addr <= std_logic_vector(unsigned(s_addr) - FAST_START);
 
-    u_decoder : entity work.mem_range_decoder
+    inst_decoder : entity work.mem_range_decoder
         generic map (
             slaves     => 3,
             base_kib   => 4,
@@ -133,7 +133,7 @@ begin
             i_s_rdata_x => s_rdata_x
         );
 
-    u_slow : entity work.flash_chip
+    inst_slow : entity work.flash_chip
         generic map (
             first_latency => 24,
             next_latency  => 4,
@@ -154,7 +154,7 @@ begin
             i_mem_data => slow_mem_data
         );
 
-    u_fast : entity work.flash_chip
+    inst_fast : entity work.flash_chip
         generic map (
             first_latency => 2,
             next_latency  => 2,
@@ -175,7 +175,7 @@ begin
             i_mem_data => fast_mem_data
         );
 
-    u_bridge : entity work.sdram_cpu_bridge
+    inst_bridge : entity work.sdram_cpu_bridge
         generic map (
             addr_bits => WORD_BITS
         )
@@ -209,7 +209,7 @@ begin
     s_busy(2) <= s_rden(2) and not s_ready(2);
 
     -- Armazenamento dos dois chips (leitura registrada) e o controlador, que inverte o ack CTRL_DELAY ciclos depois.
-    p_memories : process (i_clk) is
+    proc_memories : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -231,6 +231,6 @@ begin
             end if;
         end if;
 
-    end process p_memories;
+    end process proc_memories;
 
 end architecture structural;

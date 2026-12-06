@@ -96,7 +96,7 @@ begin
     o_a_rdata_x <= i_rdata_x;
     o_b_rdata_x <= i_rdata_x;
 
-    p_arbiter : process (i_clk) is
+    proc_arbiter : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -134,6 +134,6 @@ begin
             end if;
         end if;
 
-    end process p_arbiter;
+    end process proc_arbiter;
 
 end architecture rtl;

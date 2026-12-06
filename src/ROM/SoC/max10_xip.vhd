@@ -120,7 +120,7 @@ begin
     -- Um pedido de leitura está fora da janela quando os bits 25 até o fim do tamanho não são todos zero.
     rd_outw <= '1' when unsigned(i_addr(25 downto WINDOW_BITS)) /= 0 else '0';
 
-    p_xip_fsm : process (i_clk) is
+    proc_xip_fsm : process (i_clk) is
 
         -- Palavra da janela do pedido, alinhada a palavra ou a linha.
         variable win_word : unsigned(WINDOW_BITS - 3 downto 0);
@@ -196,6 +196,6 @@ begin
             end if;
         end if;
 
-    end process p_xip_fsm;
+    end process proc_xip_fsm;
 
 end architecture rtl;

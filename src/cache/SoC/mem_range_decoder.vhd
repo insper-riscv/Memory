@@ -294,7 +294,7 @@ begin
     o_s_byteena <= i_byteena;
     o_s_wdata_x <= i_wdata_x;
 
-    p_data_mux : process (rd_sel, i_s_rdata, i_s_rdata_x) is
+    proc_data_mux : process (rd_sel, i_s_rdata, i_s_rdata_x) is
 
         -- Palavra do escravo escolhido.
         variable v_data : word_t;
@@ -318,9 +318,9 @@ begin
         o_rdata   <= v_data;
         o_rdata_x <= v_line;
 
-    end process p_data_mux;
+    end process proc_data_mux;
 
-    p_transaction : process (i_clk) is
+    proc_transaction : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -345,9 +345,9 @@ begin
             end if;
         end if;
 
-    end process p_transaction;
+    end process proc_transaction;
 
-    p_hole_wait : process (i_clk) is
+    proc_hole_wait : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -358,6 +358,6 @@ begin
             end if;
         end if;
 
-    end process p_hole_wait;
+    end process proc_hole_wait;
 
 end architecture rtl;

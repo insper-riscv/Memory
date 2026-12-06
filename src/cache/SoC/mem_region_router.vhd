@@ -190,7 +190,7 @@ begin
         rd_flash  <= held_flash;
         rd_local  <= held_local;
 
-        p_hold_regs : process (i_clk) is
+        proc_hold_regs : process (i_clk) is
         begin
 
             if rising_edge(i_clk) then
@@ -203,11 +203,11 @@ begin
                 end if;
             end if;
 
-        end process p_hold_regs;
+        end process proc_hold_regs;
 
     end generate gen_hold;
 
-    p_local_ready : process (i_clk) is
+    proc_local_ready : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -222,6 +222,6 @@ begin
             end if;
         end if;
 
-    end process p_local_ready;
+    end process proc_local_ready;
 
 end architecture rtl;

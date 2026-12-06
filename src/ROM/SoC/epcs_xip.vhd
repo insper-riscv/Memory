@@ -142,7 +142,7 @@ begin
     spi_req  <= '1' when st = S_REQ else '0';
     spi_op   <= OP_FAST_READ when fast_read else OP_READ;
 
-    u_spi : entity work.epcs_spi
+    inst_spi : entity work.epcs_spi
         generic map (
             clk_div   => clk_div,
             gap_ticks => gap_ticks
@@ -167,7 +167,7 @@ begin
             i_miso     => i_miso
         );
 
-    p_xip_fsm : process (i_clk) is
+    proc_xip_fsm : process (i_clk) is
 
         -- Endereço de byte do pedido, alinhado a palavra ou a linha.
         variable rd_addr : unsigned(ADDR_BITS - 1 downto 0);
@@ -239,6 +239,6 @@ begin
             end if;
         end if;
 
-    end process p_xip_fsm;
+    end process proc_xip_fsm;
 
 end architecture rtl;

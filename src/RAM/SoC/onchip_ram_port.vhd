@@ -193,7 +193,7 @@ begin
     -- A contagem começa junto com o acesso e só existe quando a latência emulada é pedida.
     lat_load <= '1' when latency > 0 and st = S_IDLE and (i_rden = '1' or i_wren = '1') else '0';
 
-    u_latency : entity work.latency_counter
+    inst_latency : entity work.latency_counter
         generic map (
             max_count => latency + 1
         )
@@ -231,7 +231,7 @@ begin
                      acc_wdx(3 * XLEN - 1 downto 2 * XLEN);
 
     -- Máquina do acesso: captura o pedido, emite as palavras ao bloco, recolhe as lidas e espera o avanço.
-    p_access_fsm : process (i_clk) is
+    proc_access_fsm : process (i_clk) is
 
         -- Endereço do pedido dentro da região, menos a base da janela.
         variable offset : unsigned(25 downto 0);
@@ -320,10 +320,10 @@ begin
             end if;
         end if;
 
-    end process p_access_fsm;
+    end process proc_access_fsm;
 
     -- Porta de depuração: recolhe a palavra da leitura emitida no ciclo anterior.
-    p_debug_port : process (i_clk) is
+    proc_debug_port : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -348,6 +348,6 @@ begin
             end if;
         end if;
 
-    end process p_debug_port;
+    end process proc_debug_port;
 
 end architecture rtl;

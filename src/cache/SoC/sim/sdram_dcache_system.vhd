@@ -190,7 +190,7 @@ architecture rtl of sdram_dcache_system is
 
 begin
 
-    u_cache : entity work.dcache
+    inst_cache : entity work.dcache
         generic map (
             write_through => write_through,
             write_buffer  => write_buffer,
@@ -224,7 +224,7 @@ begin
             i_d_rdata_x   => d_rdx
         );
 
-    u_master : entity work.axi_master_bridge
+    inst_master : entity work.axi_master_bridge
         port map (
             i_clk         => i_clk_cpu,
             i_rst         => i_rst_cpu,
@@ -270,7 +270,7 @@ begin
             i_m_rlast     => rlast
         );
 
-    u_slave : entity work.axi_slave_word_bridge
+    inst_slave : entity work.axi_slave_word_bridge
         port map (
             i_clk         => i_clk_cpu,
             i_rst         => i_rst_cpu,
@@ -313,7 +313,7 @@ begin
             i_rdata_x     => m_rdx
         );
 
-    u_sdram : entity work.sdram_system
+    inst_sdram : entity work.sdram_system
         generic map (
             tck_ps => tck_ps, init_cycles => init_cycles, refresh_cycles => refresh_cycles
         )

@@ -212,7 +212,7 @@ begin
                   i_rdata_x(2 * XLEN - 1 downto XLEN) when k = 2 else
                   i_rdata_x(3 * XLEN - 1 downto 2 * XLEN);
 
-    p_bridge_fsm : process (i_clk) is
+    proc_bridge_fsm : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -346,6 +346,6 @@ begin
             end if;
         end if;
 
-    end process p_bridge_fsm;
+    end process proc_bridge_fsm;
 
 end architecture rtl;

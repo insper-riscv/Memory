@@ -18,7 +18,7 @@ source "$root/formal/common.sh"
 
 # netlist <vhdl> <name>: the GHDL netlist of sdram_arbiter, and a copy of it that exposes the
 # registers the invariants need as outputs (the logic is the same). The chains of the two synchronizers
-# (u_sync_a and u_sync_ins) are registers of the synchronizer module, so that module gets an output with
+# (inst_sync_a and inst_sync_ins) are registers of the synchronizer module, so that module gets an output with
 # the chain, in the order the invariants read it (bit 1 is the last stage), and the arbiter passes it on.
 netlist() {
   local work="$out/work_$2"; mkdir -p "$work"

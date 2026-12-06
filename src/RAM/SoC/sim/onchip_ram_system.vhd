@@ -139,7 +139,7 @@ begin
 
     gen_cache : if with_cache generate
 
-        u_cache : entity work.dcache
+        inst_cache : entity work.dcache
             generic map (
                 size_bits => cache_size_bits, write_through => write_through
             )
@@ -195,7 +195,7 @@ begin
 
     gen_chip : if use_chip generate
 
-        u_chip : entity work.ram_chip
+        inst_chip : entity work.ram_chip
             generic map (
                 size_bytes => size_bytes, base_kib => base_kib, latency => CHIP_LATENCY
             )
@@ -224,7 +224,7 @@ begin
 
     gen_onchip : if not use_chip generate
 
-        u_port : entity work.onchip_ram_port
+        inst_port : entity work.onchip_ram_port
             generic map (
                 size_bytes => size_bytes, base_kib => base_kib, latency => latency
             )
@@ -253,7 +253,7 @@ begin
                 o_dbg_word_data => o_dbg_word_data
             );
 
-        u_ram : entity work.ram_simulation
+        inst_ram : entity work.ram_simulation
             generic map (
                 addr_width => WORD_BITS, size_bytes => size_bytes
             )

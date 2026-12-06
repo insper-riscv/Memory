@@ -195,7 +195,7 @@ begin
     ins_req_v(0) <= i_ins_req_tog;
 
     -- Cruzam os toggles de pedido dos mestres A e I para o clock do árbitro.
-    u_sync_a : entity work.synchronizer
+    inst_sync_a : entity work.synchronizer
         generic map (
             stages => 2, data_width => 1
         )
@@ -206,7 +206,7 @@ begin
             o_d   => a_s
         );
 
-    u_sync_ins : entity work.synchronizer
+    inst_sync_ins : entity work.synchronizer
         generic map (
             stages => 2, data_width => 1
         )
@@ -221,7 +221,7 @@ begin
     b_pend   <= '1' when i_b_req_tog /= b_ack_i else '0';
     ins_pend <= '1' when ins_s(0) /= ins_ack_i else '0';
 
-    p_arbiter : process (i_clk) is
+    proc_arbiter : process (i_clk) is
 
         -- Mestre escolhido: 0 = A, 1 = B, 2 = I, 3 = nenhum.
         variable pick : integer range 0 to 3;
@@ -336,6 +336,6 @@ begin
             end if;
         end if;
 
-    end process p_arbiter;
+    end process proc_arbiter;
 
 end architecture rtl;

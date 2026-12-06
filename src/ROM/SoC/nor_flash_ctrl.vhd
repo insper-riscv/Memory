@@ -364,7 +364,7 @@ begin
         severity failure;
 
     -- Sincroniza o pino de pronto, que muda sem relação de fase com o clock.
-    u_ry : entity work.synchronizer
+    inst_ry : entity work.synchronizer
         generic map (
             stages => 2, data_width => 1
         )
@@ -419,7 +419,7 @@ begin
                  N_WH when st = S_WLOW else
                  N_BUSY;
 
-    u_latency : entity work.latency_counter
+    inst_latency : entity work.latency_counter
         generic map (
             max_count => CNT_MAX
         )
@@ -432,7 +432,7 @@ begin
             o_wait  => open
         );
 
-    p_ctrl_fsm : process (i_clk) is
+    proc_ctrl_fsm : process (i_clk) is
 
         -- Deslocamento do endereço do comando dentro do chip.
         variable off      : unsigned(WINDOW_BITS - 1 downto 0);
@@ -698,6 +698,6 @@ begin
             end if;
         end if;
 
-    end process p_ctrl_fsm;
+    end process proc_ctrl_fsm;
 
 end architecture rtl;

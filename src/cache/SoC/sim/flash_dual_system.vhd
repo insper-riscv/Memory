@@ -6,7 +6,7 @@
 -- topo da FPGA, mais um buffer de página de leitura registrada que faz o papel
 -- do buffer do controlador de FLASH: o teste o enche por i_buf_we antes de
 -- mandar uma gravação. O vetor de palavras do armazenamento fica visível ao
--- cocotb em u_store.mem.
+-- cocotb em inst_store.mem.
 -- =============================================================================
 
 library ieee;
@@ -114,7 +114,7 @@ architecture rtl of flash_dual_system is
 
 begin
 
-    u_chip : entity work.flash_chip
+    inst_chip : entity work.flash_chip
         generic map (
             first_latency => first_latency, next_latency => next_latency, size_bytes => size_bytes
         )
@@ -133,7 +133,7 @@ begin
             i_mem_data => a_data
         );
 
-    u_cmd : entity work.flash_cmd_port
+    inst_cmd : entity work.flash_cmd_port
         generic map (
             size_bytes    => size_bytes, sector_bytes => sector_bytes, page_bytes => page_bytes,
             erase_latency => erase_latency, program_latency => program_latency, base_addr => base_addr
@@ -158,7 +158,7 @@ begin
             o_inval_last  => o_inval_last
         );
 
-    u_store : entity work.flash_simulation
+    inst_store : entity work.flash_simulation
         generic map (
             size_bytes => size_bytes
         )
@@ -176,7 +176,7 @@ begin
         );
 
     -- Buffer de página: escrita pelo teste e leitura registrada pela porta de comandos.
-    p_page_buffer : process (i_clk) is
+    proc_page_buffer : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -186,6 +186,6 @@ begin
             buf_data <= page(to_integer(unsigned(buf_idx)));
         end if;
 
-    end process p_page_buffer;
+    end process proc_page_buffer;
 
 end architecture rtl;

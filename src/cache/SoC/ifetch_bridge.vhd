@@ -214,7 +214,7 @@ begin
     o_d_line    <= d_line_i;
     o_d_advance <= i_d_ready;
 
-    p_bridge_fsm : process (i_clk) is
+    proc_bridge_fsm : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -274,6 +274,6 @@ begin
             end if;
         end if;
 
-    end process p_bridge_fsm;
+    end process proc_bridge_fsm;
 
 end architecture rtl;

@@ -89,7 +89,7 @@ architecture rtl of lut_rom is
 
 begin
 
-    p_read : process (i_clk) is
+    proc_read : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -98,6 +98,6 @@ begin
             end if;
         end if;
 
-    end process p_read;
+    end process proc_read;
 
 end architecture rtl;

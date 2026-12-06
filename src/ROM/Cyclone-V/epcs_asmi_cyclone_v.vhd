@@ -55,7 +55,7 @@ architecture rtl of epcs_asmi_cyclone_v is
 
 begin
 
-    u_asmi : component cyclonev_asmiblock
+    inst_asmi : component cyclonev_asmiblock
         port map (
             dclk     => i_sck,
             sce      => i_cs_n,

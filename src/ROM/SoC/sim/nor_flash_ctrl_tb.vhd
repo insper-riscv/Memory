@@ -158,7 +158,7 @@ begin
     fl_dq <= chip_dq;
 
     -- Buffer de página.
-    p_page_buffer : process (i_clk) is
+    proc_page_buffer : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -168,9 +168,9 @@ begin
             buf_data <= buf(to_integer(unsigned(buf_idx)));
         end if;
 
-    end process p_page_buffer;
+    end process proc_page_buffer;
 
-    u_ctrl : entity work.nor_flash_ctrl
+    inst_ctrl : entity work.nor_flash_ctrl
         generic map (
             clk_period_ns => clk_period_ns, margin_ns => margin_ns, size_bytes => size_bytes,
             sector_bytes  => sector_bytes, page_bytes => page_bytes, base_addr => base_addr,
@@ -212,7 +212,7 @@ begin
             i_fl_ry       => ry
         );
 
-    u_chip : entity work.nor_flash_model
+    inst_chip : entity work.nor_flash_model
         generic map (
             size_bytes  => size_bytes, sector_bytes => sector_bytes,
             t_acc_ns    => t_acc_ns, t_pacc_ns => t_pacc_ns, t_wc_ns => t_wc_ns, t_wp_ns => t_wp_ns,

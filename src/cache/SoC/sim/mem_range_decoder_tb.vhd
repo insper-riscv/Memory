@@ -123,7 +123,7 @@ architecture structural of mem_range_decoder_tb is
 
 begin
 
-    u_decoder : entity work.mem_range_decoder
+    inst_decoder : entity work.mem_range_decoder
         generic map (
             slaves     => slaves,
             base_kib   => base_kib,

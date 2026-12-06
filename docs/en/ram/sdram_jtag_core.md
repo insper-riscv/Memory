@@ -88,7 +88,7 @@ A shift with `op` equal to 0 only reads the status and sends nothing. Reading th
 
 ### 3.4. Clock crossing and timing
 
-`i_done_tog` enters `i_tck` through an instance `u_sync_done` of the two-stage `synchronizer`, internal to the block, and it only advances on edges of `i_tck`. The status is captured at the start of the shift, one or two edges of `i_tck` after the command was sent, so the first shift after a command may still show `busy` and the next one does not, because the 64 shifted bits give the synchronizer time. `o_cmd_tog`, `o_op`, `o_be`, `o_addr` and `o_data` stay stable until the next accepted command, and the debug master reads them after synchronizing `o_cmd_tog` to its clock. `i_rsp_addr`, `i_rsp_data` and `i_rsp_status` are captured directly at Capture-DR, with no synchronizer, and are valid only when `busy` is 0, because the debug master keeps them stable from before the flip of `i_done_tog`.
+`i_done_tog` enters `i_tck` through an instance `inst_sync_done` of the two-stage `synchronizer`, internal to the block, and it only advances on edges of `i_tck`. The status is captured at the start of the shift, one or two edges of `i_tck` after the command was sent, so the first shift after a command may still show `busy` and the next one does not, because the 64 shifted bits give the synchronizer time. `o_cmd_tog`, `o_op`, `o_be`, `o_addr` and `o_data` stay stable until the next accepted command, and the debug master reads them after synchronizing `o_cmd_tog` to its clock. `i_rsp_addr`, `i_rsp_data` and `i_rsp_status` are captured directly at Capture-DR, with no synchronizer, and are valid only when `busy` is 0, because the debug master keeps them stable from before the flip of `i_done_tog`.
 
 ### 3.5. Bursts
 
@@ -107,7 +107,7 @@ Each read or write request uses the same command registers as DEBUG (`o_op`, `o_
 
 | Item | Description |
 | :--- | :--- |
-| Instantiated in | `src/RAM/FPGA/Cyclone-V/sdram_jtag_shell.vhd` (board, next to the `sld_virtual_jtag`) and `src/RAM/SoC/sim/sdram_system.vhd` (instance `u_jtag`, driven by the testbench) |
+| Instantiated in | `src/RAM/FPGA/Cyclone-V/sdram_jtag_shell.vhd` (board, next to the `sld_virtual_jtag`) and `src/RAM/SoC/sim/sdram_system.vhd` (instance `inst_jtag`, driven by the testbench) |
 | Delivers commands to | `sdram_dbg_master`, through `o_cmd_tog`, `o_op`, `o_be`, `o_addr` and `o_data` |
 | Receives from | `sdram_dbg_master`, through `i_done_tog`, `i_rsp_addr`, `i_rsp_data` and `i_rsp_status` |
 | Host | the Virtual JTAG instance has a 2-bit instruction register, and instruction 1 selects the 64-bit DEBUG |

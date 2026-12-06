@@ -85,13 +85,13 @@ async def settle(dut: Dut):
         status, word, data = await debug(dut, OP_NOP)
         if not status & BUSY:
             return status, word, data
-    d = dut.u_dbg
+    d = dut.inst_dbg
     raise AssertionError(
         f"the debug command never finished (status {status:#x}): "
         f"cmd_s={d.cmd_s.value} done_i={d.done_i.value} "
-        f"st={d.st.value} done_s={dut.u_jtag.done_sync.value} "
-        f"ir={dut.u_jtag.ir.value} sr={dut.u_jtag.sr.value} "
-        f"cmd_tog={dut.u_jtag.cmd_i.value} "
+        f"st={d.st.value} done_s={dut.inst_jtag.done_sync.value} "
+        f"ir={dut.inst_jtag.ir.value} sr={dut.inst_jtag.sr.value} "
+        f"cmd_tog={dut.inst_jtag.cmd_i.value} "
         f"cmd_tog_in={d.cmd_tog.value} rst={d.rst.value}"
     )
 
@@ -120,7 +120,7 @@ async def start_debug(dut: Dut):
     # The JTAG side has no reset, so the reset master runs again a
     # command the previous test left; wait for it.
     for _ in range(MAX_STALE_CYCLES):
-        if int(dut.u_jtag.cmd_i.value) == int(dut.u_dbg.done_i.value):
+        if int(dut.inst_jtag.cmd_i.value) == int(dut.inst_dbg.done_i.value):
             break
         await RisingEdge(dut.i_clk_mem)
     await load_ir(dut, 1)
@@ -216,11 +216,11 @@ async def test_the_fill_count_reaches_the_whole_sdram(dut: Dut):
     await debug(dut, OP_COUNT, data=1 << 24)
     await settle(dut)
     check_equal(
-        int(dut.u_dbg.count.value), 1 << 24, int(dut.u_dbg.count.value)
+        int(dut.inst_dbg.count.value), 1 << 24, int(dut.inst_dbg.count.value)
     )
     await debug(dut, OP_COUNT, data=(1 << 24) - 1)
     await settle(dut)
-    check_equal(int(dut.u_dbg.count.value), (1 << 24) - 1)
+    check_equal(int(dut.inst_dbg.count.value), (1 << 24) - 1)
 
 
 @cocotb.test()

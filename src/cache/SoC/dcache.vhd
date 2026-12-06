@@ -446,7 +446,7 @@ begin
     tag_wd <= req_tag;
 
     -- registra o acerto do store e o que ele escreve, no último ciclo do S_LOOK
-    p_write_hit : process (i_clk) is
+    proc_write_hit : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -467,12 +467,12 @@ begin
             end if;
         end if;
 
-    end process p_write_hit;
+    end process proc_write_hit;
 
     valid_rd <= valid_g(grp_q);
     dirty_rd <= dirty_g(grp_q);
 
-    p_tag_ram : process (i_clk) is
+    proc_tag_ram : process (i_clk) is
 
         -- Posição da linha consultada dentro do grupo.
         variable pos  : natural range 0 to GROUP_LEN - 1;
@@ -499,7 +499,7 @@ begin
             end if;
         end if;
 
-    end process p_tag_ram;
+    end process proc_tag_ram;
 
     -- Uma RAM por byte do dado, cada uma com a sua habilitação de escrita: é o que a síntese reconhece como bloco de
     -- RAM (uma RAM de 32 bits escrita byte a byte num laço viraria um vetor de registradores).
@@ -509,7 +509,7 @@ begin
         signal lane : lane_t := (others => (others => '0'));
     begin
 
-        p_lane_ram : process (i_clk) is
+        proc_lane_ram : process (i_clk) is
         begin
 
             if rising_edge(i_clk) then
@@ -519,7 +519,7 @@ begin
                 end if;
             end if;
 
-        end process p_lane_ram;
+        end process proc_lane_ram;
 
     end generate gen_lane;
 
@@ -532,7 +532,7 @@ begin
             signal scr_lane : scr_lane_t := (others => (others => '0'));
         begin
 
-            p_scr_ram : process (i_clk) is
+            proc_scr_ram : process (i_clk) is
             begin
 
                 if rising_edge(i_clk) then
@@ -542,7 +542,7 @@ begin
                     end if;
                 end if;
 
-            end process p_scr_ram;
+            end process proc_scr_ram;
 
         end generate gen_scr_lane;
 
@@ -568,7 +568,7 @@ begin
     o_d_wdata_x <= wb_q(4 * XLEN - 1 downto XLEN);
     o_d_advance <= i_d_ready;
 
-    p_cache_fsm : process (i_clk) is
+    proc_cache_fsm : process (i_clk) is
 
         -- Índice de linha usado no processo.
         variable ci      : integer range 0 to LINES - 1;
@@ -909,6 +909,6 @@ begin
             end if;
         end if;
 
-    end process p_cache_fsm;
+    end process proc_cache_fsm;
 
 end architecture rtl;

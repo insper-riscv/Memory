@@ -227,7 +227,7 @@ begin
     o_rdata_x <= rdx_q;
     o_err     <= err_l when st = ST_DONE else '0';
 
-    p_bridge_fsm : process (i_clk) is
+    proc_bridge_fsm : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -328,6 +328,6 @@ begin
             end if;
         end if;
 
-    end process p_bridge_fsm;
+    end process proc_bridge_fsm;
 
 end architecture rtl;

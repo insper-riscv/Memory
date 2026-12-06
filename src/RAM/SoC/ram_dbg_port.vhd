@@ -164,7 +164,7 @@ begin
     o_dbg_ack_tog <= ack_q;
     o_dbg_rdata   <= dbg_data_q;
 
-    p_state : process (i_clk) is
+    proc_state : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -242,9 +242,9 @@ begin
             end if;
         end if;
 
-    end process p_state;
+    end process proc_state;
 
-    p_read_data : process (i_clk) is
+    proc_read_data : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -262,6 +262,6 @@ begin
             end if;
         end if;
 
-    end process p_read_data;
+    end process proc_read_data;
 
 end architecture rtl;

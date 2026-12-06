@@ -79,7 +79,7 @@ async def start(dut: Dut, mem_ns: int = MEM_NS):
 
 async def stored(dut: Dut, index: int) -> int:
     """Return the word of the memory model."""
-    return int(dut.u_flash.mem[index].value)
+    return int(dut.inst_flash.mem[index].value)
 
 
 async def read_if(dut: Dut, index: int) -> int:

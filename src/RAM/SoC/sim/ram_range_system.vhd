@@ -78,10 +78,10 @@ architecture structural of ram_range_system is
     constant WORD_BITS   : natural := 10;
 
     -- Barramento de um escravo de uma porta.
-    subtype wide_t is std_logic_vector(3 * XLEN - 1 downto 0);
+    subtype wide_st is std_logic_vector(3 * XLEN - 1 downto 0);
 
     -- Sinais por faixa, um bit por escravo.
-    subtype slave_bits_t is std_logic_vector(2 downto 0);
+    subtype slave_bits_st is std_logic_vector(2 downto 0);
 
     -- Palavra do controlador de resposta fixa.
     type store_t is array (0 to RANGE_BYTES / 4 - 1) of word_t;
@@ -95,15 +95,15 @@ architecture structural of ram_range_system is
     -- Decodificador de dados: pedido de linha.
     signal d_line  : std_logic;
     -- Decodificador de dados: palavras 1 a 3 do dado de escrita.
-    signal d_wdx   : wide_t;
+    signal d_wdx   : wide_st;
     -- Decodificador de dados: pedido de leitura por escravo.
-    signal d_rden  : slave_bits_t;
+    signal d_rden  : slave_bits_st;
     -- Decodificador de dados: pedido de escrita por escravo.
-    signal d_wren  : slave_bits_t;
+    signal d_wren  : slave_bits_st;
     -- Decodificador de dados: avanço por escravo.
-    signal d_adv   : slave_bits_t;
+    signal d_adv   : slave_bits_st;
     -- Decodificador de dados: pedido concluído por escravo.
-    signal d_ready : slave_bits_t;
+    signal d_ready : slave_bits_st;
     -- Decodificador de dados: palavra lida de cada escravo.
     signal d_rdata : std_logic_vector(3 * XLEN - 1 downto 0);
     -- Decodificador de dados: palavras 1 a 3 de cada escravo.
@@ -114,11 +114,11 @@ architecture structural of ram_range_system is
     -- Decodificador de instruções: pedido de linha.
     signal n_line  : std_logic;
     -- Decodificador de instruções: pedido de leitura por escravo.
-    signal n_rden  : slave_bits_t;
+    signal n_rden  : slave_bits_st;
     -- Decodificador de instruções: avanço por escravo.
-    signal n_adv   : slave_bits_t;
+    signal n_adv   : slave_bits_st;
     -- Decodificador de instruções: pedido concluído por escravo.
-    signal n_ready : slave_bits_t;
+    signal n_ready : slave_bits_st;
     -- Decodificador de instruções: palavra lida de cada escravo.
     signal n_rdata : std_logic_vector(3 * XLEN - 1 downto 0);
     -- Decodificador de instruções: palavras 1 a 3 de cada escravo.
@@ -137,7 +137,7 @@ architecture structural of ram_range_system is
     -- Chip da SRAM: pedido de linha.
     signal s_line    : std_logic;
     -- Chip da SRAM: palavras 1 a 3 do dado de escrita.
-    signal s_wdx     : wide_t;
+    signal s_wdx     : wide_st;
     -- Chip da SRAM: avanço.
     signal s_adv     : std_logic;
     -- Chip da SRAM: pedido concluído.
@@ -145,7 +145,7 @@ architecture structural of ram_range_system is
     -- Chip da SRAM: palavra lida.
     signal s_rdata   : word_t;
     -- Chip da SRAM: palavras 1 a 3 lidas.
-    signal s_rdx     : wide_t;
+    signal s_rdx     : wide_st;
 
     -- RAM emulada, lado do árbitro: endereço.
     signal e_addr    : addr_t;
@@ -160,7 +160,7 @@ architecture structural of ram_range_system is
     -- RAM emulada: pedido de linha.
     signal e_line    : std_logic;
     -- RAM emulada: palavras 1 a 3 do dado de escrita.
-    signal e_wdx     : wide_t;
+    signal e_wdx     : wide_st;
     -- RAM emulada: avanço.
     signal e_adv     : std_logic;
     -- RAM emulada: pedido concluído.
@@ -168,7 +168,7 @@ architecture structural of ram_range_system is
     -- RAM emulada: palavra lida.
     signal e_rdata   : word_t;
     -- RAM emulada: palavras 1 a 3 lidas.
-    signal e_rdx     : wide_t;
+    signal e_rdx     : wide_st;
 
     -- Endereços das faixas 1 e 2 sem o início de cada uma.
     signal emu_d_addr : addr_t;
@@ -230,13 +230,13 @@ architecture structural of ram_range_system is
     -- SDRAM: linha da ponte de dados.
     signal a_line : std_logic;
     -- SDRAM: palavras 1 a 3 escritas pela ponte de dados.
-    signal a_wdx  : wide_t;
+    signal a_wdx  : wide_st;
     -- SDRAM: habilita de bytes das palavras 1 a 3.
     signal a_bex  : std_logic_vector(3 * XLEN / 8 - 1 downto 0);
     -- SDRAM: palavra lida pela ponte de dados.
     signal a_q    : word_t;
     -- SDRAM: palavras 1 a 3 lidas pela ponte de dados.
-    signal a_qx   : wide_t;
+    signal a_qx   : wide_st;
     -- SDRAM: toggle de pedido da ponte de instruções.
     signal b_req  : std_logic;
     -- SDRAM: toggle de resposta à ponte de instruções.
@@ -248,7 +248,7 @@ architecture structural of ram_range_system is
     -- SDRAM: palavra lida pela ponte de instruções.
     signal b_q    : word_t;
     -- SDRAM: palavras 1 a 3 lidas pela ponte de instruções.
-    signal b_qx   : wide_t;
+    signal b_qx   : wide_st;
     -- SDRAM: toggle de pedido ao controlador.
     signal c_req  : std_logic;
     -- SDRAM: toggle de resposta do controlador.
@@ -264,13 +264,13 @@ architecture structural of ram_range_system is
     -- SDRAM: linha do controlador.
     signal c_line : std_logic;
     -- SDRAM: palavras 1 a 3 escritas pelo controlador.
-    signal c_wdx  : wide_t;
+    signal c_wdx  : wide_st;
     -- SDRAM: habilita de bytes das palavras 1 a 3 do controlador.
     signal c_bex  : std_logic_vector(3 * XLEN / 8 - 1 downto 0);
     -- SDRAM: palavra lida pelo controlador.
     signal c_q    : word_t                                   := (others => '0');
     -- SDRAM: palavras 1 a 3 lidas pelo controlador.
-    signal c_qx   : wide_t                                   := (others => '0');
+    signal c_qx   : wide_st                                   := (others => '0');
     -- SDRAM: ciclos já esperados pelo pedido em andamento.
     signal waited : natural range 0 to sdram_delay           := 0;
 
@@ -289,7 +289,7 @@ begin
     -- Os dois decodificadores, um por porta do SoC
     -- -------------------------------------------------------------------------
 
-    u_data_decoder : entity work.mem_range_decoder
+    inst_data_decoder : entity work.mem_range_decoder
         generic map (
             slaves     => 3,
             base_kib   => 0,
@@ -325,7 +325,7 @@ begin
             o_s_wdata_x => d_wdx
         );
 
-    u_instruction_decoder : entity work.mem_range_decoder
+    inst_instruction_decoder : entity work.mem_range_decoder
         generic map (
             slaves     => 3,
             base_kib   => 0,
@@ -366,7 +366,7 @@ begin
     -- Faixa 0: SRAM atrás do árbitro
     -- -------------------------------------------------------------------------
 
-    u_sram_arbiter : entity work.ram_port_arbiter
+    inst_sram_arbiter : entity work.ram_port_arbiter
         port map (
             i_clk       => i_clk,
             i_rst       => i_rst,
@@ -401,7 +401,7 @@ begin
             i_rdata_x   => s_rdx
         );
 
-    u_sram : entity work.sram_ctrl
+    inst_sram : entity work.sram_ctrl
         generic map (
             clk_period_ns => 20, size_bytes => RANGE_BYTES
         )
@@ -435,7 +435,7 @@ begin
     dq_bus   <= ctrl_drv;
     dq_bus   <= chip_dq;
 
-    u_sram_chip : entity work.sram_model
+    inst_sram_chip : entity work.sram_model
         generic map (
             size_bytes => RANGE_BYTES
         )
@@ -455,7 +455,7 @@ begin
     -- Faixa 1: RAM emulada atrás do árbitro
     -- -------------------------------------------------------------------------
 
-    u_emulated_arbiter : entity work.ram_port_arbiter
+    inst_emulated_arbiter : entity work.ram_port_arbiter
         port map (
             i_clk       => i_clk,
             i_rst       => i_rst,
@@ -490,7 +490,7 @@ begin
             i_rdata_x   => e_rdx
         );
 
-    u_emulated : entity work.onchip_ram_port
+    inst_emulated : entity work.onchip_ram_port
         generic map (
             size_bytes => RANGE_BYTES, latency => emulated_latency
         )
@@ -517,7 +517,7 @@ begin
             i_mem_q       => m_q
         );
 
-    u_block : entity work.ram_simulation
+    inst_block : entity work.ram_simulation
         generic map (
             addr_width => WORD_BITS, size_bytes => RANGE_BYTES
         )
@@ -536,7 +536,7 @@ begin
     -- Faixa 2: SDRAM, que já tem uma ponte por porta e o próprio árbitro
     -- -------------------------------------------------------------------------
 
-    u_data_bridge : entity work.sdram_cpu_bridge
+    inst_data_bridge : entity work.sdram_cpu_bridge
         generic map (
             addr_bits => WORD_BITS
         )
@@ -569,7 +569,7 @@ begin
             i_c_rdata_x   => a_qx
         );
 
-    u_instruction_bridge : entity work.sdram_cpu_bridge
+    inst_instruction_bridge : entity work.sdram_cpu_bridge
         generic map (
             addr_bits => WORD_BITS
         )
@@ -600,7 +600,7 @@ begin
             i_c_rdata_x   => b_qx
         );
 
-    u_sdram_arbiter : entity work.sdram_arbiter
+    inst_sdram_arbiter : entity work.sdram_arbiter
         generic map (
             addr_bits => WORD_BITS
         )
@@ -645,7 +645,7 @@ begin
         );
 
     -- Controlador de resposta fixa: atende o pedido sdram_delay ciclos depois, sobre um vetor de palavras.
-    p_controller : process (i_clk) is
+    proc_controller : process (i_clk) is
 
         -- Palavras do chip.
         variable store : store_t := (others => (others => '0'));
@@ -705,6 +705,6 @@ begin
             end if;
         end if;
 
-    end process p_controller;
+    end process proc_controller;
 
 end architecture structural;

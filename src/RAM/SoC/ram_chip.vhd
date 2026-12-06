@@ -311,7 +311,7 @@ begin
     d_load <= '1' when d_st = S_IDLE and (i_rden = '1' or i_wren = '1') and init_done = '1' else '0';
     i_load <= '1' when i_st = S_IDLE and i_ins_rden = '1' and init_done = '1' else '0';
 
-    u_data_latency : entity work.latency_counter
+    inst_data_latency : entity work.latency_counter
         generic map (
             max_count => latency + 1
         )
@@ -324,7 +324,7 @@ begin
             o_wait  => open
         );
 
-    u_instruction_latency : entity work.latency_counter
+    inst_instruction_latency : entity work.latency_counter
         generic map (
             max_count => latency + 1
         )
@@ -338,7 +338,7 @@ begin
         );
 
     -- Grava a imagem inicial no instante zero.
-    p_load : process is
+    proc_load : process is
 
         file     f  : text;
         -- Linha de texto lida do arquivo.
@@ -371,18 +371,18 @@ begin
 
         wait;
 
-    end process p_load;
+    end process proc_load;
 
     -- Porta de depuração: a palavra pedida, atualizada a cada borda e a cada troca de índice.
-    p_debug : process (i_clk, i_dbg_word_addr) is
+    proc_debug : process (i_clk, i_dbg_word_addr) is
     begin
 
         o_dbg_word_data <= store.read_word(to_integer(unsigned(i_dbg_word_addr)));
 
-    end process p_debug;
+    end process proc_debug;
 
     -- Porta de dados.
-    p_data_port : process (i_clk) is
+    proc_data_port : process (i_clk) is
 
         -- Índice da primeira palavra do acesso da porta de dados.
         variable base : natural;
@@ -449,10 +449,10 @@ begin
             end if;
         end if;
 
-    end process p_data_port;
+    end process proc_data_port;
 
     -- Porta de instruções.
-    p_instruction_port : process (i_clk) is
+    proc_instruction_port : process (i_clk) is
 
         -- Índice da primeira palavra do acesso da porta de instruções.
         variable base : natural;
@@ -499,6 +499,6 @@ begin
             end if;
         end if;
 
-    end process p_instruction_port;
+    end process proc_instruction_port;
 
 end architecture rtl;
