@@ -57,10 +57,7 @@ async def write(
     pwe: int = T_PWE,
     setup: int = 10,
 ):
-    """Faz um ciclo de escrita com WE# baixo por pwe.
-
-    Depois vem uma recuperação.
-    """
+    """Faz um ciclo de escrita com WE# baixo por pwe e recupera."""
     dut.i_sram_addr.value = addr
     dut.i_sram_dq.value = data
     dut.i_sram_ce_n.value = 0
@@ -115,10 +112,7 @@ async def test_valid_cycles_have_no_violation(dut: Dut):
 
 @cocotb.test()
 async def test_timing_violations(dut: Dut):
-    """Verifica os tempos de acesso e de escrita, e o uso.
-
-    Cobre também os setups.
-    """
+    """Verifica os tempos de acesso e de escrita, os setups e o uso."""
     counter = Counter(dut)
     await idle(dut)
     await read(dut, 0x40, hold=T_AA - 4)

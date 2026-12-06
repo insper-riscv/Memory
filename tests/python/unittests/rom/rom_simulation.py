@@ -42,8 +42,7 @@ async def read_rom_sync(dut: Dut, word_addr: int, do_re: bool = True):
 
     # Gera a subida de clock.
     dut.i_clk.value = 1
-    # Espera após a borda para a saída estabilizar.
-    await Timer(1, unit="ns")
+    await Timer(1, unit="ns")  # Espera após a borda para a saída estabilizar.
 
     # Captura o valor lido.
     val = int(dut.o_data.value)
