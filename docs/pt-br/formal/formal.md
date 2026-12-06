@@ -60,7 +60,7 @@ make formal FORMAL_ENGINE=yices            # o mesmo, com outro motor
 uv run --script formal/check_aggregate.py  # os testes da agregação da seção 9
 ```
 
-Precisa de `ghdl`, `yosys`, `sby` e do solver do motor, todos na imagem de toolchain do insper-riscv/Infra. O script sai com falha quando qualquer expectativa da seção 5 muda, inclusive uma verificação que deveria falhar e passa.
+Precisa de `ghdl`, `yosys`, `sby`, `uv` e do solver do motor, todos na imagem de toolchain do insper-riscv/Infra; os testes da agregação também precisam de `jq`. O script sai com falha quando qualquer expectativa da seção 5 muda, inclusive uma verificação que deveria falhar e passa.
 
 ## 8. Execução em paralelo e vereditos
 

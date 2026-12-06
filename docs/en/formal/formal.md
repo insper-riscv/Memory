@@ -60,7 +60,7 @@ make formal FORMAL_ENGINE=yices            # the same, with another engine
 uv run --script formal/check_aggregate.py  # the tests of the aggregation of section 9
 ```
 
-It needs `ghdl`, `yosys`, `sby` and the solver of the engine, all in the toolchain image of insper-riscv/Infra. The script exits with a failure when any expectation of section 5 changes, including a check that should fail and passes.
+It needs `ghdl`, `yosys`, `sby`, `uv` and the solver of the engine, all in the toolchain image of insper-riscv/Infra; the aggregation tests also need `jq`. The script exits with a failure when any expectation of section 5 changes, including a check that should fail and passes.
 
 ## 8. Parallel execution and verdicts
 
