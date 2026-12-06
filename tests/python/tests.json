@@ -2465,5 +2465,399 @@
         "test_args": [
             "--std=08"
         ]
+    },
+    "SdramCtrlOpenPage": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "open_page": true
+        }
+    },
+    "SdramCtrl32OpenPage": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "dq_width": 32,
+            "open_page": true
+        }
+    },
+    "SdramCtrl100MHzOpenPage": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 10000,
+            "init_cycles": 20000,
+            "refresh_cycles": 703,
+            "open_page": true
+        }
+    },
+    "SdramCtrlCl2OpenPage": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 7500,
+            "init_cycles": 26667,
+            "refresh_cycles": 937,
+            "cas_ck": 2,
+            "open_page": true
+        }
+    },
+    "SdramCtrlRowHits": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl_open_page",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "open_page": true
+        }
+    },
+    "SdramCtrlRowHits32": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl_open_page",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "dq_width": 32,
+            "open_page": true
+        }
+    },
+    "SdramCtrlRowHits100MHz": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl_open_page",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 10000,
+            "init_cycles": 20000,
+            "refresh_cycles": 703,
+            "open_page": true
+        }
+    },
+    "SdramCtrlRowHitsCl2": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl_open_page",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 7500,
+            "init_cycles": 26667,
+            "refresh_cycles": 937,
+            "cas_ck": 2,
+            "open_page": true
+        }
+    },
+    "SdramSystemOpenPage": {
+        "toplevel": "sdram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "open_page": true
+        }
+    },
+    "SdramSystem32OpenPage": {
+        "toplevel": "sdram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "dq_width": 32,
+            "open_page": true
+        }
+    },
+    "SdramSystemCl2OpenPage": {
+        "toplevel": "sdram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 7500,
+            "init_cycles": 26667,
+            "refresh_cycles": 937,
+            "cas_ck": 2,
+            "open_page": true
+        }
+    },
+    "SdramDebugPortOpenPage": {
+        "toplevel": "sdram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_debug_port",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "open_page": true
+        }
+    },
+    "SdramBistOpenPage": {
+        "toplevel": "sdram_bist_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/tests/sdram_bist.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/tests/sdram_bist_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_bist",
+        "parameters": {
+            "CAPTURE_EXTRA": 0,
+            "open_page": true
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramCtrl32Cl2OpenPage": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 7500,
+            "init_cycles": 26667,
+            "refresh_cycles": 937,
+            "cas_ck": 2,
+            "dq_width": 32,
+            "open_page": true
+        }
+    },
+    "SdramCtrlRowHits32Cl2": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl_open_page",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 7500,
+            "init_cycles": 26667,
+            "refresh_cycles": 937,
+            "cas_ck": 2,
+            "dq_width": 32,
+            "open_page": true
+        }
     }
 }
