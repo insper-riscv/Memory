@@ -27,3 +27,7 @@ Toda constante é igual ao valor do datasheet ou mais conservadora. As contagens
 1. O setup e o hold das entradas nos pinos (tAS, tAH, tDS, tDH, tCMS, tCMH, todos com 1,5 ns de setup e 0,8 ns de hold) e o tempo de acesso da saída (tAC3 = 5,4 ns) dependem dos atrasos nos pinos e da fase do clock até o chip. O deslocamento de fase da PLL da plataforma e a análise de tempo do Quartus os cobrem, e não este pacote.
 2. O controlador mantém uma linha aberta de cada vez, então o espaçamento entre bancos (tRRD = 14 ns) não se aplica.
 3. Os parâmetros de self-refresh e de power-down (tXSR, tDDE) não são usados.
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

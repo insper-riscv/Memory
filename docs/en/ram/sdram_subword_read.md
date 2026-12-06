@@ -148,3 +148,7 @@ The read has no mask, so a read always moves 32 bits and the selection happens a
 | Store lane and byte enables (section 6) | [`store_manager.vhd`](https://github.com/insper-riscv/Core/blob/main/src/I/store_manager.vhd) |
 | Byte enables to the chip's data masks, and the two beats of a word (sections 1 and 6) | [`sdram_ctrl.vhd`](../../../src/RAM/SoC/sdram/sdram_ctrl.vhd) |
 | Word address and clock crossing between the core and the controller (section 1) | [`sdram_cpu_bridge.vhd`](../../../src/RAM/SoC/sdram/sdram_cpu_bridge.vhd) |
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

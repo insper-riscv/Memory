@@ -45,3 +45,7 @@ A rajada faz o que deve (uma falha de leitura leva 24 clocks contra 56 como quat
 | Menos clocks num acesso isolado pelo barramento (o mestre aceita o pedido no clock em que ele chega, e o escravo aceita AW e W juntos e responde no clock do ready da memória) | Cerca de 5 dos 7 clocks extras de um acesso isolado |
 | Uma cache write-back que descarrega sozinha as linhas sujas quando o programa escreve na janela que compartilha com o hospedeiro, com um flush que visita só as linhas sujas | Um store numa linha da cache custa de 2 a 3 clocks, e o hospedeiro ainda vê os resultados |
 | Um buffer de stores na frente do write-through | O core não espera a escrita na SDRAM, mas uma sequência longa de stores fica limitada pela taxa da memória |
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

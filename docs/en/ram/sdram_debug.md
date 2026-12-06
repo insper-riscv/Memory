@@ -102,3 +102,7 @@ Every RAM and FLASH backend offers a debug port to the host, and the host uses t
 | SDRAM and SRAM | A debug master that is the second master of the controller | The domain crossing is by signal inversion, as in the SDRAM bridge |
 | Emulated FLASH | Port B of the storage, owned by the loader with the core halted | Write only with the core in reset |
 | Device FLASH | FLASH controller using the commands of [flash_cmd_port](../rom/flash_cmd_port.md) | The JTAG loader uses the same commands |
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

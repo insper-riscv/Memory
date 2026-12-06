@@ -27,3 +27,7 @@ As quatro palavras de uma linha ficam na mesma linha de memória e no mesmo banc
 O árbitro leva um pedido de linha do mestre A (a ponte do core) com as palavras extras e responde com as palavras extras; o mestre B (a porta de depuração) move uma palavra por vez. A ponte do core (`sdram_cpu_bridge`) recebe `line` com `rden` ou `wren` e mantém o contrato de que `rdata` e `rdata_x` só mudam em `mem_advance`.
 
 Uma leitura de linha leva 7 clocks do core, contra 20 de quatro leituras de palavra no teste de sistema (clock do core 8 vezes mais lento que o da SDRAM).
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

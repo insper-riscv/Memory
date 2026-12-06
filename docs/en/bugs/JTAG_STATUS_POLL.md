@@ -47,3 +47,7 @@ A status read that must be free of side effects cannot be an ordinary command. A
 that crosses from a fast clock to a slow one is only valid after the slow clock has run a
 few edges, so a capture taken at the very start of an access is stale by construction;
 the protocol must allow for a second read.
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).
