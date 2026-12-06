@@ -17,6 +17,12 @@
 `ifndef C_RFC
 `define C_RFC 9
 `endif
+`ifndef C_RAS
+`define C_RAS 6   // ACTIVE até PRECHARGE (tRAS) em ciclos, que só a página aberta verifica
+`endif
+`ifndef C_WR
+`define C_WR 2    // último dado de escrita até PRECHARGE (tWR) em ciclos, que só a página aberta verifica
+`endif
 `ifndef DQ
 `define DQ 16     // largura do barramento de dados do chip: 16 (rajada de 2) ou 32 (rajada de 1)
 `endif
@@ -37,9 +43,11 @@
 `endif
 
 module props (input clk);
-  localparam C_RCD = `C_RCD, C_RP = `C_RP, C_RC = `C_RC, C_RFC = `C_RFC, T_MRD = 2, N_INIT_REF = 8;
+  localparam C_RCD = `C_RCD, C_RP = `C_RP, C_RC = `C_RC, C_RFC = `C_RFC, C_RAS = `C_RAS, C_WR = `C_WR, T_MRD = 2, N_INIT_REF = 8;
   localparam [3:0] NOP = 4'b0111, ACTIVE = 4'b0011, READ = 4'b0101, WRITE = 4'b0100, PRE = 4'b0010, REF = 4'b0001, LMR = 4'b0000;
   localparam DQ = `DQ, AW = 24 + (`DQ == 32);
+  // Beats de dados por palavra: a rajada de 2 (16 bits) ou de 1 (32 bits).
+  localparam BEATS = (`DQ == 32) ? 1 : 2;
   // O registrador de modo: latência CAS CL, sequencial, rajada de 2 beats (16 bits) ou de 1 (32 bits).
   localparam [2:0] CL_BITS = `CL;
   localparam [12:0] MODE = {6'b0, CL_BITS, 1'b0, (`DQ == 32) ? 3'b000 : 3'b001};
@@ -83,6 +91,10 @@ module props (input clk);
   // Ciclos desde o último comando (e qual foi) e desde o último ACTIVE; saturam.
   reg [7:0] dist = 8'hFF, since_act = 8'hFF, since_ref = 0, wait_resp = 0;
   reg [3:0] last = NOP;
+  // Bancos com uma linha aberta, vistos pelos comandos: ACTIVE abre, PRECHARGE e auto-precharge fecham.
+  reg [3:0] bopen = 0;
+  // Ciclos desde o último WRITE; satura.
+  reg [7:0] since_wr = 8'hFF;
 
   always @(posedge clk) begin
     f_past_valid <= 1;
@@ -91,6 +103,12 @@ module props (input clk);
     since_rst <= (since_rst == 10'h3FF) ? since_rst : since_rst + 1;
     dist <= non_nop ? 8'd1 : ((dist == 8'hFF) ? dist : dist + 1);
     since_act <= (f_past_valid && cmd == ACTIVE) ? 8'd1 : ((since_act == 8'hFF) ? since_act : since_act + 1);
+    since_wr <= (f_past_valid && cmd == WRITE) ? 8'd1 : ((since_wr == 8'hFF) ? since_wr : since_wr + 1);
+    if (f_past_valid) begin
+      if (cmd == ACTIVE) bopen[ba] <= 1;
+      if (cmd == PRE) begin if (a[10]) bopen <= 4'b0; else bopen[ba] <= 0; end
+      if ((cmd == READ || cmd == WRITE) && a[10]) bopen[ba] <= 0;
+    end
     if (non_nop) last <= cmd;
     if (non_nop && f_past_valid) begin
       if (ph == 0) ph <= 1;
@@ -128,6 +146,18 @@ module props (input clk);
     if (cmd == READ || cmd == WRITE) assert (since_act >= C_RCD);
     // 4. Entre dois ACTIVE, ou um ACTIVE e um REFRESH, passa o tempo de linha tRC (tRAS + tRP).
     if (cmd == ACTIVE || cmd == REF) assert (since_act >= C_RC);
+    // 4b. Uma linha por banco: o ACTIVE só abre um banco fechado, o READ e o WRITE só acessam um banco aberto, e o
+    //    AUTO REFRESH só sai com todos os bancos fechados.
+    if (cmd == ACTIVE) assert (!bopen[ba]);
+    if (cmd == READ || cmd == WRITE) assert (bopen[ba]);
+    if (cmd == REF) assert (bopen == 4'b0);
+`ifdef OPEN
+    // 4c. Página aberta: nenhum READ ou WRITE usa auto-precharge, e o PRECHARGE (de um banco ou de todos) só sai
+    //    depois de tRAS do ACTIVE e de tWR do último dado de escrita (o último beat sai BEATS - 1 ciclos depois do
+    //    comando WRITE).
+    if (cmd == READ || cmd == WRITE) assert (!a[10]);
+    if (cmd == PRE && ph == 3) assert (since_act >= C_RAS && since_wr >= BEATS - 1 + C_WR);
+`endif
     // 5. Um refresh sai dentro do período: no pior caso o do período mais o tempo de um acesso em curso.
     assert (since_ref <= `REFC + `REFSLACK);
     // 6. O ack só inverte para responder um pedido pendente, e todo pedido é respondido dentro de RESP ciclos.
@@ -142,6 +172,13 @@ module props (input clk);
     cover (cmd == WRITE && !line);
     cover (cmd == WRITE && line);
     cover (init_done && ack_tog != p_ack && we);
+`ifdef OPEN
+    cover (cmd == READ && !line && since_act > C_RCD);   // acerto de linha: sem ACTIVE logo antes
+    cover (cmd == WRITE && !line && since_act > C_RCD);
+    cover (cmd == READ && line && since_act > C_RCD + 6);
+    cover (ph == 3 && cmd == PRE && !a[10]);
+    cover (ph == 3 && cmd == PRE && a[10]);
+`endif
   end
 `endif
 endmodule
