@@ -1,7 +1,7 @@
-"""flash_dual.
+"""Testa o flash_dual.
 
-The FLASH model with both ports: the read chip on port A and the command
-port on port B, over one two-port storage.
+Cobre o modelo da FLASH com as duas portas, o chip de leitura na porta A
+e a porta de comandos na porta B, sobre um armazenamento de duas portas.
 
 """
 
@@ -21,15 +21,15 @@ ERASED = 0xFFFFFFFF
 MIN_READS = 20
 
 
-# The storage keeps its content from one test to the next, so each
-# test uses sectors the earlier ones left alone (sector 3 is erased
-# only by the test that reads it while it is erased).
+# O armazenamento mantém o conteúdo de um teste para o seguinte, então
+# cada teste usa setores que os anteriores não tocaram (o setor 3 só é
+# apagado pelo teste que o lê enquanto ele é apagado).
 PATTERN = [0xC0DE0000 + i for i in range(PAGE // 4)]
 PATTERN_AT = 2 * SECTOR + PAGE
 
 
 async def start(dut: Dut):
-    """Start the clock, load the storage and reset the DUT."""
+    """Inicia o clock, carrega o armazenamento e reinicia o DUT."""
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     dut.i_rst.value = 1
     for name in ("i_rden", "i_line", "i_advance", "i_cmd_valid", "i_buf_we"):
@@ -46,7 +46,7 @@ async def start(dut: Dut):
 
 
 async def read_line(dut: Dut, addr: int, timeout: int = 200):
-    """Read a line through port A and return its four words."""
+    """Lê uma linha pela porta A e devolve as suas quatro palavras."""
     dut.i_addr.value = addr
     dut.i_line.value = 1
     dut.i_rden.value = 1
@@ -67,7 +67,7 @@ async def read_line(dut: Dut, addr: int, timeout: int = 200):
 
 
 async def command(dut: Dut, op: int, addr: int = 0):
-    """Send one command for one clock."""
+    """Envia um comando por um ciclo."""
     dut.i_cmd_valid.value = 1
     dut.i_cmd_op.value = op
     dut.i_cmd_addr.value = addr
@@ -77,7 +77,7 @@ async def command(dut: Dut, op: int, addr: int = 0):
 
 
 async def wait_idle(dut: Dut, limit: int = 20000):
-    """Wait for busy to fall."""
+    """Espera o busy cair."""
     for _ in range(limit):
         if int(dut.o_busy.value) == 0:
             return
@@ -87,7 +87,7 @@ async def wait_idle(dut: Dut, limit: int = 20000):
 
 
 async def fill_buffer(dut: Dut, words: list[int]):
-    """Write the words of a page into the buffer."""
+    """Escreve as palavras de uma página no buffer."""
     for index in range(PAGE // 4):
         dut.i_buf_we.value = 1
         dut.i_buf_widx.value = index
@@ -98,7 +98,7 @@ async def fill_buffer(dut: Dut, words: list[int]):
 
 
 async def seed(dut: Dut):
-    """Erase the third sector and program a known page into it."""
+    """Apaga o terceiro setor e programa nele uma página conhecida."""
     await command(dut, WREN)
     await command(dut, ERASE, BASE + 2 * SECTOR)
     await wait_idle(dut)
@@ -110,7 +110,7 @@ async def seed(dut: Dut):
 
 @cocotb.test()
 async def test_port_a_reads_the_loaded_content(dut: Dut):
-    """Check that port A reads what the storage holds."""
+    """Verifica que a porta A lê o que o armazenamento guarda."""
     await start(dut)
     check_equal(await read_line(dut, BASE + 0x40), [0] * 4)
     await seed(dut)
@@ -120,7 +120,7 @@ async def test_port_a_reads_the_loaded_content(dut: Dut):
 
 @cocotb.test()
 async def test_port_a_sees_an_erase_and_a_program(dut: Dut):
-    """Check that reads after a command see the new content."""
+    """Verifica que leituras após um comando veem o conteúdo novo."""
     await start(dut)
     await command(dut, WREN)
     await command(dut, ERASE, BASE + SECTOR)
@@ -133,13 +133,13 @@ async def test_port_a_sees_an_erase_and_a_program(dut: Dut):
     await wait_idle(dut)
     check_equal(await read_line(dut, BASE + SECTOR + PAGE), data)
     check_equal(await read_line(dut, BASE + SECTOR + PAGE + 16), [ERASED] * 4)
-    # the sector before is untouched
+    # O setor anterior não foi tocado.
     check_equal(await read_line(dut, BASE + SECTOR - 16), [0] * 4)
 
 
 @cocotb.test()
 async def test_reads_go_on_while_the_other_port_erases(dut: Dut):
-    """Check that port A reads another sector during an erase."""
+    """Verifica que a porta A lê outro setor durante um apagamento."""
     await start(dut)
     await seed(dut)
     await command(dut, WREN)
@@ -155,7 +155,7 @@ async def test_reads_go_on_while_the_other_port_erases(dut: Dut):
 
 @cocotb.test()
 async def test_a_read_in_the_erased_sector_never_mixes_a_word(dut: Dut):
-    """Check that a word read during an erase is old or erased."""
+    """Verifica que a palavra lida ao apagar é antiga ou apagada."""
     await start(dut)
     await command(dut, WREN)
     await command(dut, ERASE, BASE + 3 * SECTOR)
@@ -171,7 +171,7 @@ async def test_a_read_in_the_erased_sector_never_mixes_a_word(dut: Dut):
 
 @cocotb.test()
 async def test_the_pulse_marks_the_region_of_the_program(dut: Dut):
-    """Check the invalidation region of a program on the system."""
+    """Verifica a região de invalidação de uma programação."""
     await start(dut)
     await fill_buffer(dut, [0])
     await command(dut, WREN)

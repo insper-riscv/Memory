@@ -9,7 +9,7 @@ from tests.python.unittests.checks import check_equal
 from tests.python.unittests.dut import Dut
 
 
-# ---------- Helpers ----------
+# ---------- Auxiliares ----------
 def parse_hex(hex_path: Path, depth: int = 64):
     """Lê um arquivo .hex com uma palavra de 32 bits por linha.
 
@@ -27,29 +27,27 @@ def parse_hex(hex_path: Path, depth: int = 64):
 
 
 async def read_rom_sync(dut: Dut, word_addr: int, do_re: bool = True):
-    """Lê a ROM síncrona: coloca endereço, seta re conforme do_re.
+    """Lê a ROM síncrona, com o endereço e o re conforme do_re.
 
     Aplica uma subida de clock e lê a saída logo após a subida.
     Usa valores inteiros (0/1) para atribuir sinais std_logic.
     """
-    # assegurar valores estáveis antes da borda
+    # Garante valores estáveis antes da borda.
     dut.i_addr.value = word_addr
-    # **IMPORTANTE**: atribuir inteiros, não strings, para sinais
-    # std_logic
+    # IMPORTANTE: atribuir inteiros, não strings, aos sinais std_logic.
     dut.i_re.value = 1 if do_re else 0
-    # garantir clock em '0' antes da subida
+    # Garante o clock em '0' antes da subida.
     dut.i_clk.value = 0
     await Timer(1, unit="ns")
 
-    # gerar subida de clock
+    # Gera a subida de clock.
     dut.i_clk.value = 1
-    await Timer(
-        1, unit="ns"
-    )  # esperar um pouco depois da borda para a saída estabilizar
+    # Espera após a borda para a saída estabilizar.
+    await Timer(1, unit="ns")
 
-    # capturar valor
+    # Captura o valor lido.
     val = int(dut.o_data.value)
-    # voltar clock para 0 e esperar pequena margem
+    # Volta o clock para 0 e espera uma pequena margem.
     dut.i_clk.value = 0
     await Timer(1, unit="ns")
 
@@ -61,21 +59,20 @@ async def read_rom_sync(dut: Dut, word_addr: int, do_re: bool = True):
 
 @cocotb.test()
 async def rom_leitura_sincrona_basica(dut: Dut):
-    """Verifica leituras sincronas de algumas palavras iniciais e.
+    """Verifica a leitura síncrona das palavras e dos zeros finais.
 
-    Zeros no final, comparando com o arquivo HEX. Também verifica
-    comportamento com re = '0' (saída mantém último valor).
+    Compara com o arquivo HEX. Também verifica o comportamento com
+    re = '0' (a saída mantém o último valor).
 
     """
     here = Path(__file__).resolve()
     hex_path = here.parent / "data" / "testROM.hex"
     exp = parse_hex(hex_path, depth=64)
 
-    # dar um pequeno tempo para a inicialização do processo de leitura
-    # do arquivo no VHDL
+    # Dá um pequeno tempo para o VHDL iniciar a leitura do arquivo.
     await Timer(1, unit="ns")
 
-    # leituras com re = 1 (habilitado) -- checamos várias posições
+    # Lê com re = 1 (habilitado) em várias posições.
     for word_idx in [0, 1, 2, 3, 4, 5, 6, 7, 10, 14, 21, 22, 63]:
         got = await read_rom_sync(dut, word_idx, do_re=True)
         check_equal(
@@ -85,12 +82,12 @@ async def rom_leitura_sincrona_basica(dut: Dut):
             f"lido={got:#010x}",
         )
 
-    # teste extra: com re = 0 a saída deve manter o último valor lido
-    # 1) ler uma posição conhecida com re=1
+    # Teste extra: com re = 0 a saída deve manter o último valor lido.
+    # Primeiro lê uma posição conhecida com re = 1.
     last_idx = 2
     last_val = await read_rom_sync(dut, last_idx, do_re=True)
 
-    # 2) trocar de endereço enquanto re=0 e aplicar um pulso de clock
+    # Depois troca de endereço com re = 0 e aplica um pulso de clock.
     new_idx = 10
     val_after_re0 = await read_rom_sync(dut, new_idx, do_re=False)
 
@@ -100,7 +97,7 @@ async def rom_leitura_sincrona_basica(dut: Dut):
             f"mas a saída mudou para {val_after_re0:#010x}"
         )
 
-    # 3) com re=1 ler o novo endereço e conferir valor esperado
+    # Por fim lê o novo endereço com re = 1 e confere o valor esperado.
     val_after_re1 = await read_rom_sync(dut, new_idx, do_re=True)
     check_equal(
         val_after_re1,

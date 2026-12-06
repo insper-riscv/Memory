@@ -1,11 +1,10 @@
-"""axi_slave_word_bridge, alone, with a Python word memory behind it.
+"""Testes do axi_slave_word_bridge, sozinho, com memória em Python.
 
-The testbench plays the AXI4 master (the burst helpers) and the memory
-of the word contract. A burst of four beats aligned to 16 bytes is one
-line access of the memory, any other INCR burst is one word access per
-beat, and what the bridge does not serve is answered with SLVERR with
-no access at all.
-
+O testbench faz o papel do mestre AXI4 (os auxiliares de burst) e da
+memória do contrato de palavra. Um burst de quatro beats alinhado a 16
+bytes é um acesso de linha da memória, qualquer outro burst INCR é um
+acesso de palavra por beat, e o que a ponte não atende recebe SLVERR
+sem acesso algum.
 """
 
 import cocotb
@@ -20,17 +19,19 @@ from tests.python.unittests.barramento.axi_burst import (
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
 
-LAST_BEAT = 3  # index of the last beat of a line
+# Índice do último beat de uma linha.
+LAST_BEAT = 3
 SIGNALS = ("awvalid", "wvalid", "arvalid", "bready", "rready")
 SLVERR = 2
 INCR, FIXED, WRAP = 1, 0, 2
 BASE = 0x40000000
-LATENCY = 2  # clocks the memory takes to answer an access
+# Clocks que a memória leva para responder a um acesso.
+LATENCY = 2
 SETTLE_NS = 1
 
 
 def merge(old: int, new: int, strobes: int) -> int:
-    """Return old with the bytes of new enabled by the strobes."""
+    """Devolve old com os bytes de new habilitados pelos strobes."""
     out = old
     for b in range(4):
         if (strobes >> b) & 1:
@@ -40,19 +41,22 @@ def merge(old: int, new: int, strobes: int) -> int:
 
 
 class Memory:
-    """The memory of the word contract, with a fixed latency."""
+    """Memória do contrato de palavra, com latência fixa.
+
+    Começa vazia e as palavras não escritas dependem do endereço.
+    """
 
     def __init__(self) -> None:
-        """Start empty; unwritten words depend on the address."""
+        """Inicializa Memory."""
         self.words: dict[int, int] = {}
         self.accesses: list[tuple[str, int, bool]] = []
 
     def read(self, addr: int) -> int:
-        """Return the word at a byte address."""
+        """Devolve a palavra em um endereço de byte."""
         return self.words.get(addr >> 2, 0x5EED0000 + (addr >> 2 & 0xFFFF))
 
     async def run(self, dut: Dut) -> None:
-        """Answer the accesses of the bridge, one at a time."""
+        """Responde aos acessos da ponte, um de cada vez."""
         waited = 0
         while True:
             await RisingEdge(dut.i_clk)
@@ -69,7 +73,7 @@ class Memory:
                 dut.i_ready.value = 1
 
     def serve(self, dut: Dut, write: bool) -> None:
-        """Perform the access that is on the ports."""
+        """Executa o acesso que está nas portas."""
         addr = int(dut.o_addr.value)
         line = int(dut.o_line.value) == 1
         self.accesses.append(("w" if write else "r", addr, line))
@@ -83,7 +87,7 @@ class Memory:
             dut.i_rdata_x.value = extra if line else 0
 
     def store(self, dut: Dut, addr: int, count: int) -> None:
-        """Write `count` words, the first from the word-0 ports."""
+        """Escreve `count` palavras, a primeira das portas da 0."""
         x_data = int(dut.o_wdata_x.value)
         x_be = int(dut.o_byteena_x.value)
         data = [int(dut.o_wdata.value)]
@@ -96,7 +100,7 @@ class Memory:
 
 
 async def setup(dut: Dut) -> Memory:
-    """Reset the DUT and start the clock and the memory."""
+    """Reseta o DUT e inicia o clock e a memória."""
     memory = Memory()
     idle = {f"i_s_{sig}": 0 for sig in SIGNALS}
     for ch in ("aw", "ar"):
@@ -127,7 +131,7 @@ async def setup(dut: Dut) -> Memory:
 
 @cocotb.test()
 async def test_a_line_burst_is_one_line_access(dut: Dut):
-    """Check that a 16-byte aligned burst of four is a line access."""
+    """Verifica se um burst de quatro alinhado a 16 bytes é de linha."""
     memory = await setup(dut)
     addr = BASE + 0x1230
     beats = [(0xA0000000 + i, 0xF) for i in range(4)]
@@ -145,7 +149,7 @@ async def test_a_line_burst_is_one_line_access(dut: Dut):
 
 @cocotb.test()
 async def test_the_strobes_reach_the_memory_as_byte_enables(dut: Dut):
-    """Check that each beat of a line keeps its own strobes."""
+    """Verifica se cada beat de uma linha mantém seus strobes."""
     memory = await setup(dut)
     addr = BASE + 0x2000
     old = [memory.read(addr + 4 * i) for i in range(4)]
@@ -162,7 +166,7 @@ async def test_the_strobes_reach_the_memory_as_byte_enables(dut: Dut):
 
 @cocotb.test()
 async def test_other_lengths_are_one_word_access_per_beat(dut: Dut):
-    """Check the word accesses, in order, of the other bursts."""
+    """Verifica os acessos de palavra, em ordem, dos outros bursts."""
     memory = await setup(dut)
     for n, off in [(1, 0x40), (2, 0x84), (3, 0x108), (8, 0x330), (4, 0x504)]:
         addr = BASE + 0x3000 + off
@@ -188,7 +192,7 @@ async def test_other_lengths_are_one_word_access_per_beat(dut: Dut):
 
 @cocotb.test()
 async def test_what_is_not_served_is_slverr_without_an_access(dut: Dut):
-    """Check the errors: wrong size, wrong type, unaligned address."""
+    """Verifica os erros de tamanho, tipo e endereço desalinhado."""
     memory = await setup(dut)
     addr = BASE + 0x4000
     cases = [
@@ -221,7 +225,7 @@ async def test_what_is_not_served_is_slverr_without_an_access(dut: Dut):
 
 @cocotb.test()
 async def test_a_write_goes_before_a_read_offered_with_it(dut: Dut):
-    """Check that a write and a read at once are served write first."""
+    """Verifica se escrita e leitura juntas servem a escrita antes."""
     await setup(dut)
     dut.i_s_awvalid.value = 1
     dut.i_s_awaddr.value = BASE + 0x100
@@ -239,7 +243,7 @@ async def test_a_write_goes_before_a_read_offered_with_it(dut: Dut):
 
 @cocotb.test()
 async def test_the_response_waits_for_bready(dut: Dut):
-    """Check that bvalid is held until the master takes the response."""
+    """Verifica se o bvalid se mantém até o mestre aceitar."""
     await setup(dut)
     dut.i_s_wvalid.value = 1
     dut.i_s_wdata.value = 0xAB

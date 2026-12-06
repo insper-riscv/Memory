@@ -1,7 +1,7 @@
-"""Cocotb tests for sim_util_pkg.
+"""Testes cocotb do sim_util_pkg.
 
-The data pattern of an address, the nanosecond conversion and the pulse
-of a violation of the memory models.
+Cobrem o padrão de dados de um endereço, a conversão para nanossegundos
+e o pulso de uma violação dos modelos de memória.
 """
 
 import cocotb
@@ -19,13 +19,13 @@ DELAY_NS = 20
 
 
 def pattern(addr: int) -> int:
-    """Return the pattern word of an address."""
+    """Devolve a palavra de padrão de um endereço."""
     return ((addr * MIX) & MASK32) ^ XOR
 
 
 @cocotb.test()
 async def test_pattern_word(dut: Dut):
-    """Check the pattern word at the edges and at a few addresses."""
+    """Verifica a palavra de padrão nos extremos e em endereços."""
     for addr in (0, 1, 4, 0x20000000, 0xFFFFFFFC, 0xFFFFFFFF):
         dut.i_addr.value = addr
         await Timer(1, unit="ns")
@@ -35,7 +35,7 @@ async def test_pattern_word(dut: Dut):
 
 @cocotb.test()
 async def test_tns(dut: Dut):
-    """Check that tns waits as many nanoseconds as it is asked."""
+    """Verifica se tns espera tantos nanossegundos quanto pedido."""
     dut.i_start.value = 0
     dut.i_delay_ns.value = DELAY_NS
     await Timer(1, unit="ns")
@@ -50,7 +50,7 @@ async def test_tns(dut: Dut):
 
 @cocotb.test()
 async def test_violation_pulse(dut: Dut):
-    """Check that a violation pulses the output and the pulse ends."""
+    """Verifica se uma violação pulsa a saída e o pulso termina."""
     dut.i_violate.value = 0
     await Timer(5, unit="ns")
     check_equal(int(dut.o_violation.value), 0, "idle")

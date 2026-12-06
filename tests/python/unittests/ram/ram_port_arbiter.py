@@ -1,9 +1,9 @@
-"""ram_port_arbiter: the data and instruction masters of a RAM chip.
+"""O ram_port_arbiter, com os masters de dados e de instruções.
 
-The test drives the two masters and plays the chip: it answers when the
-test says so and changes its single read register on the advance of a
-read, as the RAM chips of the repository do.
-
+Os dois masters dividem um chip de RAM. O teste dirige os dois masters e
+faz o papel do chip. Ele responde quando o teste manda e muda seu único
+registrador de leitura no advance de uma leitura, como os chips de RAM
+do repositório.
 """
 
 import cocotb
@@ -30,13 +30,13 @@ MASTER_INPUTS = (
 
 
 async def tick(dut: Dut) -> None:
-    """Advance one clock and let the combinational logic settle."""
+    """Avança um clock e deixa a lógica combinacional assentar."""
     await RisingEdge(dut.i_clk)
     await Timer(1, unit="ns")
 
 
 async def start(dut: Dut) -> None:
-    """Start the clock, clear every input and reset the arbiter."""
+    """Inicia o clock, zera toda entrada e reinicia o árbitro."""
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     dut.i_rst.value = 1
     for name in (*MASTER_INPUTS, "i_ready", "i_rdata", "i_rdata_x"):
@@ -48,7 +48,7 @@ async def start(dut: Dut) -> None:
 
 
 def request(dut: Dut, master: str, addr: int, write: int = 0) -> None:
-    """Put a request of master `a` or `b` on the bus."""
+    """Põe uma requisição do master `a` ou `b` no barramento."""
     getattr(dut, f"i_{master}_addr").value = addr
     if write:
         dut.i_a_wren.value = 1
@@ -57,7 +57,7 @@ def request(dut: Dut, master: str, addr: int, write: int = 0) -> None:
 
 
 async def finish(dut: Dut, master: str, data: int | None) -> None:
-    """Answer the owner, consume it and change the read register."""
+    """Responde ao dono, consome o pedido e muda o registrador."""
     dut.i_ready.value = 1
     await Timer(1, unit="ns")
     check_equal(int(getattr(dut, f"o_{master}_ready").value), 1, master)
@@ -76,7 +76,7 @@ async def finish(dut: Dut, master: str, data: int | None) -> None:
 
 
 def check_chip(dut: Dut, addr: int, rden: int, wren: int) -> None:
-    """Check the request the chip sees."""
+    """Verifica a requisição que o chip vê."""
     check_equal(int(dut.o_rden.value), rden, "rden")
     check_equal(int(dut.o_wren.value), wren, "wren")
     if rden or wren:
@@ -84,14 +84,14 @@ def check_chip(dut: Dut, addr: int, rden: int, wren: int) -> None:
 
 
 def check_data(dut: Dut, a: int, b: int) -> None:
-    """Check the read data each master sees."""
+    """Verifica o dado de leitura que cada master vê."""
     check_equal(int(dut.o_a_rdata.value), a, "data of the data master")
     check_equal(int(dut.o_b_rdata.value), b, "data of the fetch master")
 
 
 @cocotb.test()
 async def test_a_grant_takes_one_clock(dut: Dut):
-    """The chip sees the request the clock after the master asks."""
+    """Verifica que o chip vê a requisição um clock após o pedido."""
     await start(dut)
     request(dut, "b", 0x40)
     await Timer(1, unit="ns")
@@ -103,7 +103,7 @@ async def test_a_grant_takes_one_clock(dut: Dut):
 
 @cocotb.test()
 async def test_both_asking_take_turns(dut: Dut):
-    """The data master goes first and then they alternate."""
+    """Verifica que o master de dados vai primeiro e depois alternam."""
     await start(dut)
     request(dut, "a", 0x100)
     request(dut, "b", 0x200)
@@ -120,7 +120,7 @@ async def test_both_asking_take_turns(dut: Dut):
 
 @cocotb.test()
 async def test_each_master_keeps_its_data(dut: Dut):
-    """The reads of one master never change what the other one sees."""
+    """Verifica que leituras de um master não mudam o do outro."""
     await start(dut)
     request(dut, "a", 0x10)
     await tick(dut)
@@ -137,7 +137,7 @@ async def test_each_master_keeps_its_data(dut: Dut):
 
 @cocotb.test()
 async def test_a_write_keeps_the_read_data(dut: Dut):
-    """A write reaches the chip and changes no read data."""
+    """Verifica que uma escrita chega ao chip sem mudar a leitura."""
     await start(dut)
     request(dut, "a", 0x10)
     await tick(dut)

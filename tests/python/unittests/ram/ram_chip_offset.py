@@ -1,9 +1,8 @@
-"""ram_chip with base_kib equal to 8.
+"""O ram_chip com base_kib igual a 8.
 
-The chip starts 8 KiB into its 64 MB region, so the address of the chip
-is the address of the region minus its base: a RAM that sits at an
-address other than the start of the region still fits the window.
-
+O chip começa 8 KiB dentro da região de 64 MB, então o endereço do chip
+é o endereço da região menos a base. Uma RAM fora do início da região
+ainda cabe na janela.
 """
 
 import cocotb
@@ -19,12 +18,12 @@ from tests.python.unittests.ram.ram_chip import (
 )
 
 OFFSET = 8 * 1024
-WINDOW = 1 << 12  # 4 KB, the size_bytes of the entry
+WINDOW = 1 << 12  # 4 KB, o size_bytes da entrada.
 
 
 @cocotb.test()
 async def test_the_chip_starts_at_the_base(dut: Dut):
-    """Check that the first word of the chip is the word at the base."""
+    """Verifica que a primeira palavra do chip é a palavra da base."""
     await start(dut)
     await store(dut, BASE + OFFSET, 0x11112222)
     value, _, _ = await load(dut, BASE + OFFSET)
@@ -34,7 +33,7 @@ async def test_the_chip_starts_at_the_base(dut: Dut):
 
 @cocotb.test()
 async def test_outside_the_chip_is_zero(dut: Dut):
-    """Check the word before the base and the one after the end."""
+    """Verifica a palavra antes da base e a seguinte ao fim."""
     await start(dut)
     await store(dut, BASE + OFFSET, 0xAAAA0001)
     await store(dut, BASE + OFFSET - 4, 0xBBBB0002)

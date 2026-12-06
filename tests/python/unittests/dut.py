@@ -1,11 +1,11 @@
-"""Type of the design under test handle of the cocotb tests."""
+"""Tipo do handle do projeto sob teste nos testes cocotb."""
 
 from typing import Any
 
-# The simulator resolves the signals of the design by name when the test
-# runs, so the handle has no attributes a type checker can know: each
-# testbench reads and drives whatever ports its entity declares.
+# O simulador resolve os sinais do projeto pelo nome quando o teste
+# roda, então o handle não tem atributos que um verificador de tipos
+# conheça. Cada testbench lê e aciona as portas que sua entity declara.
 type Dut = Any
 
-# A signal of the design: its value is read and driven as `.value`.
+# Um sinal do projeto, cujo valor é lido e acionado como `.value`.
 type Signal = Any

@@ -1,9 +1,10 @@
 """max10_flash.
 
-The bus controller of the MAX 10 user flash against the behavioural
-model of the on-chip flash megafunction: word read, word program and
-sector erase through the CSR, the busy, done and error flags, the write
-enable guard and the interrupt.
+O controlador de barramento da flash de usuário do MAX 10 contra o
+modelo comportamental da megafunção de flash interna: leitura e
+programação de palavra e apagamento de setor pelo CSR, os flags de
+ocupado, concluído e erro, a guarda de habilitação de escrita e a
+interrupção.
 
 """
 
@@ -30,39 +31,39 @@ ERASED = 0xFFFFFFFF
 
 
 async def command(dut: Dut, code: int) -> int:
-    """Issue a command and return the status when it ends."""
+    """Envia um comando e retorna o status quando ele termina."""
     await reg_write(dut, COMMAND, code)
     return await wait_done(dut)
 
 
 async def read_word(dut: Dut, addr: int) -> tuple[int, int]:
-    """Read a word and return it with the status."""
+    """Lê uma palavra e a retorna junto com o status."""
     await reg_write(dut, ADDRESS, addr)
     status = await command(dut, READ)
     return await reg_read(dut, DATA), status
 
 
 async def write_word(dut: Dut, addr: int, value: int) -> int:
-    """Program a word and return the status."""
+    """Programa uma palavra e retorna o status."""
     await reg_write(dut, ADDRESS, addr)
     await reg_write(dut, DATA, value)
     return await command(dut, WRITE)
 
 
 async def erase_sector(dut: Dut, sector: int) -> int:
-    """Erase a sector and return the status."""
+    """Apaga um setor e retorna o status."""
     await reg_write(dut, SECTOR, sector)
     return await command(dut, ERASE)
 
 
 def generic(dut: Dut, name: str) -> int:
-    """Return an integer generic of the design."""
+    """Retorna um generic inteiro do projeto."""
     return int(getattr(dut, name).value)
 
 
 @cocotb.test()
 async def test_reset_state(dut: Dut):
-    """Check the registers after the reset."""
+    """Verifica os registradores após o reset."""
     await start(dut)
     check_equal(await reg_read(dut, STATUS), 0, "status")
     check_equal(await reg_read(dut, CONTROL), 0, "control")
@@ -72,7 +73,7 @@ async def test_reset_state(dut: Dut):
 
 @cocotb.test()
 async def test_read_of_an_erased_word(dut: Dut):
-    """Check that a read returns ones and ends with no error."""
+    """Verifica que uma leitura devolve uns e termina sem erro."""
     await start(dut)
     word, status = await read_word(dut, 3)
     check_equal(word, ERASED, "erased word")
@@ -83,7 +84,7 @@ async def test_read_of_an_erased_word(dut: Dut):
 
 @cocotb.test()
 async def test_read_outside_the_flash_is_an_error(dut: Dut):
-    """Check that the failed read of the megafunction sets the error."""
+    """Verifica que a leitura falha da megafunção ativa o erro."""
     await start(dut)
     last = 5 * generic(dut, "sector_words")
     word, status = await read_word(dut, last)
@@ -93,7 +94,7 @@ async def test_read_outside_the_flash_is_an_error(dut: Dut):
 
 @cocotb.test()
 async def test_write_is_refused_without_enable(dut: Dut):
-    """Check that a write with the lock on does not reach the flash."""
+    """Verifica que escrever com a trava ligada não chega à flash."""
     await start(dut)
     status = await write_word(dut, 2, 0x12345678)
     check_equal(status, ERR, "refused: error, no done")
@@ -104,7 +105,7 @@ async def test_write_is_refused_without_enable(dut: Dut):
 
 @cocotb.test()
 async def test_enable_write_read_back_and_disable(dut: Dut):
-    """Check program and read of a word, and the lock after disable."""
+    """Verifica programar e ler uma palavra e a trava após disable."""
     await start(dut)
     status = await command(dut, ENABLE)
     check_equal(status, DONE | WEN, "enabled")
@@ -124,7 +125,7 @@ async def test_enable_write_read_back_and_disable(dut: Dut):
 
 @cocotb.test()
 async def test_program_only_clears_bits(dut: Dut):
-    """Check that a second program on a word is the AND of the two."""
+    """Verifica que programar de novo uma palavra faz o AND das duas."""
     await start(dut)
     await command(dut, ENABLE)
     await clear_flags(dut)
@@ -138,7 +139,7 @@ async def test_program_only_clears_bits(dut: Dut):
 
 @cocotb.test()
 async def test_erase_a_sector(dut: Dut):
-    """Check that an erase restores its sector and no other."""
+    """Verifica que um apagamento restaura só o seu setor."""
     await start(dut)
     size = generic(dut, "sector_words")
     await command(dut, ENABLE)
@@ -163,7 +164,7 @@ async def test_erase_a_sector(dut: Dut):
 
 @cocotb.test()
 async def test_erase_is_refused(dut: Dut):
-    """Check the refusals: no enable, bad sector or not allowed."""
+    """Verifica as recusas: sem enable, setor inválido ou proibido."""
     await start(dut)
     status = await erase_sector(dut, 1)
     check_equal(status, ERR, "locked")
@@ -179,7 +180,7 @@ async def test_erase_is_refused(dut: Dut):
 
 @cocotb.test()
 async def test_command_while_busy_is_refused(dut: Dut):
-    """Check that a command during an operation raises the error."""
+    """Verifica que um comando durante uma operação gera o erro."""
     await start(dut)
     await command(dut, ENABLE)
     await clear_flags(dut)
@@ -198,7 +199,7 @@ async def test_command_while_busy_is_refused(dut: Dut):
 
 @cocotb.test()
 async def test_interrupt(dut: Dut):
-    """Check that the interrupt follows done and its enable."""
+    """Verifica que a interrupção segue o done e a sua habilitação."""
     await start(dut)
     await reg_write(dut, ADDRESS, 0)
     await command(dut, READ)

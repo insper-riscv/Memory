@@ -1,10 +1,11 @@
 """nor_flash_ctrl.
 
-The parallel NOR FLASH controller against the chip model: the contract
-of the flash chip (word and line reads), the K4 commands (erase a
-sector, program a page, protect) and the cycle counts of the timing
-generics. The chip model fails the simulation when the controller breaks
-a chip timing, so a test that finishes also proved the timing.
+O controlador da NOR FLASH paralela contra o modelo do chip: o contrato
+do chip de flash (leituras de palavra e de linha), os comandos K4
+(apagar um setor, programar uma página, proteger) e as contagens de
+ciclos dos generics de tempo. O modelo do chip falha a simulação quando
+o controlador quebra um tempo do chip, então um teste que termina
+também provou o tempo.
 
 """
 
@@ -26,58 +27,58 @@ MASK32 = 0xFFFFFFFF
 
 
 def pattern(addr: int) -> int:
-    """Return the initial byte of the chip model at a byte address."""
+    """Retorna o byte inicial do modelo do chip em um endereço."""
     return ((((addr * 0x9E3779B1) & MASK32) ^ 0x5A5A1234) >> 24) & 0xFF
 
 
 class Chip:
-    """The reference content of the chip."""
+    """Conteúdo de referência do chip, com o padrão do modelo."""
 
     def __init__(self) -> None:
-        """Start with the pattern the model starts with."""
+        """Inicializa Chip."""
         self.mem = bytearray(pattern(a) for a in range(SIZE))
 
     def erase(self, addr: int) -> None:
-        """Set the sector of the address to ones."""
+        """Põe em um o setor do endereço."""
         first = addr & (SIZE - 1) & ~(SECTOR - 1)
         end = first + SECTOR
         self.mem[first:end] = b"\xff" * SECTOR
 
     def program(self, addr: int, words: list[int]) -> None:
-        """AND the words of the buffer into the page of the address."""
+        """Faz AND das palavras do buffer na página do endereço."""
         first = addr & (SIZE - 1) & ~(PAGE - 1)
         for i, word in enumerate(words):
             for b in range(4):
                 self.mem[first + 4 * i + b] &= (word >> (8 * b)) & 0xFF
 
     def word(self, addr: int) -> int:
-        """Return the word at a byte address."""
+        """Retorna a palavra em um endereço de byte."""
         end = addr + 4
         return int.from_bytes(self.mem[addr:end], "little")
 
     def line(self, addr: int) -> list[int]:
-        """Return the four words of the line that holds the address."""
+        """Retorna as quatro palavras da linha que contém o endereço."""
         base = addr & ~15
         return [self.word(base + 4 * i) for i in range(4)]
 
 
-# The chip keeps its content from one test to the next, so the reference
-# does too.
+# O chip mantém o conteúdo de um teste para o outro, e a referência
+# também.
 CHIP = Chip()
 
 
 def cycles(t_ns: int, period: int, margin: int = 0) -> int:
-    """Return the number of clocks that cover a time."""
+    """Retorna o número de clocks que cobrem um tempo."""
     return max(1, math.ceil((t_ns + margin) / period))
 
 
 def generic(dut: Dut, name: str) -> int:
-    """Return an integer generic of the design."""
+    """Retorna um generic inteiro do projeto."""
     return int(getattr(dut, name).value)
 
 
 async def start(dut: Dut):
-    """Start the clock and reset the DUT."""
+    """Inicia o clock e reinicia o DUT."""
     period = generic(dut, "clk_period_ns")
     cocotb.start_soon(Clock(dut.i_clk, period, unit="ns").start())
     dut.i_rst.value = 1
@@ -96,7 +97,7 @@ async def start(dut: Dut):
 
 
 async def wait_idle(dut: Dut, limit: int = 40000):
-    """Wait for the controller to accept commands."""
+    """Espera o controlador aceitar comandos."""
     for _ in range(limit):
         await Timer(1, unit="ns")
         if int(dut.o_cmd_busy.value) == 0:
@@ -106,9 +107,9 @@ async def wait_idle(dut: Dut, limit: int = 40000):
 
 
 async def read(dut: Dut, addr: int, line: int, timeout: int = 400):
-    """Hold a request until ready, then advance.
+    """Mantém um pedido até o ready e então avança.
 
-    Return the words read and the busy clocks.
+    Retorna as palavras lidas e os clocks de ocupado.
     """
     dut.i_addr.value = addr
     dut.i_line.value = line
@@ -124,7 +125,7 @@ async def read(dut: Dut, addr: int, line: int, timeout: int = 400):
             if line:
                 x = int(dut.o_rdata_x.value)
                 words += [(x >> (32 * i)) & MASK32 for i in range(3)]
-            # The data and the ready hold until the request advances.
+            # O dado e o ready se mantêm até o pedido avançar.
             await RisingEdge(dut.i_clk)
             await Timer(1, unit="ns")
             check_equal(int(dut.o_ready.value), 1, "ready has to hold")
@@ -140,7 +141,7 @@ async def read(dut: Dut, addr: int, line: int, timeout: int = 400):
 
 
 async def command(dut: Dut, op: int, addr: int = 0):
-    """Send one command for one clock."""
+    """Envia um comando durante um clock."""
     dut.i_cmd_valid.value = 1
     dut.i_cmd_op.value = op
     dut.i_cmd_addr.value = addr
@@ -150,7 +151,7 @@ async def command(dut: Dut, op: int, addr: int = 0):
 
 
 async def fill_buffer(dut: Dut, words: list[int]):
-    """Write the words of a page into the buffer."""
+    """Escreve no buffer as palavras de uma página."""
     for index in range(PAGE // 4):
         dut.i_buf_we.value = 1
         dut.i_buf_widx.value = index
@@ -161,14 +162,14 @@ async def fill_buffer(dut: Dut, words: list[int]):
 
 
 async def erase(dut: Dut, chip: Chip, addr: int) -> list[tuple[int, int, int]]:
-    """Run WREN and erase on the chip and the reference."""
+    """Executa WREN e apaga no chip e na referência."""
     pulses = await run_op(dut, ERASE, addr)
     chip.erase(addr)
     return pulses
 
 
 async def program(dut: Dut, chip: Chip, addr: int, words: list[int]):
-    """Fill the buffer, run WREN and program on both models."""
+    """Enche o buffer, executa WREN e programa nos dois modelos."""
     await fill_buffer(dut, words)
     pulses = await run_op(dut, PROGRAM, addr)
     chip.program(addr, words)
@@ -176,9 +177,10 @@ async def program(dut: Dut, chip: Chip, addr: int, words: list[int]):
 
 
 async def run_op(dut: Dut, op: int, addr: int) -> list[tuple[int, int, int]]:
-    """Arm the latch, send the command and wait for the end.
+    """Arma o latch, envia o comando e espera o fim.
 
-    Return the invalidations; each pulse is (cycles busy, first, last).
+    Retorna as invalidações; cada pulso é (ciclos ocupado, primeiro,
+    último).
     """
     await command(dut, WREN)
     check_equal(int(dut.o_wel.value), 1, "latch armed")
@@ -204,7 +206,7 @@ async def run_op(dut: Dut, op: int, addr: int) -> list[tuple[int, int, int]]:
 
 
 async def check_line(dut: Dut, chip: Chip, addr: int):
-    """Read a line and compare with the reference."""
+    """Lê uma linha e compara com a referência."""
     words, _ = await read(dut, addr, 1)
     check_equal(
         [hex(w) for w in words],
@@ -215,7 +217,7 @@ async def check_line(dut: Dut, chip: Chip, addr: int):
 
 @cocotb.test()
 async def test_read_latency_follows_the_timing_generics(dut: Dut):
-    """Check the busy clocks of a word and a line by the formula."""
+    """Verifica pela fórmula os clocks de ocupado de palavra e linha."""
     await start(dut)
     period = generic(dut, "clk_period_ns")
     margin = generic(dut, "margin_ns")
@@ -232,7 +234,7 @@ async def test_read_latency_follows_the_timing_generics(dut: Dut):
 
 @cocotb.test()
 async def test_random_reads_match_the_reference(dut: Dut):
-    """Check random word and line reads against the pattern."""
+    """Verifica leituras aleatórias de palavra e linha no padrão."""
     await start(dut)
     chip = CHIP
     prng = Prng(0x4E4F52)
@@ -246,7 +248,7 @@ async def test_random_reads_match_the_reference(dut: Dut):
 
 @cocotb.test()
 async def test_out_of_window_reads_zero(dut: Dut):
-    """Check that a read past the 64 KB chip returns zero."""
+    """Verifica que ler além do chip de 64 KB devolve zero."""
     await start(dut)
     words, _ = await read(dut, 0x20010, 1)
     check_equal(words, [0] * 4, "out of window line")
@@ -259,7 +261,7 @@ async def test_out_of_window_reads_zero(dut: Dut):
 
 @cocotb.test()
 async def test_erase_a_sector(dut: Dut):
-    """Check that an erase sets only its sector to ones."""
+    """Verifica que um apagamento põe em um só o seu setor."""
     await start(dut)
     chip = CHIP
     pulses = await erase(dut, chip, BASE + 2 * SECTOR + 0x10)
@@ -274,7 +276,7 @@ async def test_erase_a_sector(dut: Dut):
 
 @cocotb.test()
 async def test_program_a_page_and_not_to_ones_without_erase(dut: Dut):
-    """Check the AND of the buffer with the content."""
+    """Verifica o AND do buffer com o conteúdo."""
     await start(dut)
     chip = CHIP
     await erase(dut, chip, 5 * SECTOR)
@@ -290,7 +292,7 @@ async def test_program_a_page_and_not_to_ones_without_erase(dut: Dut):
     )
     for off in range(0, 4 * PAGE, 16):
         await check_line(dut, chip, 5 * SECTOR + off)
-    # A second program over the same page only clears more bits.
+    # Uma segunda programação na mesma página só zera mais bits.
     await program(
         dut, chip, BASE + 5 * SECTOR + 2 * PAGE, [0x0F0F0F0F] * (PAGE // 4)
     )
@@ -300,10 +302,10 @@ async def test_program_a_page_and_not_to_ones_without_erase(dut: Dut):
 
 @cocotb.test()
 async def test_command_rules(dut: Dut):
-    """Check the latch, the refusals and the K4 protection."""
+    """Verifica o latch, as recusas e a proteção K4."""
     await start(dut)
     chip = CHIP
-    # Without the latch the erase is ignored by the whole.
+    # Sem o latch o apagamento é ignorado por inteiro.
     await command(dut, ERASE, 7 * SECTOR)
     await Timer(5, unit="ns")
     check_equal(
@@ -311,7 +313,7 @@ async def test_command_rules(dut: Dut):
     )
     check_equal(int(dut.o_refused.value), 0, "ignored erase does not refuse")
     await check_line(dut, chip, 7 * SECTOR)
-    # A protected sector is refused and drops the latch.
+    # Um setor protegido é recusado e derruba o latch.
     await command(dut, PROTECT, 7 * SECTOR)
     await command(dut, WREN)
     await command(dut, ERASE, 7 * SECTOR + 0x20)
@@ -321,7 +323,7 @@ async def test_command_rules(dut: Dut):
         "protected refused",
     )
     await check_line(dut, chip, 7 * SECTOR)
-    # An address outside the window is refused.
+    # Um endereço fora da janela é recusado.
     await command(dut, WREN)
     check_equal(int(dut.o_refused.value), 0, "wren clears the refusal")
     await command(dut, ERASE, BASE + 0x40000)
@@ -330,11 +332,11 @@ async def test_command_rules(dut: Dut):
         (1, 0),
         "window refused",
     )
-    # Unprotect releases the sector.
+    # Desproteger libera o setor.
     await command(dut, UNPROTECT, 7 * SECTOR)
     await erase(dut, chip, 7 * SECTOR)
     await check_line(dut, chip, 7 * SECTOR)
-    # A reset clears the protection.
+    # Um reset limpa a proteção.
     await command(dut, PROTECT, 8 * SECTOR)
     dut.i_rst.value = 1
     await RisingEdge(dut.i_clk)
@@ -349,7 +351,7 @@ async def test_command_rules(dut: Dut):
 async def test_read_waits_for_an_operation_and_commands_wait_for_a_read(
     dut: Dut,
 ):
-    """Check that a read during an erase is served after it."""
+    """Verifica que uma leitura durante apagamento é atendida depois."""
     await start(dut)
     chip = CHIP
     await command(dut, WREN)
@@ -363,7 +365,7 @@ async def test_read_waits_for_an_operation_and_commands_wait_for_a_read(
 
 @cocotb.test()
 async def test_random_operations_match_the_reference(dut: Dut):
-    """Check a random mix of operations against the reference."""
+    """Verifica uma mistura aleatória de operações na referência."""
     await start(dut)
     chip = CHIP
     prng = Prng(0x4B34)

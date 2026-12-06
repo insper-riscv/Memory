@@ -1,13 +1,12 @@
-"""The SDRAM debug port.
+"""A porta de debug da SDRAM.
 
-A host reads and writes the SDRAM through the JTAG data register while a
-core uses it, and what it does agrees with what the chip model stores.
+Um host lê e escreve a SDRAM pelo registrador de dados JTAG enquanto um
+core a usa, e o que ele faz concorda com o que o modelo do chip guarda.
 
-The testbench plays the Virtual JTAG instance: it drives the JTAG clock,
-the data in, and the state flags (capture, shift, update) the way the
-instance does, with a 64-bit DEBUG register selected by instruction 1
-(see sdram_jtag_core).
-
+O testbench faz o papel da instância Virtual JTAG. Ele dirige o clock
+JTAG, o dado de entrada e as flags de estado (capture, shift, update)
+como a instância faz, com um registrador DEBUG de 64 bits selecionado
+pela instrução 1 (veja sdram_jtag_core).
 """
 
 import zlib
@@ -32,37 +31,36 @@ from tests.python.unittests.ram.sdram_helpers import (
     start,
 )
 
-ALL_ONES = 0xFFFFFFFF  # word the fill writes
-SHORT_STALL = 14  # core cycles a stall may take, at most
-FILL_STALL = 12  # core cycles of the stall during a fill, at most
-HALF = 0.5  # probability of the random choices
+ALL_ONES = 0xFFFFFFFF  # Palavra que o fill escreve.
+SHORT_STALL = 14  # Ciclos de core que uma espera pode levar, no máximo.
+FILL_STALL = 12  # Ciclos de core da espera durante um fill, no máximo.
+HALF = 0.5  # Probabilidade das escolhas aleatórias.
 
 OP_NOP, OP_READ, OP_WRITE, OP_FILL, OP_COUNT, OP_READ_NEXT, OP_WRITE_NEXT = (
     range(7)
 )
 BUSY, ERROR, INIT, OVERRUN = 1, 2, 4, 8
-STREAM_ERROR, HOLD = 0x10, 0x20  # status bits above the overrun
+STREAM_ERROR, HOLD = 0x10, 0x20  # Bits de status acima do overrun.
 OP_CONTROL = 7
-CTRL_HOLD, CTRL_CRC, CTRL_SEEK = 0, 1, 2  # subcommands of op 7, in be
+CTRL_HOLD, CTRL_CRC, CTRL_SEEK = 0, 1, 2  # Subcomandos do op 7, em be.
 IR_DEBUG, IR_STREAM_WRITE, IR_STREAM_READ = 1, 2, 3
-STREAM_WORDS = 128  # words of the largest burst
-FRAME_BITS = 64  # bits of the status frame that open a stream shift
-CRC_WORDS = 24  # words the CRC test covers
-MAX_STALE_CYCLES = 200_000  # memory clocks a command left over may take
-FAST_HALF_TCK_NS = 20  # half a period of a 24 MHz TCK
+STREAM_WORDS = 128  # Palavras da maior rajada.
+FRAME_BITS = 64  # Bits do frame de status que abrem um shift de stream.
+CRC_WORDS = 24  # Palavras que o teste de CRC cobre.
+MAX_STALE_CYCLES = 200_000  # Clocks de memória que um comando residual leva.
+FAST_HALF_TCK_NS = 20  # Meio período de um TCK de 24 MHz.
 ADDR_BITS_128_MB = (
-    25  # word address bits of the 32-bit chip pair of the DE2-115
+    25  # Bits de endereço de palavra do par de chips de 32 bits da DE2-115.
 )
 
 
 async def debug(
     dut: Dut, op: int, addr: int = 0, data: int = 0, be: int = 0xF
 ):
-    """Shift one command into the DEBUG register.
+    """Envia um comando ao registrador DEBUG.
 
-    Returns (status, word accessed last, data read) of the previous
-    command.
-
+    Devolve (status, última palavra acessada, dado lido) do comando
+    anterior.
     """
     value = (
         ((op | (addr >> 24 & 1) << 3) << 60)
@@ -75,10 +73,9 @@ async def debug(
 
 
 async def settle(dut: Dut):
-    """Shift NOP commands until the previous command has finished.
+    """Envia comandos NOP até o comando anterior terminar.
 
-    Returns its (status, word, data).
-
+    Devolve seu (status, palavra, dado).
     """
     status = 0
     for _ in range(200):
@@ -97,7 +94,7 @@ async def settle(dut: Dut):
 
 
 async def read(dut: Dut, addr: int):
-    """Read one word and return it."""
+    """Lê uma palavra e a devolve."""
     await debug(dut, OP_READ, addr)
     _status, word, data = await settle(dut)
     check_equal(
@@ -109,16 +106,16 @@ async def read(dut: Dut, addr: int):
 
 
 async def write(dut: Dut, addr: int, value: int, be: int = 0xF):
-    """Write one word."""
+    """Escreve uma palavra."""
     await debug(dut, OP_WRITE, addr, value, be)
     await settle(dut)
 
 
 async def start_debug(dut: Dut):
-    """Start the clock and the debug port."""
+    """Inicia o clock e a porta de debug."""
     await start(dut)
-    # The JTAG side has no reset, so the reset master runs again a
-    # command the previous test left; wait for it.
+    # O lado JTAG não tem reset, então o master de reset executa de novo
+    # um comando que o teste anterior deixou, e é preciso esperá-lo.
     for _ in range(MAX_STALE_CYCLES):
         if int(dut.u_jtag.cmd_i.value) == int(dut.u_dbg.done_i.value):
             break
@@ -133,10 +130,9 @@ async def start_debug(dut: Dut):
 
 @cocotb.test()
 async def test_write_and_read_back(dut: Dut):
-    """Check words written through the debug port.
+    """Verifica palavras escritas pela porta de debug.
 
-    They are in the chip and read back, byte masks included.
-
+    Elas ficam no chip e voltam na leitura, máscaras de byte incluídas.
     """
     await start_debug(dut)
     words = {
@@ -160,7 +156,7 @@ async def test_write_and_read_back(dut: Dut):
 
 @cocotb.test()
 async def test_the_core_and_the_host_see_the_same_memory(dut: Dut):
-    """What the core writes the host reads, and the other way around."""
+    """Verifica que o que o core escreve o host lê, e o contrário."""
     await start_debug(dut)
     await access(dut, True, 0x4321, 0xA5A5A5A5)
     check_equal(await read(dut, 0x4321), 0xA5A5A5A5)
@@ -171,10 +167,9 @@ async def test_the_core_and_the_host_see_the_same_memory(dut: Dut):
 
 @cocotb.test()
 async def test_fill(dut: Dut):
-    """A fill writes exactly `count` words from the address.
+    """Verifica que o fill escreve exatamente `count` palavras.
 
-    Nothing else is written.
-
+    Elas partem do endereço dado e nada mais é escrito.
     """
     await start_debug(dut)
     await write(dut, 0x000100 - 1, 0x01010101)
@@ -207,10 +202,9 @@ async def test_fill(dut: Dut):
 
 @cocotb.test()
 async def test_the_fill_count_reaches_the_whole_sdram(dut: Dut):
-    """The count of a fill holds 2**24 words, the whole SDRAM.
+    """Verifica que a contagem do fill comporta 2**24 palavras.
 
-    A 24-bit count would read it as 0.
-
+    É a SDRAM inteira, e uma contagem de 24 bits a leria como 0.
     """
     await start_debug(dut)
     await debug(dut, OP_COUNT, data=1 << 24)
@@ -225,7 +219,7 @@ async def test_the_fill_count_reaches_the_whole_sdram(dut: Dut):
 
 @cocotb.test()
 async def test_next_word_commands(dut: Dut):
-    """Read-next and write-next continue from the word accessed last."""
+    """Verifica que read-next e write-next seguem a última palavra."""
     await start_debug(dut)
     await write(dut, 0x3000, 0xAAAAAAAA)
     for i in range(1, 6):
@@ -240,10 +234,9 @@ async def test_next_word_commands(dut: Dut):
 
 @cocotb.test()
 async def test_traffic_from_the_core_and_the_host_together(dut: Dut):
-    """The core and the host use the memory at the same time.
+    """Verifica o core e o host usando a memória ao mesmo tempo.
 
-    Both get the right words.
-
+    Os dois recebem as palavras certas.
     """
     await start_debug(dut)
     rng = Prng(3)
@@ -268,8 +261,7 @@ async def test_traffic_from_the_core_and_the_host_together(dut: Dut):
         stalls.append(cycles)
         check_equal(got, value, f"core word 0x{addr:06X}")
     await task
-    # the core never waits for more than one debug access on top of its
-    # own
+    # O core nunca espera mais que um acesso de debug além do próprio.
     check_true(
         max(stalls) <= SHORT_STALL,
         f"a core access took {max(stalls)} core cycles",
@@ -279,20 +271,19 @@ async def test_traffic_from_the_core_and_the_host_together(dut: Dut):
 
 @cocotb.test()
 async def test_a_command_while_busy_is_dropped(dut: Dut):
-    """A command that arrives while the previous one runs is dropped.
+    """Verifica que um comando recebido durante outro é descartado.
 
-    It is flagged and not run.
-
+    Ele é sinalizado e não executado.
     """
     await start_debug(dut)
     await write(dut, 0x700000, 0x13579BDF)
     await debug(dut, OP_COUNT, data=1500)
     await debug(
         dut, OP_FILL, 0x710000, 0xABABABAB
-    )  # about 1500 words: busy for a while
+    )  # Cerca de 1500 palavras, ocupado por um tempo.
     status, _, _ = await debug(
         dut, OP_WRITE, 0x700000, 0xFFFFFFFF
-    )  # arrives while busy
+    )  # Chega enquanto está ocupado.
     check_true(status & BUSY, "the fill should still be running")
     status, _, _ = await debug(dut, OP_NOP)
     check_true(status & OVERRUN, f"overrun not flagged (status {status:#x})")
@@ -307,10 +298,9 @@ async def test_a_command_while_busy_is_dropped(dut: Dut):
 
 @cocotb.test()
 async def test_other_instructions_are_a_bypass(dut: Dut):
-    """With another instruction loaded the register is a single bit.
+    """Verifica que com outra instrução o registrador é de 1 bit.
 
-    Nothing is sent to the memory.
-
+    Nada é enviado à memória.
     """
     await start_debug(dut)
     await write(dut, 0x800000, 0x5A5A5A5A)
@@ -323,17 +313,17 @@ async def test_other_instructions_are_a_bypass(dut: Dut):
 
 @cocotb.test()
 async def test_the_core_is_not_starved_by_a_long_fill(dut: Dut):
-    """While the host's fill keeps the debug master requesting back.
+    """Verifica os acessos do core durante o fill do host.
 
-    To back, the core's accesses are served between its requests:
-    correct data and a bounded stall.
-
+    O fill mantém o master de debug pedindo em sequência. Os acessos do
+    core são atendidos entre as requisições do master, com dado correto
+    e espera limitada.
     """
     await start_debug(dut)
     await debug(dut, OP_COUNT, data=3000)
     await debug(
         dut, OP_FILL, 0x900000, 0x77777777
-    )  # about 3000 words, back to back
+    )  # Cerca de 3000 palavras, em sequência.
     rng = Prng(11)
     ref: dict[int, int] = {}
     stalls: list[int] = []
@@ -354,8 +344,8 @@ async def test_the_core_is_not_starved_by_a_long_fill(dut: Dut):
     )
     await settle(dut)
     check_equal(await read(dut, 0x900000 + 2999), 0x77777777)
-    # one debug access in flight and then the core's own: bounded, not
-    # starved
+    # Um acesso de debug em andamento e depois o do próprio core,
+    # limitado e sem starvation.
     check_true(
         max(stalls) <= FILL_STALL,
         f"a core access took {max(stalls)} core cycles during the fill",
@@ -368,11 +358,10 @@ async def test_the_core_is_not_starved_by_a_long_fill(dut: Dut):
 
 @cocotb.test()
 async def test_the_host_reaches_the_upper_half_of_a_128_mb_sdram(dut: Dut):
-    """Bit 3 of the op is bit 24 of the word address.
+    """Verifica que o bit 3 do op é o bit 24 do endereço de palavra.
 
-    Only the 32-bit chip has the upper half; with the 16-bit chip the
-    test does nothing.
-
+    Só o chip de 32 bits tem a metade alta, e com o chip de 16 bits o
+    teste não faz nada.
     """
     if addr_bits(dut) < ADDR_BITS_128_MB:
         log_info("the chip has 2**24 words: nothing above to reach")
@@ -396,12 +385,12 @@ async def test_the_host_reaches_the_upper_half_of_a_128_mb_sdram(dut: Dut):
 
 
 def word_crc(words: list[int]) -> int:
-    """Return the CRC-32 (zlib) of words stored little-endian."""
+    """Devolve o CRC-32 (zlib) de palavras em little-endian."""
     return zlib.crc32(b"".join(w.to_bytes(4, "little") for w in words))
 
 
 async def stream_write(dut: Dut, words: list[int]) -> None:
-    """Shift words into the stream register, and back to DEBUG."""
+    """Envia palavras ao registrador de stream e volta ao DEBUG."""
     await load_ir(dut, IR_STREAM_WRITE)
     await shift_dr(
         dut,
@@ -412,7 +401,7 @@ async def stream_write(dut: Dut, words: list[int]) -> None:
 
 
 async def stream_read(dut: Dut, count: int) -> list[int]:
-    """Shift `count` words out of the stream register, and back."""
+    """Tira `count` palavras do registrador de stream e volta."""
     await load_ir(dut, IR_STREAM_READ)
     out = await shift_dr(dut, FRAME_BITS + 32 * count, 0)
     await load_ir(dut, IR_DEBUG)
@@ -420,13 +409,16 @@ async def stream_read(dut: Dut, count: int) -> list[int]:
 
 
 async def seek(dut: Dut, addr: int) -> None:
-    """Point the stream at a word."""
+    """Aponta o stream para uma palavra."""
     await debug(dut, OP_CONTROL, addr, 0, CTRL_SEEK)
 
 
 @cocotb.test()
 async def test_the_hold_goes_out_to_the_soc(dut: Dut):
-    """Op 7 with be 0 raises o_core_hold, and the status says so."""
+    """Verifica que o op 7 com be 0 levanta o_core_hold.
+
+    O status também o diz.
+    """
     await start_debug(dut)
     check_equal(int(dut.o_core_hold.value), 0, "no hold at the start")
     await debug(dut, OP_CONTROL, 0, 1, CTRL_HOLD)
@@ -441,7 +433,7 @@ async def test_the_hold_goes_out_to_the_soc(dut: Dut):
 
 @cocotb.test()
 async def test_the_crc_is_the_one_of_the_stored_bytes(dut: Dut):
-    """The CRC computed on the board matches zlib over the words."""
+    """Verifica que o CRC calculado na placa bate com o zlib."""
     await start_debug(dut)
     rng = Prng(21)
     words = [rng.getrandbits(32) for _ in range(CRC_WORDS)]
@@ -449,7 +441,7 @@ async def test_the_crc_is_the_one_of_the_stored_bytes(dut: Dut):
     for i, word in enumerate(words[:half]):
         await write(dut, 0x2000 + i, word)
     for i, word in enumerate(words[half:], half):
-        await access(dut, True, 0x2000 + i, word)  # written by the core
+        await access(dut, True, 0x2000 + i, word)  # Escrita pelo core.
     await debug(dut, OP_CONTROL, 0x2000, CRC_WORDS, CTRL_CRC)
     status, word, crc = await settle(dut)
     check_equal(crc, word_crc(words), f"crc {crc:08X}")
@@ -459,7 +451,7 @@ async def test_the_crc_is_the_one_of_the_stored_bytes(dut: Dut):
 
 @cocotb.test()
 async def test_a_stream_write_lands_in_the_chip(dut: Dut):
-    """A burst of 1, 32 and 128 words is stored word by word."""
+    """Verifica que rajadas de 1, 32 e 128 palavras são guardadas."""
     await start_debug(dut)
     rng = Prng(8)
     base = 0x30000
@@ -481,7 +473,10 @@ async def test_a_stream_write_lands_in_the_chip(dut: Dut):
 
 @cocotb.test()
 async def test_a_stream_read_gives_back_what_was_written(dut: Dut):
-    """A written image reads back through the stream, burst by burst."""
+    """Verifica que uma imagem escrita volta pelo stream.
+
+    A leitura é feita rajada a rajada.
+    """
     await start_debug(dut)
     rng = Prng(13)
     base = 0x48000
@@ -500,9 +495,9 @@ async def test_a_stream_read_gives_back_what_was_written(dut: Dut):
 
 
 async def stream_under_traffic(dut: Dut, half_tck_ns: int, seed: int) -> None:
-    """Stream 128 words out and back while the core hammers memory.
+    """Tira 128 palavras do stream e volta com o core martelando.
 
-    The JTAG clock has the given half period, in ns.
+    O clock JTAG tem o meio período dado, em ns.
     """
     await start_debug(dut)
     rng = Prng(seed)
@@ -535,13 +530,13 @@ async def stream_under_traffic(dut: Dut, half_tck_ns: int, seed: int) -> None:
 
 @cocotb.test()
 async def test_a_stream_keeps_up_while_the_core_uses_the_memory(dut: Dut):
-    """The core hammers the memory: the words still arrive in time."""
+    """Verifica que com o core martelando as palavras chegam a tempo."""
     await stream_under_traffic(dut, jtag.HALF_TCK_NS, 34)
 
 
 @cocotb.test()
 async def test_a_stream_reaches_the_upper_half_of_a_128_mb_sdram(dut: Dut):
-    """The pointer of the stream has 25 bits."""
+    """Verifica que o ponteiro do stream tem 25 bits."""
     if addr_bits(dut) < ADDR_BITS_128_MB:
         log_info("the chip has 2**24 words: nothing above to reach")
         return
@@ -558,5 +553,8 @@ async def test_a_stream_reaches_the_upper_half_of_a_128_mb_sdram(dut: Dut):
 
 @cocotb.test()
 async def test_a_stream_keeps_up_at_the_fastest_jtag_clock(dut: Dut):
-    """A 24 MHz TCK, the fastest of the USB-Blaster, still keeps up."""
+    """Verifica que o TCK de 24 MHz ainda acompanha.
+
+    É o TCK mais rápido do USB-Blaster.
+    """
     await stream_under_traffic(dut, FAST_HALF_TCK_NS, 55)

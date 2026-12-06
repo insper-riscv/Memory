@@ -1,9 +1,9 @@
-"""The SDRAM self test on the controller and the chip model.
+"""O autoteste da SDRAM sobre o controlador e o modelo do chip.
 
-The chip model fails the simulation on any broken chip rule, so a
-passing run also proves the controller obeys the chip. The control test
-flips a stored bit and the self test has to find it.
-
+O modelo do chip falha a simulação em qualquer regra de chip quebrada,
+então uma execução aprovada também prova que o controlador obedece ao
+chip. O teste de controle inverte um bit guardado e o autoteste precisa
+achá-lo.
 """
 
 from collections.abc import Awaitable, Callable
@@ -15,7 +15,7 @@ from cocotb.triggers import RisingEdge, Timer
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
 
-READ_PHASE = 2  # phase of the self test that reads back
+READ_PHASE = 2  # Fase do autoteste que lê de volta.
 
 WINDOW = 1 << 8
 SWEEP = 1 << 10
@@ -23,7 +23,7 @@ RANDOM = 1 << 8
 
 
 async def start(dut: Dut):
-    """Start the clock and reset the DUT."""
+    """Inicia o clock e reinicia o DUT."""
     dut.i_rst.value = 1
     dut.i_start.value = 0
     dut.i_mode.value = 0
@@ -35,7 +35,7 @@ async def start(dut: Dut):
     for _ in range(6):
         await RisingEdge(dut.i_clk)
     dut.i_rst.value = 0
-    for _ in range(40_000):  # 200 us of power-up wait
+    for _ in range(40_000):  # 200 us de espera da energização.
         await RisingEdge(dut.i_clk)
         if int(dut.o_init_done.value):
             break
@@ -53,10 +53,9 @@ async def run(
     on_phase: Callable[[int], Awaitable[None]] | None = None,
     limit: int = 2_000_000,
 ):
-    """Start a run and wait for it to finish.
+    """Inicia uma execução e espera que ela termine.
 
-    On_phase(phase) is called at each clock.
-
+    A função on_phase(phase) é chamada a cada clock.
     """
     dut.i_mode.value = mode
     dut.i_start.value = 1
@@ -74,7 +73,7 @@ async def run(
 
 
 def result(dut: Dut):
-    """Return the result of the built-in self test."""
+    """Devolve o resultado do autoteste embutido."""
     return {
         "fail": int(dut.o_fail.value),
         "timeout": int(dut.o_timeout.value),
@@ -93,35 +92,34 @@ async def _passes(dut: Dut, mode: int, ops: int):
 
 @cocotb.test()
 async def test_quick_with_byte_masks(dut: Dut):
-    """Mode 0: 7 phases of one window."""
+    """Verifica o modo 0, com 7 fases de uma janela."""
     await _passes(dut, 0, 7 * WINDOW)
 
 
 @cocotb.test()
 async def test_patterns(dut: Dut):
-    """Mode 1: eight patterns, each written and read back."""
+    """Modo 1: oito padrões, cada um escrito e lido de volta."""
     await _passes(dut, 1, 16 * WINDOW)
 
 
 @cocotb.test()
 async def test_sweep(dut: Dut):
-    """Mode 2: address data and its complement over the swept range."""
+    """Modo 2: endereço como dado e seu complemento na faixa."""
     await _passes(dut, 2, 4 * SWEEP)
 
 
 @cocotb.test()
 async def test_random_addresses(dut: Dut):
-    """Mode 3: pseudo-random addresses, written and read back."""
+    """Modo 3: endereços pseudoaleatórios, escritos e lidos."""
     await _passes(dut, 3, 2 * RANDOM)
 
 
 @cocotb.test()
 async def test_a_flipped_bit_is_found(dut: Dut):
-    """Control.
+    """Verifica o teste de controle.
 
-    A bit flipped in the chip between the write and the read is reported
-    with its address and the exact bit.
-
+    Um bit invertido no chip entre a escrita e a leitura é reportado com
+    seu endereço e o bit exato.
     """
     await start(dut)
     flipped = False
@@ -130,7 +128,7 @@ async def test_a_flipped_bit_is_found(dut: Dut):
         nonlocal flipped
         if (
             phase == READ_PHASE and not flipped
-        ):  # the first read pass, right at its start
+        ):  # A primeira passada de leitura, logo no seu início.
             flipped = True
             dut.i_dbg_flip_addr.value = 0x23
             dut.i_dbg_flip_bit.value = 5

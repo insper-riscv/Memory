@@ -1,11 +1,11 @@
-"""The data cache in front of the SDRAM, through the AXI4-Lite.
+"""Testa a cache de dados diante da SDRAM, pelo AXI4-Lite.
 
-Bridges, as a core would use it.
+Usa as pontes como um núcleo as usaria.
 
-Every test compares what the core reads with a Python copy of the
-memory, and what reaches the chip model with that copy once the cache
-has been flushed. The chip model fails the simulation on any broken chip
-rule, as in the SDRAM system tests.
+Cada teste compara o que o núcleo lê com uma cópia em Python da
+memória, e o que chega ao modelo do chip com essa cópia depois que a
+cache foi esvaziada. O modelo do chip falha a simulação diante de
+qualquer regra do chip quebrada, como nos testes do sistema SDRAM.
 
 """
 
@@ -22,25 +22,25 @@ from tests.python.unittests.ram.sdram_helpers import (
     start,
 )
 
-FLUSH_LIMIT = 200_000  # clocks a flush may take
-HIT_CLOCKS = 3  # clocks of a cache hit, at most
-HALF = 0.5  # probability of the random choices
+FLUSH_LIMIT = 200_000  # Ciclos que um flush pode levar
+HIT_CLOCKS = 3  # Ciclos de um acerto da cache, no máximo
+HALF = 0.5  # Probabilidade das escolhas aleatórias
 
 LINE_WORDS = 4
 LINES = 256
 SAME_INDEX = (
     LINES * LINE_WORDS
-)  # words apart that map to the same line of the cache
+)  # Palavras de distância que mapeiam na mesma linha da cache
 
 
 async def begin(dut: Dut):
-    """Start the clock and reset the DUT."""
+    """Inicia o clock e reinicia o DUT."""
     dut.i_flush.value = 0
     await start(dut)
 
 
 async def flush(dut: Dut):
-    """Write back every dirty line; returns the cpu cycles it took."""
+    """Grava toda linha suja; devolve os ciclos da cpu gastos."""
     dut.i_flush.value = 1
     await post_edge(dut)
     dut.i_flush.value = 0
@@ -57,31 +57,32 @@ async def flush(dut: Dut):
 
 
 class Mirror:
-    """The expected content of the memory.
+    """Guarda o conteúdo esperado da memória.
 
-    It is filled from the chip the first time a word is touched.
+    O modelo se liga ao DUT e é preenchido a partir do chip na primeira
+    vez que uma palavra é tocada.
 
     """
 
     def __init__(self, dut: Dut):
-        """Bind the model to the DUT."""
+        """Inicializa Mirror."""
         self.dut = dut
         self.mem: dict[int, int] = {}
 
     async def word(self, w: int):
-        """Return the data word the models hold at an address."""
+        """Devolve a palavra que os modelos guardam em um endereço."""
         if w not in self.mem:
             self.mem[w] = await model_word(self.dut, w)
         return self.mem[w]
 
     async def write(self, w: int, data: int, be: int = 0xF):
-        """Write one word."""
+        """Escreve uma palavra."""
         old = await self.word(w)
         self.mem[w] = merge(old, data, be)
         return await access(self.dut, True, w, data, be)
 
     async def read(self, w: int, hold: int = 0):
-        """Read one word and return it."""
+        """Lê uma palavra e a devolve."""
         want = await self.word(w)
         got, cycles = await access(self.dut, False, w, hold=hold)
         check_equal(
@@ -92,7 +93,7 @@ class Mirror:
         return cycles
 
     async def check_chip(self):
-        """Check the chip against the Python copy of the memory."""
+        """Confere o chip com a cópia da memória em Python."""
         for w, v in self.mem.items():
             got = await model_word(self.dut, w)
             check_equal(
@@ -105,9 +106,9 @@ class Mirror:
 
 @cocotb.test()
 async def test_write_then_read(dut: Dut):
-    """A word written and read back through the cache, and the chip.
+    """Escreve uma palavra e a lê de volta pela cache e pelo chip.
 
-    Only sees it after the flush.
+    O chip só a vê depois do flush.
 
     """
     await begin(dut)
@@ -126,16 +127,16 @@ async def test_write_then_read(dut: Dut):
 
 @cocotb.test()
 async def test_hit_is_fast_and_miss_is_not(dut: Dut):
-    """A hit is ready in two clocks, a miss takes the line fill.
+    """Verifica que o acerto fica pronto em dois ciclos.
 
-    And a dirty miss takes more.
+    O erro leva o preenchimento da linha, e um erro sujo leva mais.
 
     """
     await begin(dut)
     m = Mirror(dut)
     miss = await m.read(0x000100)
     hit = await m.read(0x000100)
-    near = await m.read(0x000101)  # same line, another word
+    near = await m.read(0x000101)  # Mesma linha, outra palavra
     check_true(
         hit <= HIT_CLOCKS and near <= HIT_CLOCKS,
         f"hit took {hit} and {near} cycles",
@@ -143,23 +144,23 @@ async def test_hit_is_fast_and_miss_is_not(dut: Dut):
     check_true(
         miss > 4 * hit, f"a miss took {miss} cycles against {hit} of a hit"
     )
-    await m.write(0x000100, 0x11111111)  # the line is dirty now
-    clean = await m.read(0x000100 + SAME_INDEX * 2)  # replaces the dirty line
+    await m.write(0x000100, 0x11111111)  # Agora a linha está suja
+    clean = await m.read(0x000100 + SAME_INDEX * 2)  # Substitui a linha suja
     dirty = miss
     check_true(
         clean > dirty,
         f"a dirty miss ({clean}) should cost more than a clean one ({dirty})",
     )
-    await m.read(0x000100)  # the line comes back, with the written word
+    await m.read(0x000100)  # A linha volta, com a palavra escrita
     await flush(dut)
     await m.check_chip()
 
 
 @cocotb.test()
 async def test_byte_enables(dut: Dut):
-    """Every byte-enable mask writes exactly the enabled bytes.
+    """Verifica que cada máscara de bytes escreve só os bytes ativos.
 
-    This holds in the cache and in the chip.
+    Isso vale na cache e no chip.
 
     """
     await begin(dut)
@@ -175,24 +176,24 @@ async def test_byte_enables(dut: Dut):
 
 @cocotb.test()
 async def test_hold_keeps_ready_and_data(dut: Dut):
-    """While the pipeline stays stopped after ready, ready stays.
+    """Verifica que, com o pipeline parado após o ready, ele se mantém.
 
-    High and the read data does not move.
+    O ready fica alto e o dado lido não se move.
 
     """
     await begin(dut)
     m = Mirror(dut)
     await m.write(0x000300, 0xDEADBEEF)
     await m.read(0x000300, hold=5)
-    await m.read(0x000300 + SAME_INDEX, hold=5)  # a miss with a hold
+    await m.read(0x000300 + SAME_INDEX, hold=5)  # Um erro com espera
     await m.read(0x000300, hold=5)
 
 
 @cocotb.test()
 async def test_eviction_writes_back(dut: Dut):
-    """Words that map to the same line replace each other, and each.
+    """Verifica que palavras da mesma linha se substituem.
 
-    One keeps its own content.
+    Cada uma mantém o seu próprio conteúdo.
 
     """
     await begin(dut)
@@ -202,8 +203,8 @@ async def test_eviction_writes_back(dut: Dut):
         await m.write(w, 0x1000 + i)
     for w in ws:
         await m.read(w)
-    # the first ones were written back by the evictions, before any
-    # flush
+    # As primeiras foram gravadas pelas remoções, antes de qualquer
+    # flush.
     first = await model_word(dut, ws[0])
     check_equal(
         first,
@@ -216,9 +217,9 @@ async def test_eviction_writes_back(dut: Dut):
 
 @cocotb.test()
 async def test_random_traffic(dut: Dut):
-    """Random reads and writes over a few conflicting lines.
+    """Faz leituras e escritas aleatórias em poucas linhas conflitantes.
 
-    Against the Python copy.
+    O resultado é comparado com a cópia em Python.
 
     """
     await begin(dut)
@@ -249,17 +250,17 @@ async def test_random_traffic(dut: Dut):
             await m.read(w, hold=rng.choice([0, 0, 0, 2]))
     await flush(dut)
     await m.check_chip()
-    # after the flush the lines are clean: the same traffic reads the
-    # same values
+    # Após o flush as linhas estão limpas, e o mesmo tráfego lê os
+    # mesmos valores.
     for w in words:
         await m.read(w)
 
 
 @cocotb.test()
 async def test_flush_keeps_lines_valid(dut: Dut):
-    """A flush leaves the lines in the cache.
+    """Verifica que um flush deixa as linhas na cache.
 
-    The next read of a flushed word is a hit.
+    A próxima leitura de uma palavra esvaziada é um acerto.
 
     """
     await begin(dut)

@@ -1,4 +1,4 @@
-"""Cocotb tests for ram."""
+"""Testes cocotb da ram."""
 
 import cocotb
 from cocotb.clock import Clock
@@ -7,23 +7,23 @@ from cocotb.triggers import RisingEdge, Timer
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
 
-# Máscaras de exemplo
+# Máscaras de exemplo para as escritas parciais.
 MASKS = [
     0b0001,
     0b0010,
     0b0100,
-    0b1000,  # 1 byte
+    0b1000,  # 1 byte.
     0b0011,
     0b1100,
-    0b0110,  # 2 bytes
+    0b0110,  # 2 bytes.
     0b1110,
-    0b0111,  # 3 bytes
-    0b1111,  # 4 bytes
+    0b0111,  # 3 bytes.
+    0b1111,  # 4 bytes.
 ]
 
 
 async def init_dut(dut: Dut):
-    """Start the clock and reset the memory."""
+    """Inicia o clock e reinicia a memória."""
     dut.i_addr.value = 0
     dut.i_data_in.value = 0
     dut.i_mask.value = 0
@@ -34,7 +34,7 @@ async def init_dut(dut: Dut):
 
 
 async def write_word(dut: Dut, addr: int, data: int, mask: int):
-    """Write one word with a byte mask."""
+    """Escreve uma palavra com uma máscara de bytes."""
     dut.i_addr.value = addr
     dut.i_data_in.value = data
     dut.i_mask.value = mask
@@ -46,29 +46,28 @@ async def write_word(dut: Dut, addr: int, data: int, mask: int):
 
 
 async def read_word(dut: Dut, addr: int, expect_z: bool = False):
-    """Leitura síncrona.
+    """Faz uma leitura síncrona.
 
-    coloca endereço, habilita i_en_ram/i_re_ram, espera a subida do
-    clock e captura o valor logo após a borda. Se expect_z=True, tenta
-    verificar Z (raro em leitura síncrona; mantive o parâmetro por
-    compatibilidade).
-
+    Coloca o endereço, habilita i_en_ram e i_re_ram, espera a subida do
+    clock e captura o valor logo após a borda. Com expect_z=True tenta
+    verificar Z, o que é raro em leitura síncrona, e o parâmetro foi
+    mantido por compatibilidade.
     """
     dut.i_addr.value = addr
     dut.i_en_ram.value = 1
     dut.i_re_ram.value = 1
-    # esperar a borda que provoca a leitura síncrona
+    # Espera a borda que provoca a leitura síncrona.
     await RisingEdge(dut.i_clk)
-    # pequeno delay pós-borda para estabilização
+    # Um pequeno atraso após a borda deixa os sinais estabilizarem.
     await Timer(1, unit="ns")
     val = dut.o_data_out.value
-    # desabilitar sinais (comportamento de teste original)
+    # Desabilita os sinais, que é o comportamento original do teste.
     dut.i_re_ram.value = 0
     dut.i_en_ram.value = 0
 
     if expect_z:
-        # leitura síncrona normalmente não retorna Z; mantemos a
-        # verificação caso alguém explicitamente peça por isso.
+        # A leitura síncrona normalmente não retorna Z, mas a
+        # verificação fica caso alguém a peça explicitamente.
         check_true(
             str(val).lower().count("z") > 0, f"Esperado Z, obtido {val}"
         )
@@ -79,7 +78,7 @@ async def read_word(dut: Dut, addr: int, expect_z: bool = False):
 
 @cocotb.test()
 async def sw_fullword(dut: Dut):
-    """Testa escrita/leitura com mask=1111 (SW)."""
+    """Verifica a escrita e a leitura com mask=1111 (SW)."""
     cocotb.start_soon(Clock(dut.i_clk, 10, "ns").start())
     await init_dut(dut)
 
@@ -93,7 +92,7 @@ async def sw_fullword(dut: Dut):
 
 @cocotb.test()
 async def all_masks(dut: Dut):
-    """Testa todas as máscaras possíveis de escrita parcial."""
+    """Verifica todas as máscaras possíveis de escrita parcial."""
     cocotb.start_soon(Clock(dut.i_clk, 10, "ns").start())
     await init_dut(dut)
 
@@ -101,14 +100,15 @@ async def all_masks(dut: Dut):
     addr = 0
 
     for mask in MASKS:
-        # escreve valor base completo
+        # Escreve o valor base completo.
         await write_word(dut, addr, base, 0b1111)
-        # escreve valor novo parcial
+        # Escreve o valor novo parcial.
         newval = 0xAABBCCDD
         await write_word(dut, addr, newval, mask)
         got = await read_word(dut, addr)
 
-        # calcula esperado: mistura de base + newval conforme mask
+        # Calcula o esperado, a mistura da base com newval conforme a
+        # máscara.
         expected = 0
         for i in range(4):
             if (mask >> i) & 1:
@@ -126,26 +126,22 @@ async def all_masks(dut: Dut):
 
 @cocotb.test()
 async def disable_read(dut: Dut):
-    """Verifica comportamento quando reRAM=0 ou eRAM=0 para leitura.
-
-    Síncrona.
-
-    """
+    """Verifica a leitura síncrona quando reRAM=0 ou eRAM=0."""
     cocotb.start_soon(Clock(dut.i_clk, 10, "ns").start())
     await init_dut(dut)
 
     data = 0xCAFEBABE
     await write_word(dut, 0, data, 0b1111)
 
-    # 1) Ler normalmente com re=1/e=1 para obter o valor esperado
+    # Lê normalmente com re=1 e e=1 para obter o valor esperado.
     dut.i_addr.value = 0
     dut.i_en_ram.value = 1
     dut.i_re_ram.value = 1
     await RisingEdge(dut.i_clk)
     await Timer(1, "ns")
     last_val = int(dut.o_data_out.value)
-    # desabilita leitura (reRAM=0) e aplica outra borda: a saída deve
-    # manter last_val
+    # Desabilita a leitura (reRAM=0) e aplica outra borda, e a saída
+    # deve manter last_val.
     dut.i_re_ram.value = 0
     dut.i_en_ram.value = 1
     await RisingEdge(dut.i_clk)
@@ -156,9 +152,9 @@ async def disable_read(dut: Dut):
         "Esperado manter último valor quando reRAM=0",
     )
 
-    # agora testar eRAM=0: com re=1 mas eRAM=0 a leitura síncrona não
-    # deve atualizar o registrador, então a saída deve continuar sendo
-    # last_val
+    # Agora testa eRAM=0, em que com re=1 a leitura síncrona não deve
+    # atualizar o registrador, então a saída deve continuar sendo
+    # last_val.
     dut.i_re_ram.value = 1
     dut.i_en_ram.value = 0
     await RisingEdge(dut.i_clk)
@@ -172,11 +168,7 @@ async def disable_read(dut: Dut):
 
 @cocotb.test()
 async def multi_positions(dut: Dut):
-    """Escreve em posições diferentes e confere leituras.
-
-    Independentes.
-
-    """
+    """Escreve em posições independentes e confere as leituras."""
     cocotb.start_soon(Clock(dut.i_clk, 10, "ns").start())
     await init_dut(dut)
 
@@ -197,7 +189,7 @@ async def multi_positions(dut: Dut):
 
 @cocotb.test()
 async def overwrite(dut: Dut):
-    """Escreve, sobrescreve, e confere atualização."""
+    """Escreve, sobrescreve e confere a atualização."""
     cocotb.start_soon(Clock(dut.i_clk, 10, "ns").start())
     await init_dut(dut)
 

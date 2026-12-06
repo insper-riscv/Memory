@@ -1,6 +1,7 @@
-"""flash_chip.
+"""Testa o flash_chip.
 
-The FLASH chip model, against a storage model with a registered read.
+Cobre o modelo do chip da FLASH, contra um modelo de armazenamento com
+leitura registrada.
 
 """
 
@@ -16,14 +17,14 @@ NEXT = 4
 
 
 def word(addr: int):
-    """Return the content of the storage at a byte address."""
+    """Devolve o conteúdo do armazenamento em um endereço de byte."""
     return ((addr * 2654435761) ^ 0x5A5A1234) & 0xFFFFFFFF
 
 
 async def storage(dut: Dut):
-    """Model a memory with a registered read.
+    """Modela uma memória com leitura registrada.
 
-    The word of the address before the edge.
+    A palavra devolvida é a do endereço anterior à borda.
 
     """
     while True:
@@ -32,7 +33,7 @@ async def storage(dut: Dut):
 
 
 async def start(dut: Dut):
-    """Start the clock and reset the DUT."""
+    """Inicia o clock e reinicia o DUT."""
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     dut.i_rst.value = 1
     dut.i_rden.value = 0
@@ -47,9 +48,9 @@ async def start(dut: Dut):
 
 
 async def request(dut: Dut, addr: int, line: int, timeout: int = 500):
-    """Hold the request until ready, then advance.
+    """Segura o pedido até o ready e então avança.
 
-    Returns (words, clocks waited).
+    Devolve (palavras, ciclos esperados).
 
     """
     dut.i_addr.value = addr
@@ -79,10 +80,9 @@ async def request(dut: Dut, addr: int, line: int, timeout: int = 500):
 
 @cocotb.test()
 async def test_line_comes_whole_and_aligned(dut: Dut):
-    """Check that line comes whole and aligned."""
+    """Verifica que a linha vem inteira e alinhada."""
     await start(dut)
-    # an address in the middle of the line still returns the line from
-    # its start
+    # Um endereço no meio da linha ainda devolve a linha desde o início.
     words, _ = await request(dut, 0x20001238, 1)
     base = 0x20001230
     check_equal(words, [word(base + 4 * i) for i in range(4)])
@@ -90,7 +90,7 @@ async def test_line_comes_whole_and_aligned(dut: Dut):
 
 @cocotb.test()
 async def test_a_single_word(dut: Dut):
-    """Check that a single word."""
+    """Verifica uma palavra isolada."""
     await start(dut)
     words, _ = await request(dut, 0x20000044, 0)
     check_equal(words, [word(0x20000044)])
@@ -98,19 +98,19 @@ async def test_a_single_word(dut: Dut):
 
 @cocotb.test()
 async def test_latency_follows_the_generics(dut: Dut):
-    """Check that latency follows the generics."""
+    """Verifica que a latência segue os genéricos."""
     await start(dut)
     _, line_wait = await request(dut, 0x20000100, 1)
     _, word_wait = await request(dut, 0x20000200, 0)
-    # first word after FIRST edges, each of the other three NEXT edges
-    # later
+    # A primeira palavra vem após FIRST bordas, e cada uma das outras
+    # três, NEXT bordas depois.
     check_equal(line_wait, word_wait + 3 * NEXT, (line_wait, word_wait))
     check_true(FIRST <= word_wait <= FIRST + 3)
 
 
 @cocotb.test()
 async def test_ready_holds_until_advance(dut: Dut):
-    """Check that ready holds until advance."""
+    """Verifica que o ready se mantém até o advance."""
     await start(dut)
     dut.i_addr.value = 0x20000300
     dut.i_line.value = 1
@@ -129,7 +129,7 @@ async def test_ready_holds_until_advance(dut: Dut):
 
 @cocotb.test()
 async def test_back_to_back_requests(dut: Dut):
-    """Check that back to back requests."""
+    """Verifica pedidos seguidos."""
     await start(dut)
     for k in range(6):
         addr = 0x20000000 + 0x40 * k
@@ -139,21 +139,21 @@ async def test_back_to_back_requests(dut: Dut):
 
 @cocotb.test()
 async def test_a_request_outside_the_window_reads_zero(dut: Dut):
-    """Check that a request outside the window reads zero."""
+    """Verifica que um pedido fora da janela lê zero."""
     await start(dut)
-    # bits 25:20 set: past the 1 MB window of the chip
+    # Bits 25:20 ligados, além da janela de 1 MB do chip.
     words, _ = await request(dut, 0x20100000, 1)
     check_equal(words, [0, 0, 0, 0])
     words, _ = await request(dut, 0x23F00040, 0)
     check_equal(words, [0])
-    # the last line inside the window still reads the storage
+    # A última linha dentro da janela ainda lê o armazenamento.
     words, _ = await request(dut, 0x200FFFF0, 1)
     check_equal(words, [word(0x200FFFF0 + 4 * i) for i in range(4)])
 
 
 @cocotb.test()
 async def test_busy_covers_the_latency_of_a_request(dut: Dut):
-    """Check that busy covers the latency of a request."""
+    """Verifica que o busy cobre a latência de um pedido."""
     await start(dut)
     busy = 0
 
@@ -166,6 +166,6 @@ async def test_busy_covers_the_latency_of_a_request(dut: Dut):
 
     cocotb.start_soon(watch())
     await request(dut, 0x20000500, 1)
-    # one request of four words waits FIRST + 3 * NEXT clocks in the
-    # chip
+    # Um pedido de quatro palavras espera FIRST + 3 * NEXT ciclos no
+    # chip.
     check_equal(busy, FIRST + 3 * NEXT, busy)

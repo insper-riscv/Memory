@@ -1,12 +1,13 @@
-"""mem_range_decoder: one master, up to three memories.
+"""Testa o mem_range_decoder, com um mestre e até três memórias.
 
-The slaves are models with their own latencies. A late slave changes its
-read data only on the advance edge, like the SDRAM bridge; the others
-show the new data while ready is high, like the flash chip. The ranges
-are read from the generics of the testbench, so the same module runs
-with one and with three slaves.
-A write goes through the same selection and never changes the read data
-the master sees.
+Os escravos são modelos com latências próprias. Um escravo tardio muda
+o dado de leitura só na borda do advance, como a ponte da SDRAM, e os
+outros mostram o dado novo enquanto o ready está alto, como o chip da
+flash. As faixas vêm dos genéricos do testbench, então o mesmo módulo
+roda com um e com três escravos.
+
+Uma escrita passa pela mesma seleção e nunca muda o dado de leitura que
+o mestre vê.
 
 """
 
@@ -24,25 +25,25 @@ from tests.python.unittests.checks import (
 from tests.python.unittests.dut import Dut
 
 MASK32 = 0xFFFFFFFF
-# Latency, in clocks, of each slave model.
+# Latência, em ciclos, de cada modelo de escravo.
 LATENCY = (3, 11, 1)
-# The caches reach the same bytes through this alias of the window.
+# As caches chegam aos mesmos bytes por este alias da janela.
 ALIAS = 0x20000000
 
 
 class Config(NamedTuple):
-    """The ranges of the design under test.
+    """Guarda as faixas do projeto sob teste.
 
     Attributes
     ----------
     starts : list of int
-        First byte of each range.
+        Primeiro byte de cada faixa.
     ends : list of int
-        First byte after each range.
+        Primeiro byte após cada faixa.
     late : list of bool
-        Whether each slave only changes its data on the advance.
+        Se cada escravo só muda o seu dado no advance.
     late_outside : bool
-        Whether a read outside every range only shows its zero after the
+        Se uma leitura fora de toda faixa só mostra o seu zero após o
         advance.
     """
 
@@ -52,7 +53,7 @@ class Config(NamedTuple):
     late_outside: bool
 
     def owner(self, addr: int) -> int | None:
-        """Return the slave of an address, or None outside all."""
+        """Devolve o escravo de um endereço, ou None fora de todos."""
         offset = addr & 0x3FFFFFF
         for i in range(len(self.late)):
             if self.starts[i] <= offset < self.ends[i]:
@@ -60,12 +61,12 @@ class Config(NamedTuple):
         return None
 
     def edges(self) -> list[int]:
-        """Return every address where a range starts or ends."""
+        """Devolve todo endereço onde uma faixa começa ou termina."""
         return sorted(set(self.starts + self.ends))
 
 
 def read_config(dut: Dut) -> Config:
-    """Read the ranges from the generics of the testbench."""
+    """Lê as faixas dos genéricos do testbench."""
     count = int(dut.slaves.value)
     starts: list[int] = []
     ends: list[int] = []
@@ -83,7 +84,7 @@ def read_config(dut: Dut) -> Config:
 
 
 def words_of(slave: int, addr: int, line: int) -> list[int]:
-    """Return the words a slave model answers for a request."""
+    """Devolve as palavras que um modelo de escravo responde."""
     if line:
         base = addr & ~15
         return [words_of(slave, base + 4 * i, 0)[0] for i in range(4)]
@@ -91,10 +92,13 @@ def words_of(slave: int, addr: int, line: int) -> list[int]:
 
 
 class Slaves:
-    """The slave models, driven together clock by clock."""
+    """Reúne os modelos dos escravos, dirigidos juntos ciclo a ciclo.
+
+    Os modelos se ligam ao DUT.
+    """
 
     def __init__(self, dut: Dut, config: Config):
-        """Bind the models to the DUT."""
+        """Inicializa Slaves."""
         self.dut = dut
         self.config = config
         count = len(config.late)
@@ -157,7 +161,7 @@ class Slaves:
             self.data[i] = self.pending[i]
 
     async def run(self) -> None:
-        """Sample the DUT at each edge and drive the answers."""
+        """Amostra o DUT a cada borda e dirige as respostas."""
         self._drive()
         while True:
             await RisingEdge(self.dut.i_clk)
@@ -179,13 +183,13 @@ class Slaves:
 
 
 async def tick(dut: Dut) -> None:
-    """Advance one clock and let the combinational logic settle."""
+    """Avança um ciclo e deixa a lógica combinacional assentar."""
     await RisingEdge(dut.i_clk)
     await Timer(1, unit="ns")
 
 
 async def start(dut: Dut) -> tuple[Config, Slaves]:
-    """Start the clock and the slaves, and reset the DUT."""
+    """Inicia o clock e os escravos e reinicia o DUT."""
     config = read_config(dut)
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     dut.i_rst.value = 1
@@ -203,7 +207,7 @@ async def start(dut: Dut) -> tuple[Config, Slaves]:
 
 
 def read_words(dut: Dut, line: int) -> list[int]:
-    """Return the data on the master side of the DUT."""
+    """Devolve o dado no lado do mestre do DUT."""
     words = [int(dut.o_rdata.value)]
     if line:
         x = int(dut.o_rdata_x.value)
@@ -212,10 +216,13 @@ def read_words(dut: Dut, line: int) -> list[int]:
 
 
 class Master:
-    """A read master that checks what it sees around each request."""
+    """Modela um mestre de leitura que confere o que vê em cada pedido.
+
+    O mestre se liga ao DUT e aos modelos dos escravos.
+    """
 
     def __init__(self, dut: Dut, config: Config, slaves: Slaves):
-        """Bind the master to the DUT and to the slave models."""
+        """Inicializa Master."""
         self.dut = dut
         self.config = config
         self.slaves = slaves
@@ -225,24 +232,24 @@ class Master:
     async def read(
         self, addr: int, line: int, hold: int = 0, wander: bool = False
     ) -> int:
-        """Run one transaction and return the clocks until ready.
+        """Roda uma transação e devolve os ciclos até o ready.
 
         Parameters
         ----------
         addr : int
-            Byte address of the request.
+            Endereço de byte do pedido.
         line : int
-            1 for a line of four words.
+            1 para uma linha de quatro palavras.
         hold : int, optional
-            Clocks to keep ready before the advance.
+            Ciclos para manter o ready antes do advance.
         wander : bool, optional
-            Change the address while the request is in progress; the
-            selected slave must not change.
+            Muda o endereço com o pedido em andamento, e o escravo
+            selecionado não pode mudar.
 
         Returns
         -------
         int
-            Clocks from the request to ready.
+            Ciclos do pedido até o ready.
         """
         dut = self.dut
         owner = self.config.owner(addr)
@@ -265,7 +272,7 @@ class Master:
         return clocks
 
     async def _consume(self, mask: int) -> None:
-        """Advance a ready request and drop it."""
+        """Avança um pedido pronto e o solta."""
         dut = self.dut
         dut.i_advance.value = 1
         await Timer(1, unit="ns")
@@ -277,7 +284,7 @@ class Master:
         check_equal(int(dut.o_ready.value), 0, "ready drops on advance")
 
     async def _wait_write(self) -> int:
-        """Return the clocks until a write is ready."""
+        """Devolve os ciclos até uma escrita ficar pronta."""
         for clocks in range(1, 100):
             await tick(self.dut)
             check_equal(read_words(self.dut, 1), self.last, "write keeps")
@@ -292,8 +299,8 @@ class Master:
             await tick(dut)
             if int(dut.o_ready.value) == 1:
                 return clocks
-            # The data of the previous request holds while waiting,
-            # unless the same slave is already working again.
+            # O dado do pedido anterior se mantém na espera, a menos que
+            # o mesmo escravo já esteja trabalhando de novo.
             if owner != self.previous:
                 check_equal(read_words(dut, 1), self.last, "old data")
             if wander:
@@ -305,25 +312,25 @@ class Master:
     async def write(
         self, addr: int, line: int, data: int, byteena: int, both: bool
     ) -> int:
-        """Run one write and return the clocks until ready.
+        """Roda uma escrita e devolve os ciclos até o ready.
 
         Parameters
         ----------
         addr : int
-            Byte address of the request.
+            Endereço de byte do pedido.
         line : int
-            1 for a line of four words.
+            1 para uma linha de quatro palavras.
         data : int
-            Four words to write, word 0 in the low bits.
+            Quatro palavras a escrever, a palavra 0 nos bits baixos.
         byteena : int
-            Byte enables of word 0.
+            Habilitações de byte da palavra 0.
         both : bool
-            Drive the read request together; the write wins.
+            Dirige o pedido de leitura junto, e a escrita vence.
 
         Returns
         -------
         int
-            Clocks from the request to ready.
+            Ciclos do pedido até o ready.
         """
         dut = self.dut
         owner = self.config.owner(addr)
@@ -397,14 +404,14 @@ class Master:
 
 
 async def master(dut: Dut) -> tuple[Config, Master]:
-    """Set up the DUT, its slaves and the master."""
+    """Prepara o DUT, seus escravos e o mestre."""
     config, slaves = await start(dut)
     return config, Master(dut, config, slaves)
 
 
 @cocotb.test()
 async def test_every_boundary(dut: Dut):
-    """Read the first and the last line of every range."""
+    """Lê a primeira e a última linha de cada faixa."""
     config, m = await master(dut)
     for i in range(len(config.late)):
         for addr in (config.starts[i], config.ends[i] - 16):
@@ -414,7 +421,7 @@ async def test_every_boundary(dut: Dut):
 
 @cocotb.test()
 async def test_crossing_a_boundary(dut: Dut):
-    """Walk sequentially across each boundary, lines and words."""
+    """Percorre em sequência cada fronteira, em linhas e palavras."""
     config, m = await master(dut)
     for edge in config.edges():
         for line in (1, 0):
@@ -425,17 +432,18 @@ async def test_crossing_a_boundary(dut: Dut):
 
 @cocotb.test()
 async def test_outside_every_range(dut: Dut):
-    """A request outside answers zeros in one clock, reaching no one.
+    """Verifica que um pedido fora responde zeros em um ciclo.
 
-    With loose ranges the holes between them are outside too.
+    Nenhum escravo é alcançado. Com faixas soltas, os buracos entre
+    elas também ficam fora.
     """
     config, m = await master(dut)
     after = [a for a in config.ends if config.owner(a) is None]
     check_true(max(config.ends) in after, "past the last range")
     outside = (0, min(config.starts) - 4, *after, 0x3FFFFF0)
     await m.read(config.starts[0], 1)
-    # The data of the previous read holds until ready, hole_wait more
-    # clocks: a master still copying a line does not see it change.
+    # O dado da leitura anterior se mantém até o ready, hole_wait ciclos
+    # a mais, e um mestre que ainda copia uma linha não o vê mudar.
     clocks = 1 + int(dut.hole_wait.value)
     for addr in outside:
         await m.read(config.starts[0], 1)
@@ -446,7 +454,7 @@ async def test_outside_every_range(dut: Dut):
 
 @cocotb.test()
 async def test_the_upper_address_bits_are_ignored(dut: Dut):
-    """The alias of the caches selects the same range."""
+    """Verifica que o alias das caches seleciona a mesma faixa."""
     config, m = await master(dut)
     for i in range(len(config.late)):
         await m.read(ALIAS + config.starts[i], 1)
@@ -456,7 +464,7 @@ async def test_the_upper_address_bits_are_ignored(dut: Dut):
 
 @cocotb.test()
 async def test_latencies_and_a_held_ready(dut: Dut):
-    """Each slave keeps its own latency and its ready until advance."""
+    """Verifica que cada escravo mantém a sua latência e o seu ready."""
     config, m = await master(dut)
     for i in range(len(config.late)):
         clocks = await m.read(config.starts[i], 1, hold=4)
@@ -465,7 +473,7 @@ async def test_latencies_and_a_held_ready(dut: Dut):
 
 @cocotb.test()
 async def test_the_selection_holds_while_the_address_moves(dut: Dut):
-    """A moving address does not retarget a request in progress."""
+    """Verifica que um endereço móvel não muda o destino do pedido."""
     config, m = await master(dut)
     for i in range(len(config.late)):
         await m.read(config.starts[i] + 32, 1, wander=True)
@@ -474,7 +482,7 @@ async def test_the_selection_holds_while_the_address_moves(dut: Dut):
 
 @cocotb.test()
 async def test_busy_is_any_slave(dut: Dut):
-    """The busy flag follows the slave that is working."""
+    """Verifica que o busy acompanha o escravo que está trabalhando."""
     config, slaves = await start(dut)
     m = Master(dut, config, slaves)
     check_equal(int(dut.o_busy.value), 0)
@@ -486,7 +494,7 @@ async def test_busy_is_any_slave(dut: Dut):
 
 @cocotb.test()
 async def test_random_traffic(dut: Dut):
-    """Random lines and words, inside and outside, with random holds."""
+    """Faz linhas e palavras aleatórias, dentro e fora, com esperas."""
     config, m = await master(dut)
     rng = Prng(0x5EED)
     visited: set[int | None] = set()
@@ -511,7 +519,7 @@ async def test_random_traffic(dut: Dut):
 
 @cocotb.test()
 async def test_writes_reach_one_slave_and_keep_the_data(dut: Dut):
-    """Write every range after reading it and another one."""
+    """Escreve cada faixa após lê-la e ler outra."""
     config, m = await master(dut)
     count = len(config.late)
     for i in range(count):
@@ -524,9 +532,10 @@ async def test_writes_reach_one_slave_and_keep_the_data(dut: Dut):
 
 @cocotb.test()
 async def test_writes_outside_every_range_are_dropped(dut: Dut):
-    """A write outside answers after the hole wait and reaches no slave.
+    """Verifica que uma escrita fora responde após a espera do buraco.
 
-    With loose ranges the holes between them are outside too.
+    Nenhum escravo é alcançado. Com faixas soltas, os buracos entre
+    elas também ficam fora.
     """
     config, m = await master(dut)
     await m.read(config.starts[0], 1)
@@ -540,7 +549,7 @@ async def test_writes_outside_every_range_are_dropped(dut: Dut):
 
 @cocotb.test()
 async def test_random_reads_and_writes(dut: Dut):
-    """Mix reads and writes around the boundaries."""
+    """Mistura leituras e escritas em volta das fronteiras."""
     config, m = await master(dut)
     rng = Prng(0xD00D)
     for _ in range(600):

@@ -1,12 +1,12 @@
 """max10_xip.
 
-The direct read adapter of the MAX 10 user flash against the model of
-the on-chip flash megafunction: the content is programmed through the
-register bank of the controller, then read through the adapter on the
-same Avalon data interface. It covers word and line reads with the
-contract of the flash chip, the window that starts at the base word,
-the zero of a read outside it, and that the adapter never asks the
-megafunction for a write.
+O adaptador de leitura direta da flash de usuário do MAX 10 contra o
+modelo da megafunção de flash interna: o conteúdo é programado pelo
+banco de registradores do controlador e depois lido pelo adaptador na
+mesma interface de dados Avalon. Cobre leituras de palavra e de linha
+com o contrato do chip de flash, a janela que começa na palavra base,
+o zero de uma leitura fora dela e que o adaptador nunca pede uma
+escrita à megafunção.
 
 """
 
@@ -24,17 +24,17 @@ WORD, LINE = 0, 1
 
 
 def generic(dut: Dut, name: str) -> int:
-    """Return an integer generic of the design."""
+    """Retorna um generic inteiro do projeto."""
     return int(getattr(dut, name).value)
 
 
 def content(word: int) -> int:
-    """Return the word programmed at a word of the data space."""
+    """Retorna a palavra programada em um endereço de dados."""
     return (word * 0x01010101 + 0x0F1E2D3C) & 0xFFFFFFFF
 
 
 async def program(dut: Dut) -> None:
-    """Program the whole window through the register bank."""
+    """Programa a janela inteira pelo banco de registradores."""
     dut.i_sel_xip.value = 0
     await reg_write(dut, COMMAND, ENABLE)
     await wait_done(dut)
@@ -50,7 +50,7 @@ async def program(dut: Dut) -> None:
 
 
 def expected(dut: Dut, addr: int, line: int) -> list[int]:
-    """Return the words of a request inside the window."""
+    """Retorna as palavras de um pedido dentro da janela."""
     window = generic(dut, "window_bytes")
     size = 16 if line else 4
     first = (addr & ~(size - 1)) & (window - 1)
@@ -59,7 +59,7 @@ def expected(dut: Dut, addr: int, line: int) -> list[int]:
 
 
 async def prepare(dut: Dut) -> None:
-    """Reset, then program the window."""
+    """Reinicia e então programa a janela."""
     dut.i_sel_xip.value = 0
     dut.i_write.value = 0
     dut.i_read.value = 0
@@ -71,7 +71,7 @@ async def prepare(dut: Dut) -> None:
 
 @cocotb.test()
 async def test_word_reads_the_window_from_the_base_word(dut: Dut):
-    """Check that a word read returns the words programmed there."""
+    """Verifica que ler uma palavra devolve as palavras programadas."""
     await prepare(dut)
     window = generic(dut, "window_bytes")
     for addr in (0, 4, 0x40, window - 4):
@@ -82,7 +82,7 @@ async def test_word_reads_the_window_from_the_base_word(dut: Dut):
 
 @cocotb.test()
 async def test_line_reads_four_words_aligned_to_the_line(dut: Dut):
-    """Check that a line starts at the 16-byte aligned address."""
+    """Verifica que a linha começa no endereço alinhado a 16 bytes."""
     await prepare(dut)
     window = generic(dut, "window_bytes")
     for addr in (0, 0x10, window - 16):
@@ -96,7 +96,7 @@ async def test_line_reads_four_words_aligned_to_the_line(dut: Dut):
 
 @cocotb.test()
 async def test_read_outside_the_window_is_zero(dut: Dut):
-    """Check that a read past the window returns zero at once."""
+    """Verifica que ler além da janela devolve zero de imediato."""
     await prepare(dut)
     window = generic(dut, "window_bytes")
     for line in (WORD, LINE):
@@ -121,7 +121,7 @@ async def test_read_outside_the_window_is_zero(dut: Dut):
 
 @cocotb.test()
 async def test_line_takes_four_reads_of_the_megafunction(dut: Dut):
-    """Check that a line costs four times the reads of a word."""
+    """Verifica que uma linha custa quatro vezes uma palavra."""
     await prepare(dut)
     _, word = await read(dut, 0x20, WORD)
     _, line = await read(dut, 0x20, LINE)
@@ -131,7 +131,7 @@ async def test_line_takes_four_reads_of_the_megafunction(dut: Dut):
 
 @cocotb.test()
 async def test_random_requests(dut: Dut):
-    """Check a sequence of word and line reads against the content."""
+    """Verifica uma sequência de leituras de palavra e linha."""
     await prepare(dut)
     rng = Prng(0xC0DE)
     window = generic(dut, "window_bytes")

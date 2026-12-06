@@ -1,7 +1,7 @@
-"""mem_region_router with the FLASH right after the BOOT_MEMORY.
+"""Testa o mem_region_router com a FLASH logo após a BOOT_MEMORY.
 
-The FLASH region is [0x800, 0x8000) and the SDRAM is everything else, so
-the region comes from the generics and not from address bit 29.
+A região da FLASH é [0x800, 0x8000) e a SDRAM é todo o resto, então a
+região vem dos genéricos e não do bit 29 do endereço.
 
 """
 
@@ -23,7 +23,7 @@ SDRAM = 0x10000
 
 @cocotb.test()
 async def test_line_read_inside_the_region_reaches_the_flash(dut: Dut):
-    """Check that a read inside the region goes to the FLASH."""
+    """Verifica que uma leitura dentro da região vai à FLASH."""
     s, f = await start(dut)
     r, rx, _ = await request(dut, FLASH + 0x400, rd=1, line=1)
     got = [r, rx & 0xFFFFFFFF, (rx >> 32) & 0xFFFFFFFF, rx >> 64]
@@ -33,7 +33,7 @@ async def test_line_read_inside_the_region_reaches_the_flash(dut: Dut):
 
 @cocotb.test()
 async def test_the_region_edges(dut: Dut):
-    """Check the first and last lines and the ones around them."""
+    """Verifica a primeira e a última linha e as que estão em volta."""
     s, f = await start(dut)
     await request(dut, FLASH, rd=1, line=1)
     await request(dut, FLASH_LAST_LINE, rd=1, line=1)
@@ -45,7 +45,7 @@ async def test_the_region_edges(dut: Dut):
 
 @cocotb.test()
 async def test_store_to_the_flash_is_absorbed_and_sdram_passes(dut: Dut):
-    """Check that a FLASH store is absorbed and a SDRAM store passes."""
+    """Verifica que um store na FLASH é absorvido e na SDRAM passa."""
     s, f = await start(dut)
     await request(dut, FLASH + 0x80, wr=1)
     check_true(s.requests == [] and f.requests == [])

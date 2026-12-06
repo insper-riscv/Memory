@@ -1,10 +1,9 @@
-"""onchip_ram_port, the latency and the debug port under traffic.
+"""O onchip_ram_port, a latência e a porta de debug sob tráfego.
 
-The latency of the adapter is low and constant: two clocks after the
-one that sees the request for a word, five for a line, the same for a
-read and for a write. The debug port keeps working while an access sits
-in ready waiting for the pipeline.
-
+A latência do adaptador é baixa e constante: dois clocks depois do que
+vê a requisição de uma palavra, cinco para uma linha, iguais em leitura
+e em escrita. A porta de debug continua funcionando enquanto um acesso
+fica em ready esperando o pipeline.
 """
 
 import cocotb
@@ -21,13 +20,16 @@ from tests.python.unittests.ram.onchip_ram_port import (
 )
 from tests.python.unittests.ram.ram_chip import BASE, load, store, word
 
-WORD_CLOCKS = 3  # edges until ready is seen, counting the first
+WORD_CLOCKS = 3  # Bordas até o ready ser visto, contando a primeira.
 LINE_CLOCKS = 6
 
 
 @cocotb.test()
 async def test_the_latency_of_a_word_is_constant(dut: Dut):
-    """Check the same clocks for reads and writes, at any address."""
+    """Verifica os mesmos clocks em leituras e escritas.
+
+    O resultado vale para qualquer endereço.
+    """
     await start(dut)
     for a in (0x0, 0x44, 0xFFC):
         _, _, waited = await store(dut, BASE + a, word(a))
@@ -38,7 +40,7 @@ async def test_the_latency_of_a_word_is_constant(dut: Dut):
 
 @cocotb.test()
 async def test_the_latency_of_a_line_is_constant(dut: Dut):
-    """Check the same clocks for a line read and a line write."""
+    """Verifica os mesmos clocks na leitura e na escrita de linha."""
     await start(dut)
     for a in (0x0, 0x40, 0xFF0):
         _, _, waited = await store(dut, BASE + a, 1, words_x=2)
@@ -49,7 +51,7 @@ async def test_the_latency_of_a_line_is_constant(dut: Dut):
 
 @cocotb.test()
 async def test_the_outside_of_the_window_takes_the_same_time(dut: Dut):
-    """Check that an access beyond the window is not faster."""
+    """Verifica que um acesso além da janela não é mais rápido."""
     await start(dut)
     _, _, waited = await load(dut, BASE + 0x1000)
     check_equal(waited, WORD_CLOCKS)
@@ -57,7 +59,7 @@ async def test_the_outside_of_the_window_takes_the_same_time(dut: Dut):
 
 @cocotb.test()
 async def test_the_debug_port_reads_while_ready_waits(dut: Dut):
-    """Check the debug port while an access waits for the advance."""
+    """Verifica a porta de debug enquanto um acesso espera o advance."""
     await start(dut)
     await store(dut, BASE + 0x20, 0xA5A5A5A5)
     await store(dut, BASE + 0x24, 0x5A5A5A5A)
@@ -73,7 +75,7 @@ async def test_the_debug_port_reads_while_ready_waits(dut: Dut):
 
 @cocotb.test()
 async def test_the_debug_port_does_not_disturb_an_access(dut: Dut):
-    """Check that a debug index changing at every clock is harmless."""
+    """Verifica que mudar o índice de debug a cada clock é inócuo."""
     await start(dut)
     for i in range(4):
         await store(dut, BASE + 4 * i, word(i))

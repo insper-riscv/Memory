@@ -1,9 +1,9 @@
-"""The internal memory of the data cache, in front of the SDRAM.
+"""Testa a memória interna da cache de dados, diante da SDRAM.
 
-An access inside the window is served by the block RAMs of the cache in
-the time of a hit and never reaches the chip, and the accesses outside
-the window behave as before. The window is 4 KiB at the word address
-0x2000 (byte 0x00008000 of the SDRAM).
+Um acesso dentro da janela é servido pelas block RAMs da cache no tempo
+de um acerto e nunca chega ao chip, e os acessos fora da janela se
+comportam como antes. A janela tem 4 KiB no endereço de palavra 0x2000
+(byte 0x00008000 da SDRAM).
 
 """
 
@@ -14,17 +14,17 @@ from tests.python.unittests.checks import Prng, check_equal, check_true
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.ram.sdram_helpers import access, model_word
 
-SCRATCH_WORD = 0x2000  # first word of the window (0x8000 / 4)
-SCRATCH_WORDS = 1024  # words of the window (4 KiB)
-HIT_CLOCKS = 3  # clocks of an access to the window, at most
-HALF = 0.5  # probability of the random choices
+SCRATCH_WORD = 0x2000  # Primeira palavra da janela (0x8000 / 4)
+SCRATCH_WORDS = 1024  # Palavras da janela (4 KiB)
+HIT_CLOCKS = 3  # Ciclos de um acesso à janela, no máximo
+HALF = 0.5  # Probabilidade das escolhas aleatórias
 
 
 @cocotb.test()
 async def test_the_window_answers_like_a_hit_and_stays_off_the_chip(
     dut: Dut,
 ):
-    """Check that a window word is fast and never reaches the chip."""
+    """Verifica que uma palavra da janela é rápida e não vai ao chip."""
     await begin(dut)
     before = await model_word(dut, SCRATCH_WORD + 5)
     _, cycles = await access(dut, True, SCRATCH_WORD + 5, 0xCAFEBABE)
@@ -42,7 +42,7 @@ async def test_the_window_answers_like_a_hit_and_stays_off_the_chip(
 
 @cocotb.test()
 async def test_byte_enables_and_every_word(dut: Dut):
-    """Check the byte enables and that the words do not alias."""
+    """Verifica os byte enables e que as palavras não se sobrepõem."""
     await begin(dut)
     mem: dict[int, int] = {}
     rng = Prng(5)
@@ -66,7 +66,7 @@ async def test_byte_enables_and_every_word(dut: Dut):
 
 @cocotb.test()
 async def test_outside_the_window_is_the_cache(dut: Dut):
-    """Check that the words beside the window use the cache."""
+    """Verifica que as palavras ao lado da janela usam a cache."""
     await begin(dut)
     m = Mirror(dut)
     for w in (SCRATCH_WORD - 1, SCRATCH_WORD + SCRATCH_WORDS):

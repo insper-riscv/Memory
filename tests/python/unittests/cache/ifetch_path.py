@@ -1,7 +1,7 @@
-"""The cacheless FLASH fetch path end to end.
+"""Testa o caminho de busca da FLASH sem cache, de ponta a ponta.
 
-Fetch bridge, two region routers, the FLASH arbiter and the chip, with
-the chip at 24 clocks to the first word and 4 between words.
+Cobre a ponte de busca, dois roteadores de região, o árbitro da FLASH e
+o chip, com o chip a 24 ciclos da primeira palavra e 4 entre palavras.
 
 """
 
@@ -17,15 +17,15 @@ from tests.python.unittests.cache.flash_path import (
 from tests.python.unittests.checks import check_equal, check_true, log_info
 from tests.python.unittests.dut import Dut
 
-FIRST_LATENCY = 24  # clocks to the first word of the chip
-NEXT_LATENCY = 4  # clocks between two words of a line of the chip
+FIRST_LATENCY = 24  # Ciclos até a primeira palavra do chip
+NEXT_LATENCY = 4  # Ciclos entre duas palavras de uma linha do chip
 LINE_WORDS = 4
 
 
 async def fetch(dut: Dut, addr: int, timeout: int = 400):
-    """Hold addr until ready, the way the core does.
+    """Segura o addr até o ready, como faz o núcleo.
 
-    Returns (data, clocks waited).
+    Devolve (dado, ciclos esperados).
 
     """
     dut.i_addr.value = addr
@@ -39,11 +39,11 @@ async def fetch(dut: Dut, addr: int, timeout: int = 400):
 
 
 async def run_trace(dut: Dut, trace: list[int]):
-    """Fetch a program counter trace and check each word.
+    """Busca um traço do contador de programa e confere cada palavra.
 
-    The PC only moves to the next entry once ready is high, and it
-    moves on the clock edge, as in the fetch stage of the core. Returns
-    the clocks the whole trace took.
+    O PC só passa à entrada seguinte quando o ready está alto, e o faz
+    na borda do clock, como no estágio de busca do núcleo. Devolve os
+    ciclos que o traço inteiro levou.
 
     """
     total = 0
@@ -56,7 +56,7 @@ async def run_trace(dut: Dut, trace: list[int]):
 
 
 async def b_request(dut: Dut, addr: int, timeout: int = 400):
-    """Read a line on port B and return it as four words."""
+    """Lê uma linha na porta B e a devolve como quatro palavras."""
     dut.i_b_addr.value = addr
     dut.i_b_rden.value = 1
     dut.i_b_line.value = 1
@@ -75,20 +75,20 @@ async def b_request(dut: Dut, addr: int, timeout: int = 400):
 
 
 async def pulse_invalidate(dut: Dut):
-    """Raise i_invalidate for one clock, as a fence.i does."""
+    """Levanta o i_invalidate por um ciclo, como faz um fence.i."""
     dut.i_invalidate.value = 1
     await RisingEdge(dut.i_clk)
     dut.i_invalidate.value = 0
 
 
 def chip_requests(dut: Dut) -> int:
-    """Return how many requests the chip has accepted."""
+    """Devolve quantos pedidos o chip aceitou."""
     return int(dut.o_chip_reqs.value)
 
 
 @cocotb.test()
 async def test_first_fetch_waits_for_the_chip(dut: Dut):
-    """Check that the first instruction takes the chip latency."""
+    """Verifica que a primeira instrução leva a latência do chip."""
     await start(dut)
     a = FLASH + 0x10230
     data, waited = await fetch(dut, a)
@@ -100,7 +100,7 @@ async def test_first_fetch_waits_for_the_chip(dut: Dut):
 
 @cocotb.test()
 async def test_sequential_pc_pays_the_latency_once_per_line(dut: Dut):
-    """Check the clocks of a sequential run of 64 instructions."""
+    """Verifica os ciclos de uma sequência de 64 instruções."""
     await start(dut)
     base = FLASH + 0x400
     total = await run_trace(dut, [base + 4 * i for i in range(64)])
@@ -113,7 +113,7 @@ async def test_sequential_pc_pays_the_latency_once_per_line(dut: Dut):
 
 @cocotb.test()
 async def test_branches_get_the_right_word(dut: Dut):
-    """Check forward and backward branches and a loop on one word."""
+    """Verifica desvios para frente e para trás e um laço curto."""
     await start(dut)
     base = FLASH + 0x800
     trace = [base, base + 4, base + 0x200, base + 0x204, base + 4, base]
@@ -123,11 +123,11 @@ async def test_branches_get_the_right_word(dut: Dut):
 
 @cocotb.test()
 async def test_a_branch_during_the_wait_pays_the_rest_of_it(dut: Dut):
-    """Check that a branch while the chip is waiting still lands."""
+    """Verifica que um desvio durante a espera do chip ainda acerta."""
     await start(dut)
     a, b = FLASH + 0x500, FLASH + 0x900
     dut.i_addr.value = a
-    for _ in range(8):  # well inside the 24 clocks of the chip
+    for _ in range(8):  # Bem dentro dos 24 ciclos do chip
         await RisingEdge(dut.i_clk)
     data, waited = await fetch(dut, b)
     check_equal(data, word(b))
@@ -137,7 +137,7 @@ async def test_a_branch_during_the_wait_pays_the_rest_of_it(dut: Dut):
 
 @cocotb.test()
 async def test_the_pc_holds_while_ready_is_low(dut: Dut):
-    """Check that ready is low during the wait and then stays high."""
+    """Verifica que o ready fica baixo na espera e depois alto."""
     await start(dut)
     a = FLASH + 0xC00
     dut.i_addr.value = a
@@ -150,7 +150,7 @@ async def test_the_pc_holds_while_ready_is_low(dut: Dut):
     check_equal(low, FIRST_LATENCY // 2)
     data, _ = await fetch(dut, a)
     check_equal(data, word(a))
-    for _ in range(30):  # the core stalls elsewhere: nothing changes
+    for _ in range(30):  # O núcleo para em outro ponto e nada muda
         await RisingEdge(dut.i_clk)
         await Timer(1, unit="ns")
         check_equal(int(dut.o_ready.value), 1)
@@ -160,7 +160,7 @@ async def test_the_pc_holds_while_ready_is_low(dut: Dut):
 
 @cocotb.test()
 async def test_fence_i_refetches_the_word(dut: Dut):
-    """Check that fence.i leaves nothing of the held line."""
+    """Verifica que o fence.i não deixa nada da linha mantida."""
     await start(dut)
     a = FLASH + 0xA00
     await fetch(dut, a)
@@ -175,7 +175,7 @@ async def test_fence_i_refetches_the_word(dut: Dut):
 
 @cocotb.test()
 async def test_fence_i_during_the_wait_drops_the_arriving_word(dut: Dut):
-    """Check that a word that arrives after fence.i is refetched."""
+    """Verifica que uma palavra que chega após o fence.i é rebuscada."""
     await start(dut)
     a = FLASH + 0xE00
     dut.i_addr.value = a
@@ -189,7 +189,7 @@ async def test_fence_i_during_the_wait_drops_the_arriving_word(dut: Dut):
 
 @cocotb.test()
 async def test_the_data_master_shares_the_chip(dut: Dut):
-    """Check that a line read of port B and a fetch both get theirs."""
+    """Verifica que a leitura da porta B e a busca recebem o seu."""
     await start(dut)
     b = cocotb.start_soon(b_request(dut, FLASH + 0x800))
     data, _ = await fetch(dut, FLASH + 0x100)
@@ -201,7 +201,7 @@ async def test_the_data_master_shares_the_chip(dut: Dut):
 
 @cocotb.test()
 async def test_a_sdram_address_goes_to_the_sdram_side(dut: Dut):
-    """Check that the region of the address picks the side."""
+    """Verifica que a região do endereço escolhe o lado."""
     await start(dut)
     dut.i_addr.value = SDRAM + 0x40
     dut.i_sel.value = 1

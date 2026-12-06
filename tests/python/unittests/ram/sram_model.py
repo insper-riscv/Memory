@@ -1,11 +1,10 @@
-"""sram_model.
+"""O sram_model.
 
-The asynchronous SRAM chip model driven pin by pin: the valid cycles
-pass without a violation, the byte lanes follow LB# and UB#, and each
-timing or usage rule it checks pulses o_violation when it is broken (the
-model runs with abort_on_violation false here, so the test can see the
-pulse).
-
+O modelo do chip de SRAM assíncrona dirigido pino a pino. Os ciclos
+válidos passam sem violação, as faixas de byte seguem LB# e UB#, e cada
+regra de tempo ou de uso que ele confere pulsa o_violation quando é
+quebrada (o modelo roda aqui com abort_on_violation falso, para o teste
+poder ver o pulso).
 """
 
 import cocotb
@@ -20,22 +19,25 @@ MIN_PULSES = 2
 
 
 class Counter:
-    """Count the pulses of o_violation."""
+    """Conta os pulsos de o_violation.
+
+    Começa a vigiar os pulsos.
+    """
 
     def __init__(self, dut: Dut) -> None:
-        """Start watching the pulses."""
+        """Inicializa Counter."""
         self.count = 0
         cocotb.start_soon(self._watch(dut))
 
     async def _watch(self, dut: Dut) -> None:
-        """Count each rising edge."""
+        """Conta cada borda de subida."""
         while True:
             await RisingEdge(dut.o_violation)
             self.count += 1
 
 
 async def idle(dut: Dut):
-    """Drive the pins to the idle state."""
+    """Leva os pinos ao estado ocioso."""
     dut.i_sram_ce_n.value = 1
     dut.i_sram_oe_n.value = 1
     dut.i_sram_we_n.value = 1
@@ -46,7 +48,7 @@ async def idle(dut: Dut):
     await Timer(50, unit="ns")
 
 
-async def write(  # noqa: PLR0913, PLR0917
+async def write(
     dut: Dut,
     addr: int,
     data: int,
@@ -55,7 +57,10 @@ async def write(  # noqa: PLR0913, PLR0917
     pwe: int = T_PWE,
     setup: int = 10,
 ):
-    """One write cycle with WE# low for pwe, then a recovery."""
+    """Faz um ciclo de escrita com WE# baixo por pwe.
+
+    Depois vem uma recuperação.
+    """
     dut.i_sram_addr.value = addr
     dut.i_sram_dq.value = data
     dut.i_sram_ce_n.value = 0
@@ -74,7 +79,7 @@ async def write(  # noqa: PLR0913, PLR0917
 async def read(
     dut: Dut, addr: int, hold: int = T_AA, lb: int = 0, ub: int = 0
 ) -> str:
-    """Read one word holding CE# and OE# low for hold; return text."""
+    """Lê uma palavra com CE# e OE# baixos por hold; devolve texto."""
     dut.i_sram_dq.value = "Z" * 16
     dut.i_sram_addr.value = addr
     dut.i_sram_lb_n.value = lb
@@ -91,7 +96,7 @@ async def read(
 
 @cocotb.test()
 async def test_valid_cycles_have_no_violation(dut: Dut):
-    """Check a write, its read back and the byte lanes."""
+    """Verifica uma escrita, a leitura de volta e as faixas de byte."""
     counter = Counter(dut)
     await idle(dut)
     await write(dut, 0x123, 0xBEEF)
@@ -110,7 +115,10 @@ async def test_valid_cycles_have_no_violation(dut: Dut):
 
 @cocotb.test()
 async def test_timing_violations(dut: Dut):
-    """Check the access time, the write pulse, the setups and usage."""
+    """Verifica os tempos de acesso e de escrita, e o uso.
+
+    Cobre também os setups.
+    """
     counter = Counter(dut)
     await idle(dut)
     await read(dut, 0x40, hold=T_AA - 4)

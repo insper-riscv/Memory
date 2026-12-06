@@ -1,4 +1,4 @@
-"""Register bus helpers shared by the tests of the flash controllers."""
+"""Auxiliares do barramento de registradores dos testes de flash."""
 
 import cocotb
 from cocotb.clock import Clock
@@ -10,7 +10,7 @@ BUSY, DONE, ERR = 1, 2, 4
 
 
 async def start(dut: Dut) -> None:
-    """Start the clock and reset a controller with a register bus."""
+    """Inicia o clock e reseta um controlador de registradores."""
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     dut.i_rst.value = 1
     dut.i_write.value = 0
@@ -24,7 +24,7 @@ async def start(dut: Dut) -> None:
 
 
 async def reg_write(dut: Dut, reg: int, value: int) -> None:
-    """Write a register for one clock."""
+    """Escreve um registrador durante um clock."""
     dut.i_address.value = reg
     dut.i_data_in.value = value
     dut.i_write.value = 1
@@ -34,14 +34,14 @@ async def reg_write(dut: Dut, reg: int, value: int) -> None:
 
 
 async def reg_read(dut: Dut, reg: int) -> int:
-    """Return a register."""
+    """Devolve o valor de um registrador."""
     dut.i_address.value = reg
     await Timer(1, unit="ns")
     return int(dut.o_data_out.value)
 
 
 async def wait_done(dut: Dut, limit: int = 400000) -> int:
-    """Wait for the busy flag of register 0 to fall; return status."""
+    """Espera o flag busy do registrador 0 cair e devolve o status."""
     for _ in range(limit):
         await RisingEdge(dut.i_clk)
         await Timer(1, unit="ns")
@@ -52,5 +52,5 @@ async def wait_done(dut: Dut, limit: int = 400000) -> int:
 
 
 async def clear_flags(dut: Dut) -> None:
-    """Clear the done and error flags of register 0."""
+    """Limpa os flags done e erro do registrador 0."""
     await reg_write(dut, 0, DONE | ERR)
