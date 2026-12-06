@@ -40,7 +40,9 @@ entity sdram_system is
         -- Deslocamento, em palavras, que a ponte de instruções soma ao endereço do chip.
         ins_word_offset : natural := 0;
         -- Latência CAS do controlador e do modelo do chip.
-        cas_ck          : natural := CAS_LATENCY
+        cas_ck          : natural := CAS_LATENCY;
+        -- Verdadeiro: o controlador usa a política de página aberta.
+        open_page       : boolean := false
     );
     port (
         -- Clock do lado do controlador SDRAM.
@@ -458,7 +460,7 @@ begin
         generic map (
             tck_ps   => tck_ps, init_cycles => init_cycles, refresh_cycles => refresh_cycles,
             sync_req => false, dq_width => dq_width, row_bits => row_bits, bank_bits => bank_bits,
-            col_bits => col_bits, cas_ck => cas_ck
+            col_bits => col_bits, cas_ck => cas_ck, open_page => open_page
         )
         port map (
             i_clk         => i_clk_mem,

@@ -19,7 +19,9 @@ entity sdram_bist_system is
         -- Log2 do número de palavras do modo aleatório.
         random_log2   : natural := 8;
         -- Clocks extras antes de amostrar o dado lido.
-        capture_extra : natural := 0
+        capture_extra : natural := 0;
+        -- Verdadeiro: o controlador usa a política de página aberta.
+        open_page     : boolean := false
     );
     port (
         -- Clock do módulo.
@@ -148,7 +150,7 @@ begin
 
     u_ctrl : entity work.sdram_ctrl
         generic map (
-            capture_extra => capture_extra
+            capture_extra => capture_extra, open_page => open_page
         )
         port map (
             i_clk         => i_clk,

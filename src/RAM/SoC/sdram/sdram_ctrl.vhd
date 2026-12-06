@@ -5,10 +5,18 @@
 -- coluna do chip são generics, e o padrão é o chip de 32M x 16 da DE0-CV (16
 -- bits, 13 de linha, 2 de banco, 10 de coluna). Um pedido move uma palavra de 32
 -- bits como uma rajada de 32 / dq_width beats: dois de 16 bits no padrão, um de
--- 32 bits com dq_width igual a 32 (a rajada do registrador de modo acompanha). A política é de página fechada: todo
--- acesso ativa a sua linha e lê ou
--- escreve com auto-precharge, de modo que nenhuma linha fica aberta e a ordem
--- dos comandos nunca depende do acesso anterior.
+-- 32 bits com dq_width igual a 32 (a rajada do registrador de modo acompanha).
+-- A política de página é escolhida pelo generic open_page. Com open_page falso
+-- (padrão) ela é fechada: todo acesso ativa a sua linha e lê ou escreve com
+-- auto-precharge, de modo que nenhuma linha fica aberta e a ordem dos comandos
+-- nunca depende do acesso anterior. Com open_page verdadeiro ela é aberta: o
+-- controlador guarda a linha aberta de cada banco e lê ou escreve sem
+-- auto-precharge. Um acerto de linha (mesma linha do mesmo banco) emite o READ
+-- ou o WRITE direto, sem ACTIVE nem tRCD; um erro de linha emite PRECHARGE do
+-- banco e ACTIVE da linha pedida; e o refresh fecha todas as linhas com um
+-- PRECHARGE ALL antes do AUTO REFRESH. Os tempos tRAS (ACTIVE até PRECHARGE),
+-- tWR (último dado de escrita até PRECHARGE), tRP e tRC são contados em
+-- ciclos a partir das constantes de sdram_pkg.
 --
 -- Interface de pedido (handshake por alternância, que atravessa domínios de
 -- clock com segurança): o requisitante coloca we/addr/wdata/be e inverte
@@ -21,8 +29,9 @@
 --
 -- Um pedido de linha (line = '1') move quatro palavras, os 16 bytes que começam
 -- no endereço dado (seus dois bits baixos são ignorados), em uma única abertura
--- da linha: ACTIVE, quatro comandos READ ou WRITE com dois clocks de intervalo
--- (o último com auto-precharge) e oito beats nos pinos de dados sem intervalo
+-- da linha: ACTIVE (só se a linha não está aberta), quatro comandos READ ou
+-- WRITE com dois clocks de intervalo (na página fechada o último com
+-- auto-precharge) e oito beats nos pinos de dados sem intervalo
 -- (quatro beats com dq_width igual a 32, um comando por clock).
 -- A palavra 0 viaja em wdata/be/rdata e as palavras 1 a 3 em
 -- wdata_x/be_x/rdata_x (32 bits cada, a palavra 1 nos bits mais baixos). As
@@ -58,7 +67,10 @@ entity sdram_ctrl is
         -- Bits do endereço de coluna do chip (no máximo 10, o A10 é o auto-precharge).
         col_bits       : natural := 10;
         -- Latência CAS em clocks; a 2 exige um período de pelo menos T_CK_CL2_PS.
-        cas_ck         : natural range 2 to 3 := CAS_LATENCY
+        cas_ck         : natural range 2 to 3 := CAS_LATENCY;
+        -- Verdadeiro: política de página aberta (acompanha a linha aberta de cada banco, sem auto-precharge); falso:
+        -- política de página fechada (todo acesso usa auto-precharge).
+        open_page      : boolean := false
     );
     port (
         -- Clock do módulo.
@@ -142,6 +154,10 @@ architecture rtl of sdram_ctrl is
     constant C_RFC           : natural := cycles(T_RFC_PS, tck_ps);
     -- Último dado de escrita até PRECHARGE, em ciclos.
     constant C_WR            : natural := cycles(T_WR_PS, tck_ps);
+    -- ACTIVE até PRECHARGE, em ciclos.
+    constant C_RAS           : natural := cycles(T_RAS_PS, tck_ps);
+    -- Bancos do chip.
+    constant NBANKS          : natural := 2 ** bank_bits;
     -- ACTIVE até o próximo ACTIVE de um acesso de página fechada: o maior entre tRC e o caminho de leitura (ACTIVE,
     -- tRCD, latência CAS, os beats e um clock de folga); o caminho de escrita (tRCD, os beats, tWR, tRP) nunca é mais
     -- longo.
@@ -181,6 +197,9 @@ architecture rtl of sdram_ctrl is
         ST_IDLE, ST_RW, ST_READ, ST_WRITE2, ST_RDGAP
     );
 
+    -- Uma linha de chip por banco.
+    type row_arr_t is array (0 to NBANKS - 1) of std_logic_vector(row_bits - 1 downto 0);
+
     -- Estado atual do controlador.
     signal st  : state_t := ST_INIT_WAIT;
     -- Estado seguinte, depois de a contagem de espera terminar.
@@ -190,6 +209,13 @@ architecture rtl of sdram_ctrl is
     signal wcnt     : natural range 0 to 2 ** 18 - 1    := 0;
     -- Clocks até o próximo ACTIVE ser permitido.
     signal act_cnt  : natural range 0 to 63             := 0;
+    -- Clocks até o próximo PRECHARGE ser permitido (tRAS depois do ACTIVE e tWR depois do último dado de escrita);
+    -- só a página aberta o usa.
+    signal pre_cnt  : natural range 0 to 63             := 0;
+    -- Banco com uma linha aberta ('1'); só a página aberta o usa.
+    signal open_q   : std_logic_vector(NBANKS - 1 downto 0) := (others => '0');
+    -- Linha aberta de cada banco, válida onde open_q vale '1'.
+    signal row_q    : row_arr_t                         := (others => (others => '0'));
     -- Contador do intervalo entre refreshes.
     signal ref_cnt  : natural range 0 to 2 ** 14 - 1    := 0;
     -- Um refresh está devido.
@@ -260,7 +286,13 @@ begin
     p_ctrl_fsm : process (i_clk) is
 
         -- Comando de quatro bits (cs_n & ras_n & cas_n & we_n) emitido neste clock.
-        variable cmd : std_logic_vector(3 downto 0);
+        variable cmd    : std_logic_vector(3 downto 0);
+        -- Valor seguinte de pre_cnt neste clock.
+        variable v_pre  : natural range 0 to 63;
+        -- Banco do pedido que está na entrada (página aberta).
+        variable v_bank : natural range 0 to NBANKS - 1;
+        -- O pedido da entrada acerta a linha aberta do seu banco (página aberta).
+        variable v_hit  : boolean;
 
         -- estado seguinte depois de n clocks: o comando saiu nesta borda, o seguinte
         -- sai n bordas depois
@@ -292,6 +324,95 @@ begin
 
         end function to_unsigned_bit;
 
+        -- comando READ ou WRITE da palavra acc_lc de um acesso: a coluna, o dado, o auto-precharge da página fechada
+        -- e o estado seguinte; acc_tog é o toggle que o acesso confirma ao terminar. Vale tanto para o comando que
+        -- sai tRCD depois do ACTIVE (em ST_RW, com os registradores do pedido) quanto para o acerto de linha da página
+        -- aberta (em ST_IDLE, com os barramentos do pedido).
+
+        procedure issue_rw (
+            acc_we   : std_logic;
+            acc_addr : std_logic_vector(ADDR_BITS - 1 downto 0);
+            acc_line : std_logic;
+            acc_lc   : natural range 0 to 3;
+            acc_wd   : word_t;
+            acc_be   : std_logic_vector(XLEN / 8 - 1 downto 0);
+            acc_wdx  : std_logic_vector(3 * XLEN - 1 downto 0);
+            acc_bex  : std_logic_vector(3 * XLEN / 8 - 1 downto 0);
+            acc_tog  : std_logic
+        ) is
+        begin
+
+            o_dram_ba                          <= acc_addr(WCOL + bank_bits - 1 downto WCOL);
+            o_dram_addr(col_bits - 1 downto 0) <= chip_col(acc_addr(WCOL - 1 downto 0), acc_lc, acc_line);
+            -- A10: na página fechada o auto-precharge do último comando do acesso; na aberta nunca
+            if open_page then
+                o_dram_addr(10) <= '0';
+            elsif acc_line = '1' then
+                o_dram_addr(10) <= to_unsigned_bit(acc_lc = 3);
+            else
+                o_dram_addr(10) <= '1';
+            end if;
+            if acc_we = '1' then
+                cmd := CMD_WRITE;
+                -- o primeiro beat da palavra acc_lc (fatias constantes, porque o Quartus não aceita limites de fatia
+                -- que dependem de um parâmetro do procedimento)
+                case acc_lc is
+
+                    when 0 =>
+
+                        o_dram_dq_out <= acc_wd(dq_width - 1 downto 0);
+                        o_dram_dqm    <= not acc_be(DQB - 1 downto 0);
+
+                    when 1 =>
+
+                        o_dram_dq_out <= acc_wdx(dq_width - 1 downto 0);
+                        o_dram_dqm    <= not acc_bex(DQB - 1 downto 0);
+
+                    when 2 =>
+
+                        o_dram_dq_out <= acc_wdx(32 + dq_width - 1 downto 32);
+                        o_dram_dqm    <= not acc_bex(4 + DQB - 1 downto 4);
+
+                    when 3 =>
+
+                        o_dram_dq_out <= acc_wdx(64 + dq_width - 1 downto 64);
+                        o_dram_dqm    <= not acc_bex(8 + DQB - 1 downto 8);
+
+                end case;
+                o_dram_dq_oe <= '1';
+                -- o último beat sai BEATS - 1 clocks depois do comando e o PRECHARGE espera tWR por ele
+                if open_page then
+                    v_pre := max_natural(v_pre, BEATS + C_WR - 2);
+                end if;
+                if BEATS = 2 then
+                    st <= ST_WRITE2;
+                elsif acc_line = '1' and acc_lc /= 3 then
+                    lcnt <= acc_lc + 1;
+                    st   <= ST_RW;
+                else
+                    ack_i <= acc_tog;
+                    st    <= ST_IDLE;
+                end if;
+            else
+                cmd := CMD_READ;
+                if acc_lc = 0 then
+                    rd_t   <= 1;
+                    rd_run <= '1';
+                end if;
+                if acc_line = '1' and acc_lc /= 3 then
+                    if BEATS = 2 then
+                        st <= ST_RDGAP;
+                    else
+                        lcnt <= acc_lc + 1;
+                        st   <= ST_RW;
+                    end if;
+                else
+                    st <= ST_READ;
+                end if;
+            end if;
+
+        end procedure issue_rw;
+
     begin
 
         if rising_edge(i_clk) then
@@ -306,6 +427,13 @@ begin
                 act_cnt <= act_cnt - 1;
             end if;
 
+            -- valor seguinte da contagem até o PRECHARGE: decrementa, e os comandos abaixo só o aumentam
+            if pre_cnt /= 0 then
+                v_pre := pre_cnt - 1;
+            else
+                v_pre := 0;
+            end if;
+
             if i_rst = '1' then
                 st       <= ST_INIT_WAIT;
                 wcnt     <= init_cycles;
@@ -318,6 +446,8 @@ begin
                 init_i   <= '0';
                 rd_run   <= '0';
                 lcnt     <= 0;
+                open_q   <= (others => '0');
+                v_pre    := 0;
             else
                 -- temporizador de refresh: um AUTO REFRESH é devido a cada refresh_cycles clocks
                 if init_i = '1' then
@@ -398,7 +528,61 @@ begin
 
                     when ST_IDLE =>
 
-                        if ref_due = '1' and act_cnt = 0 then
+                        if open_page then
+                            if ref_due = '1' then
+                                -- o refresh tem prioridade e precisa de todas as linhas fechadas: PRECHARGE ALL
+                                -- (quando tRAS e tWR já passaram), depois tRP, depois o AUTO REFRESH
+                                if open_q /= (NBANKS - 1 downto 0 => '0') then
+                                    if pre_cnt = 0 then
+                                        cmd             := CMD_PRECHARGE;
+                                        o_dram_addr(10) <= '1'; -- todos os bancos
+                                        open_q          <= (others => '0');
+                                        goto_after(C_RP, ST_IDLE);
+                                    end if;
+                                elsif act_cnt = 0 then
+                                    cmd     := CMD_REFRESH;
+                                    ref_due <= '0';
+                                    act_cnt <= C_RFC;
+                                    goto_after(C_RFC, ST_IDLE);
+                                end if;
+                            elsif req_eff /= ack_i then
+                                -- os barramentos de pedido estão estáveis desde a inversão de req_tog
+                                v_bank := to_integer(unsigned(i_addr(WCOL + bank_bits - 1 downto WCOL)));
+                                v_hit  := open_q(v_bank) = '1'
+                                          and row_q(v_bank) = i_addr(ADDR_BITS - 1 downto WCOL + bank_bits);
+                                tog_l   <= req_eff;
+                                we_l    <= i_we;
+                                addr_l  <= i_addr;
+                                wdata_l <= i_wdata;
+                                be_l    <= i_be;
+                                line_l  <= i_line;
+                                wdx_l   <= i_wdata_x;
+                                bex_l   <= i_be_x;
+                                lcnt    <= 0;
+                                if v_hit then
+                                    -- acerto de linha: o READ ou o WRITE sai agora, sem ACTIVE nem tRCD
+                                    issue_rw(i_we, i_addr, i_line, 0, i_wdata, i_be, i_wdata_x, i_be_x, req_eff);
+                                elsif open_q(v_bank) = '1' then
+                                    -- erro de linha: fecha a linha do banco (depois de tRAS e tWR) e reabre em seguida
+                                    if pre_cnt = 0 then
+                                        cmd            := CMD_PRECHARGE;
+                                        o_dram_ba      <= i_addr(WCOL + bank_bits - 1 downto WCOL);
+                                        open_q(v_bank) <= '0';
+                                        goto_after(C_RP, ST_IDLE);
+                                    end if;
+                                elsif act_cnt = 0 then
+                                    -- banco fechado: ACTIVE da linha pedida, que fica registrada como aberta
+                                    cmd                                := CMD_ACTIVE;
+                                    o_dram_ba                          <= i_addr(WCOL + bank_bits - 1 downto WCOL);
+                                    o_dram_addr(row_bits - 1 downto 0) <= i_addr(ADDR_BITS - 1 downto WCOL + bank_bits);
+                                    open_q(v_bank)                     <= '1';
+                                    row_q(v_bank)                      <= i_addr(ADDR_BITS - 1 downto WCOL + bank_bits);
+                                    act_cnt                            <= C_RC - 1;
+                                    v_pre                              := max_natural(v_pre, C_RAS - 1);
+                                    goto_after(C_RCD, ST_RW);
+                                end if;
+                            end if;
+                        elsif ref_due = '1' and act_cnt = 0 then
                             cmd     := CMD_REFRESH;
                             ref_due <= '0';
                             act_cnt <= C_RFC;
@@ -427,50 +611,8 @@ begin
 
                     when ST_RW =>
 
-                        -- a coluna da palavra lcnt de uma linha (uma palavra avulsa mantém a sua coluna);
-                        -- auto-precharge
-                        -- no último comando
-                        o_dram_ba                          <= addr_l(WCOL + bank_bits - 1 downto WCOL);
-                        o_dram_addr(col_bits - 1 downto 0) <= chip_col(addr_l(WCOL - 1 downto 0), lcnt, line_l);
-                        if line_l = '1' then
-                            o_dram_addr(10) <= to_unsigned_bit(lcnt = 3);
-                        else
-                            o_dram_addr(10) <= '1'; -- A10 = auto-precharge
-                        end if;
-                        if we_l = '1' then
-                            cmd := CMD_WRITE;
-                            if lcnt = 0 then
-                                o_dram_dq_out <= wdata_l(dq_width - 1 downto 0);
-                                o_dram_dqm    <= not be_l(DQB - 1 downto 0);
-                            else
-                                o_dram_dq_out <= wdx_l(32 * (lcnt - 1) + dq_width - 1 downto 32 * (lcnt - 1));
-                                o_dram_dqm    <= not bex_l(4 * (lcnt - 1) + DQB - 1 downto 4 * (lcnt - 1));
-                            end if;
-                            o_dram_dq_oe <= '1';
-                            if BEATS = 2 then
-                                st <= ST_WRITE2;
-                            elsif line_l = '1' and lcnt /= 3 then
-                                lcnt <= lcnt + 1;
-                            else
-                                ack_i <= tog_l;
-                                st    <= ST_IDLE;
-                            end if;
-                        else
-                            cmd := CMD_READ;
-                            if lcnt = 0 then
-                                rd_t   <= 1;
-                                rd_run <= '1';
-                            end if;
-                            if line_l = '1' and lcnt /= 3 then
-                                if BEATS = 2 then
-                                    st <= ST_RDGAP;
-                                else
-                                    lcnt <= lcnt + 1;
-                                end if;
-                            else
-                                st <= ST_READ;
-                            end if;
-                        end if;
+                        -- a coluna da palavra lcnt de uma linha (uma palavra avulsa mantém a sua coluna)
+                        issue_rw(we_l, addr_l, line_l, lcnt, wdata_l, be_l, wdx_l, bex_l, tog_l);
 
                     when ST_RDGAP =>
 
@@ -503,6 +645,7 @@ begin
 
             end if;
 
+            pre_cnt      <= v_pre;
             o_dram_cs_n  <= cmd(3);
             o_dram_ras_n <= cmd(2);
             o_dram_cas_n <= cmd(1);
