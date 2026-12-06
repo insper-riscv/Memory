@@ -25,5 +25,5 @@ Toda constante é igual ao valor do datasheet ou mais conservadora. As contagens
 ## 3. O que a tabela não cobre
 
 1. O setup e o hold das entradas nos pinos (tAS, tAH, tDS, tDH, tCMS, tCMH, todos com 1,5 ns de setup e 0,8 ns de hold) e o tempo de acesso da saída (tAC3 = 5,4 ns) dependem dos atrasos nos pinos e da fase do clock até o chip. O deslocamento de fase da PLL da plataforma e a análise de tempo do Quartus os cobrem, e não este pacote.
-2. O controlador mantém uma linha aberta de cada vez, então o espaçamento entre bancos (tRRD = 14 ns) não se aplica.
+2. O espaçamento entre ACTIVE de bancos diferentes (tRRD = 14 ns) está coberto pelo intervalo de tRC que o controlador guarda entre dois ACTIVE de qualquer banco, que é de pelo menos 6 ciclos de 10 ns e de 8 ciclos de 7,5 ns, sempre acima de 14 ns.
 3. Os parâmetros de self-refresh e de power-down (tXSR, tDDE) não são usados.

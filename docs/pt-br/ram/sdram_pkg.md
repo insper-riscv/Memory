@@ -91,7 +91,7 @@ Com $T_{CK} = 7000$ ps, os tempos do pacote viram as contagens abaixo, que o con
 | $T_{INIT}$ | 28572 |
 | $T_{REFI}$ | 1117 |
 
-O controlador não usa $T_{RAS}$, porque o auto-precharge do chip já espera esse tempo antes de fechar a linha. A sequência de energização do controlador emite `INIT_REFRESHES` refreshes, e o modelo do chip exige apenas dois antes do registrador de modo, sem usar essa constante.
+Na página fechada o controlador não usa $T_{RAS}$, porque o auto-precharge do chip já espera esse tempo antes de fechar a linha. Na página aberta o PRECHARGE é um comando do controlador, que converte $T_{RAS}$ em ciclos e espera esse tempo desde o ACTIVE. A sequência de energização do controlador emite `INIT_REFRESHES` refreshes, e o modelo do chip exige apenas dois antes do registrador de modo, sem usar essa constante.
 
 Todos os valores são iguais ou mais conservadores que o mínimo do datasheet, conforme a tabela de [sdram_timings.md](sdram_timings.md). O endereçamento do chip vem da geometria e não de constantes do pacote, e está descrito em [sdram_ctrl.md](sdram_ctrl.md).
 
@@ -99,7 +99,7 @@ Todos os valores são iguais ou mais conservadores que o mínimo do datasheet, c
 
 | Quem usa | Constantes lidas |
 | :--- | :--- |
-| [sdram_ctrl](sdram_ctrl.md) | todos os tempos exceto $T_{RAS}$, `MODE_REG`, `CAS_LATENCY`, `INIT_REFRESHES`, os códigos `CMD_*` e `cycles` |
+| [sdram_ctrl](sdram_ctrl.md) | todos os tempos ($T_{RAS}$ só na página aberta), `MODE_REG`, `CAS_LATENCY`, `INIT_REFRESHES`, os códigos `CMD_*` e `cycles` |
 | [sdram_model](sdram_model.md) | todos os tempos, `MODE_REG`, `CAS_LATENCY`, os códigos `CMD_*` |
 | topos de simulação do subsistema | `cycles`, `T_INIT_PS`, `T_REFI_PS` e `T_CK_PS` como valores padrão dos generics de espera e de refresh |
 

@@ -76,13 +76,13 @@ Cada violação abaixo falha a simulação.
 | :--- | :--- |
 | primeiro comando | só depois de `T_INIT_PS` desde o início da energização |
 | LOAD MODE REGISTER | depois de um PRECHARGE de todos os bancos e de pelo menos dois refreshes, fora do intervalo de um refresh, com o valor `MODE_REG` |
-| PRECHARGE | fora do intervalo de um refresh; um banco aberto só fecha depois de `T_RAS_PS` e, no PRECHARGE de um banco, de `T_WR_PS` desde o último dado de escrita |
+| PRECHARGE | fora do intervalo de um refresh; um banco aberto só fecha depois de `T_RAS_PS` e de `T_WR_PS` desde o último dado de escrita, no PRECHARGE de um banco e no de todos |
 | AUTO REFRESH | depois de um PRECHARGE de todos os bancos, com todos os bancos fechados e fora do tempo de PRECHARGE, e fora do intervalo de outro refresh |
 | ACTIVE | depois do registrador de modo, depois de `T_MRD_CK` clocks, fora de um refresh, com o banco fechado, depois de `T_RP_PS` do fechamento do banco e de `T_RC_PS` do ACTIVE anterior do mesmo banco |
 | READ ou WRITE | depois do registrador de modo, com o banco aberto, depois de `T_RCD_PS` do ACTIVE, sem sobrepor a rajada anterior e com coluna par |
 | refresh periódico | depois do registrador de modo, dois refreshes nunca ficam mais de `T_REFI_PS` afastados |
 
-O modelo não verifica o intervalo entre ACTIVE de bancos diferentes. O controlador mantém uma linha aberta por vez, e o tempo $t_{RRD}$ não se aplica.
+O modelo não verifica o intervalo entre ACTIVE de bancos diferentes, o tempo $t_{RRD}$. O controlador o cobre com o intervalo de $T_{RC}$ entre dois ACTIVE de qualquer banco.
 
 ### 3.5. Leitura e escrita
 
