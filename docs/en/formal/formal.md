@@ -57,7 +57,7 @@ The proof by induction has no depth limit. The bounded check covers every run of
 bash formal/run.sh                         # the arbiter alone
 make formal                                # the arbiter and the AXI master and slave bridges, at once
 make formal FORMAL_ENGINE=yices            # the same, with another engine
-bash formal/test-aggregate.sh              # the tests of the aggregation of section 9
+uv run --script formal/check_aggregate.py  # the tests of the aggregation of section 9
 ```
 
 It needs `ghdl`, `yosys`, `sby` and the solver of the engine, all in the toolchain image of insper-riscv/Infra. The script exits with a failure when any expectation of section 5 changes, including a check that should fail and passes.
@@ -98,7 +98,7 @@ Every proof must be ok, so a broken engine does not stop the others from decidin
 
 ## 10. Proofs that an engine skips
 
-To see what an engine skips, read the list in the engine's variable in the `run.sh` of the block (`bitwuzla_slow` in `formal/nor_flash_ctrl/run.sh`). The `prove` function of `formal/common.sh` ends at once, with a skip verdict, the proof whose name is in the list of the running engine, and the other engines run the proof normally.
+To see what an engine skips, read the list in the engine's variable in the `run.sh` of the block (`bitwuzla_slow` in `formal/nor_flash_ctrl/run.py`). The `prove` function of `formal/common.sh` ends at once, with a skip verdict, the proof whose name is in the list of the running engine, and the other engines run the proof normally.
 
 | Block | Engine | Skipped proof | Depth | Answered by |
 | :--- | :--- | :--- | :--- | :--- |
@@ -148,4 +148,4 @@ Three rules keep the netlists free of warnings.
 2. A signal exposed as `dbg_<signal>` that GHDL removed from the netlist (because a mutant took away its only reader) is tied to zero, never left without a driver, since a wire without a driver is free and could make a property fail without the defect being the cause.
 3. A mutant whose failure depends on a signal observed by the properties keeps that signal read. The `inv_inverted` mutant of the `dcache` inverts the condition of the invalidation instead of removing its reader.
 
-The tests of the guard are in `formal/test-aggregate.sh`.
+The tests of the guard are in `formal/check_aggregate.py`.
