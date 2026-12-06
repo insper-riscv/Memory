@@ -2399,6 +2399,51 @@
             "--std=08"
         ]
     },
+    "LutFlash": {
+        "toplevel": "lut_flash",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/SoC/lut_ram_lane.vhd",
+            "src/block_ram/SoC/lut_rom.vhd",
+            "src/block_ram/SoC/lut_ram.vhd",
+            "src/ROM/SoC/lut_flash.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.lut_flash",
+        "parameters": {
+            "size_bytes": 64,
+            "init_file": "tests/python/unittests/block_ram/data/rom.mif"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "LutFlashRegisters": {
+        "toplevel": "lut_flash",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/SoC/lut_ram_lane.vhd",
+            "src/block_ram/SoC/lut_rom.vhd",
+            "src/block_ram/SoC/lut_ram.vhd",
+            "src/ROM/SoC/lut_flash.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.lut_flash_registers",
+        "parameters": {
+            "size_bytes": 64,
+            "init_file": "tests/python/unittests/block_ram/data/rom.mif",
+            "ram_style": "logic"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
     "LutRamDual": {
         "toplevel": "lut_ram",
         "sources": [
