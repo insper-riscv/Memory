@@ -241,7 +241,7 @@ jobs:
 
       - name: pydocstyle
         if: ${{ !cancelled() }}
-        run: pydocstyle --convention=pep257 --match-dir='^(?!(src/common|build|\.venv|sim_build|__pycache__)).*' .
+        run: pydocstyle --convention=numpy --match-dir='^(?!(src/common|build|\.venv|sim_build|__pycache__)).*' .
 
       - name: pylint
         if: ${{ !cancelled() }}
