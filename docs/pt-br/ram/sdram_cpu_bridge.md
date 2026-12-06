@@ -6,6 +6,8 @@ Ponte entre o estágio de memória do núcleo, no clock do núcleo, e o pedido p
 
 A mesma ponte serve ao caminho de dados e ao de instruções, em duas instâncias. O acesso de linha move as quatro palavras de uma linha de cache, como descrito em [sdram_line.md](sdram_line.md). A seleção de bytes de um load e a geração das habilitações de um store acontecem no núcleo, como explica [sdram_subword_read.md](sdram_subword_read.md).
 
+Com o generic `early_rdata`, a palavra lida aparece já no ciclo do pronto, como num chip de FLASH, e continua depois do avanço. A instância de instruções precisa disso quando o SoC não tem cache de instruções, porque a busca sem cache toma a palavra na mesma borda em que consome a resposta.
+
 ## 2. Interface
 
 ### 2.1. Lado do núcleo
@@ -36,6 +38,7 @@ Os generics da ponte descrevem o chip e a janela da região dentro dele.
 | `addr_bits` | natural | 24 | largura do endereço de palavra de 32 bits do chip, 25 com o chip de 32 bits da DE2-115 |
 | `fixed_msb` | `std_logic` | `'U'` | `'0'` ou `'1'` força o bit mais significativo do endereço de palavra do chip, e a ponte só alcança a metade escolhida; qualquer outro valor deixa o bit como veio do núcleo |
 | `word_offset` | natural | 0 | deslocamento constante, em palavras de 32 bits, somado ao endereço depois do bit fixo, módulo $2^{\text{addr\_bits}}$; 0 não gera somador |
+| `early_rdata` | boolean | false | com `true`, a palavra de uma leitura terminada aparece em `o_rdata` já com o `o_ready`, e não só na borda do avanço |
 
 | Porta | Dir. | Largura | Significado |
 | :--- | :--- | ---: | :--- |
@@ -129,8 +132,9 @@ O sincronizador vem de Common-Components (`src/common/src/synchronizer.vhd`). O 
 | `DataCache`, `DataCacheWriteThrough` e `AxiSdramSlave` | [axi_sdram_slave.py](../../../tests/python/unittests/barramento/axi_sdram_slave.py) e os módulos da cache | a ponte atrás da cache e do escravo AXI, com rajadas de linha e de palavra |
 | `SdramCpuBridgeWindowNeutral`, `SdramCpuBridgeWindowMsb0`, `SdramCpuBridgeWindowMsb1`, `SdramCpuBridgeWindow16`, `SdramCpuBridgeWindow48` e `SdramCpuBridgeWindowMsb1Offset` | [sdram_cpu_bridge_window.py](../../../tests/python/unittests/ram/sdram_cpu_bridge_window.py) | o endereço que o controlador recebe para cada combinação de `fixed_msb` e `word_offset`, em leitura, escrita e linha |
 | `SdramWindow` | [sdram_window.py](../../../tests/python/unittests/ram/sdram_window.py) | as duas pontes no `sdram_system` com o controlador e o modelo do chip: a de dados escreve na metade alta, a de instruções lê só a metade baixa, e o hospedeiro vê o chip inteiro |
+| `SdramCpuBridgeEarly` | [sdram_cpu_bridge_early.py](../../../tests/python/unittests/ram/sdram_cpu_bridge_early.py) | com `early_rdata`, palavra e linha novas já no pronto e depois do avanço, e a escrita que não mexe no dado lido |
 
-A prova formal de `formal/sdram_cpu_bridge` verifica o endereço com os padrões e com uma janela (`fixed_msb` `'1'` e `word_offset` 16), e os mutantes dessa janela (bit fixo solto, deslocamento perdido e deslocamento errado) a reprovam.
+A prova formal de `formal/sdram_cpu_bridge` verifica o endereço com os padrões e com uma janela (`fixed_msb` `'1'` e `word_offset` 16), e os mutantes dessa janela (bit fixo solto, deslocamento perdido e deslocamento errado) a reprovam. Com `early_rdata`, a mesma prova roda numa netlist em que a leitura terminada já mostra o dado capturado, com os mutantes que não o mostram ou o mostram numa escrita.
 
 A instância de instruções usa a mesma descrição da instância de dados, e só o teste de janela a dirige.
 

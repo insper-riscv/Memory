@@ -375,6 +375,25 @@
             "--std=08"
         ]
     },
+    "SdramCpuBridgeEarly": {
+        "toplevel": "sdram_cpu_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_cpu_bridge_early",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "early_rdata": true
+        }
+    },
     "SdramCpuBridgeWindowNeutral": {
         "toplevel": "sdram_cpu_bridge",
         "sources": [
@@ -822,6 +841,91 @@
             "--std=08"
         ]
     },
+    "MemRangeDecoderRam": {
+        "toplevel": "mem_range_decoder_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/cache/SoC/sim/mem_range_decoder_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_range_decoder",
+        "parameters": {
+            "slaves": 3,
+            "base_kib": 4,
+            "size0_kib": 64,
+            "size1_kib": 4,
+            "size2_kib": 8,
+            "late0": true,
+            "late1": true,
+            "late2": true,
+            "late_outside": true
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "MemRangeDecoderRamHoles": {
+        "toplevel": "mem_range_decoder_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/cache/SoC/sim/mem_range_decoder_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_range_decoder",
+        "parameters": {
+            "slaves": 3,
+            "base_kib": 4,
+            "loose0": 4,
+            "loose1": 256,
+            "loose2": 128,
+            "hole_wait": 3,
+            "size0_kib": 64,
+            "size1_kib": 128,
+            "size2_kib": 4,
+            "late0": true,
+            "late1": true,
+            "late2": true,
+            "late_outside": true
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "MemRangeDecoderHoles": {
+        "toplevel": "mem_range_decoder_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/cache/SoC/sim/mem_range_decoder_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_range_decoder",
+        "parameters": {
+            "slaves": 3,
+            "base_kib": 4,
+            "loose0": 4,
+            "loose1": 256,
+            "loose2": 128,
+            "hole_wait": 3,
+            "size0_kib": 64,
+            "size1_kib": 128,
+            "size2_kib": 4
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
     "MemRangeDecoderOne": {
         "toplevel": "mem_range_decoder_tb",
         "sources": [
@@ -857,6 +961,96 @@
             "src/cache/SoC/sim/mem_range_system.vhd"
         ],
         "test_module": "tests.python.unittests.cache.mem_range_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "RamPortArbiter": {
+        "toplevel": "ram_port_arbiter",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/ram_port_arbiter.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.ram_port_arbiter",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "RamDbgPort": {
+        "toplevel": "ram_dbg_port",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/ram_dbg_port.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.ram_dbg_port",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "RamRangeSystem": {
+        "toplevel": "ram_range_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/sim/SoC/sim_util_pkg.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_simulation.vhd",
+            "src/RAM/SoC/onchip_ram_port.vhd",
+            "src/RAM/SoC/sram_ctrl.vhd",
+            "src/RAM/SoC/sim/sram_model.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/SoC/ram_port_arbiter.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/RAM/SoC/sim/ram_range_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.ram_range_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "RamRangeSystemSlow": {
+        "toplevel": "ram_range_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/sim/SoC/sim_util_pkg.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_simulation.vhd",
+            "src/RAM/SoC/onchip_ram_port.vhd",
+            "src/RAM/SoC/sram_ctrl.vhd",
+            "src/RAM/SoC/sim/sram_model.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/SoC/ram_port_arbiter.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/RAM/SoC/sim/ram_range_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.ram_range_system",
+        "parameters": {
+            "emulated_latency": 40,
+            "sdram_delay": 20
+        },
         "build_args": [
             "--std=08"
         ],
@@ -2132,6 +2326,138 @@
             "word_count": 16,
             "address_width": 4,
             "operation_mode": "BIDIR_DUAL_PORT"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "LutRamRom": {
+        "toplevel": "lut_ram",
+        "sources": [
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/SoC/lut_ram_lane.vhd",
+            "src/block_ram/SoC/lut_rom.vhd",
+            "src/block_ram/SoC/lut_ram.vhd"
+        ],
+        "test_module": "tests.python.unittests.block_ram.rom",
+        "parameters": {
+            "word_count": 16,
+            "address_width": 4,
+            "operation_mode": "ROM",
+            "init_file": "tests/python/unittests/block_ram/data/rom.mif"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "LutRamSingle": {
+        "toplevel": "lut_ram",
+        "sources": [
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/SoC/lut_ram_lane.vhd",
+            "src/block_ram/SoC/lut_rom.vhd",
+            "src/block_ram/SoC/lut_ram.vhd"
+        ],
+        "test_module": "tests.python.unittests.block_ram.lut_single",
+        "parameters": {
+            "word_count": 16,
+            "address_width": 4,
+            "byte_lanes": 4
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "LutRamRegisters": {
+        "toplevel": "lut_ram",
+        "sources": [
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/SoC/lut_ram_lane.vhd",
+            "src/block_ram/SoC/lut_rom.vhd",
+            "src/block_ram/SoC/lut_ram.vhd"
+        ],
+        "test_module": "tests.python.unittests.block_ram.lut_single",
+        "parameters": {
+            "word_count": 16,
+            "address_width": 4,
+            "byte_lanes": 4,
+            "ram_style": "logic"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "LutFlash": {
+        "toplevel": "lut_flash",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/SoC/lut_ram_lane.vhd",
+            "src/block_ram/SoC/lut_rom.vhd",
+            "src/block_ram/SoC/lut_ram.vhd",
+            "src/ROM/SoC/lut_flash.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.lut_flash",
+        "parameters": {
+            "size_bytes": 64,
+            "init_file": "tests/python/unittests/block_ram/data/rom.mif"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "LutFlashRegisters": {
+        "toplevel": "lut_flash",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/SoC/lut_ram_lane.vhd",
+            "src/block_ram/SoC/lut_rom.vhd",
+            "src/block_ram/SoC/lut_ram.vhd",
+            "src/ROM/SoC/lut_flash.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.lut_flash_registers",
+        "parameters": {
+            "size_bytes": 64,
+            "init_file": "tests/python/unittests/block_ram/data/rom.mif",
+            "ram_style": "logic"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "LutRamDual": {
+        "toplevel": "lut_ram",
+        "sources": [
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/SoC/lut_ram_lane.vhd",
+            "src/block_ram/SoC/lut_rom.vhd",
+            "src/block_ram/SoC/lut_ram.vhd"
+        ],
+        "test_module": "tests.python.unittests.block_ram.lut_dual",
+        "parameters": {
+            "word_count": 16,
+            "address_width": 4,
+            "operation_mode": "DUAL_PORT",
+            "init_file": "tests/python/unittests/block_ram/data/rom.mif"
         },
         "build_args": [
             "--std=08"

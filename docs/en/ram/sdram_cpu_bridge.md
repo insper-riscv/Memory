@@ -6,6 +6,8 @@ Bridge between the core's memory stage, on the core clock, and the toggle reques
 
 The same bridge serves the data path and the instruction path, in two instances. The line access moves the four words of a cache line, as described in [sdram_line.md](sdram_line.md). The byte selection of a load and the generation of the enables of a store happen in the core, as [sdram_subword_read.md](sdram_subword_read.md) explains.
 
+With the `early_rdata` generic, the read word shows already in the ready cycle, as in a FLASH chip, and stays after the advance. The instruction instance needs it when the SoC has no instruction cache, because the fetch without a cache takes the word on the same edge that consumes the answer.
+
 ## 2. Interface
 
 ### 2.1. Core side
@@ -36,6 +38,7 @@ The generics of the bridge describe the chip and the window of the region inside
 | `addr_bits` | natural | 24 | width of the 32-bit word address of the chip, 25 with the 32-bit chip of the DE2-115 |
 | `fixed_msb` | `std_logic` | `'U'` | `'0'` or `'1'` forces the most significant bit of the chip word address, and the bridge reaches only the chosen half; any other value leaves the bit as it came from the core |
 | `word_offset` | natural | 0 | constant offset, in 32-bit words, added to the address after the fixed bit, modulo $2^{\text{addr\_bits}}$; 0 generates no adder |
+| `early_rdata` | boolean | false | with `true`, the word of a finished read shows on `o_rdata` together with `o_ready`, and not only on the edge of the advance |
 
 | Port | Dir. | Width | Meaning |
 | :--- | :--- | ---: | :--- |
@@ -129,8 +132,9 @@ The synchronizer comes from Common-Components (`src/common/src/synchronizer.vhd`
 | `DataCache`, `DataCacheWriteThrough` and `AxiSdramSlave` | [axi_sdram_slave.py](../../../tests/python/unittests/barramento/axi_sdram_slave.py) and the cache modules | the bridge behind the cache and the AXI slave, with line and word bursts |
 | `SdramCpuBridgeWindowNeutral`, `SdramCpuBridgeWindowMsb0`, `SdramCpuBridgeWindowMsb1`, `SdramCpuBridgeWindow16`, `SdramCpuBridgeWindow48` and `SdramCpuBridgeWindowMsb1Offset` | [sdram_cpu_bridge_window.py](../../../tests/python/unittests/ram/sdram_cpu_bridge_window.py) | the address the controller receives for each combination of `fixed_msb` and `word_offset`, in read, write and line |
 | `SdramWindow` | [sdram_window.py](../../../tests/python/unittests/ram/sdram_window.py) | the two bridges in `sdram_system` with the controller and the chip model: the data bridge writes the upper half, the instruction bridge reads only the lower half, and the host sees the whole chip |
+| `SdramCpuBridgeEarly` | [sdram_cpu_bridge_early.py](../../../tests/python/unittests/ram/sdram_cpu_bridge_early.py) | with `early_rdata`, new word and line already at ready and after the advance, and a write that leaves the read data |
 
-The formal proof in `formal/sdram_cpu_bridge` checks the address with the defaults and with a window (`fixed_msb` `'1'` and `word_offset` 16), and the mutants of that window (loose fixed bit, lost offset and wrong offset) fail it.
+The formal proof in `formal/sdram_cpu_bridge` checks the address with the defaults and with a window (`fixed_msb` `'1'` and `word_offset` 16), and the mutants of that window (loose fixed bit, lost offset and wrong offset) fail it. With `early_rdata`, the same proof runs on a netlist where a finished read already shows the captured data, with the mutants that do not show it or show it on a write.
 
 The instruction instance uses the same description as the data instance, and only the window test drives it.
 

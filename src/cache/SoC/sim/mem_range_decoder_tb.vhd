@@ -16,6 +16,14 @@ entity mem_range_decoder_tb is
         slaves    : positive range 1 to 3 := 3;
         -- Início da faixa do escravo 0, em KiB.
         base_kib  : natural               := 4;
+        -- Início da faixa do escravo 0, em KiB, nas faixas soltas; negativo deixa as faixas contíguas.
+        loose0    : integer               := -1;
+        -- Início da faixa do escravo 1, em KiB, nas faixas soltas.
+        loose1    : integer               := -1;
+        -- Início da faixa do escravo 2, em KiB, nas faixas soltas.
+        loose2    : integer               := -1;
+        -- Ciclos a mais antes da resposta fora de todas as faixas.
+        hole_wait : natural range 0 to 15 := 0;
         -- Tamanho da faixa do escravo 0, em KiB.
         size0_kib : positive              := 64;
         -- Tamanho da faixa do escravo 1, em KiB.
@@ -27,7 +35,9 @@ entity mem_range_decoder_tb is
         -- O escravo 1 só troca o dado na borda do avanço.
         late1     : boolean               := false;
         -- O escravo 2 só troca o dado na borda do avanço.
-        late2     : boolean               := true
+        late2     : boolean               := true;
+        -- O pedido fora de todas as faixas segue o dado atrasado.
+        late_outside : boolean            := false
     );
     port (
         -- Clock do módulo.
@@ -65,7 +75,23 @@ entity mem_range_decoder_tb is
         -- Escravos: palavra lida de cada escravo.
         i_s_rdata   : in    std_logic_vector(slaves * XLEN - 1 downto 0);
         -- Escravos: palavras 1 a 3 da linha de cada escravo.
-        i_s_rdata_x : in    std_logic_vector(slaves * 3 * XLEN - 1 downto 0)
+        i_s_rdata_x : in    std_logic_vector(slaves * 3 * XLEN - 1 downto 0);
+        -- Mestre: pedido de escrita.
+        i_wren : in    std_logic;
+        -- Mestre: dado de escrita.
+        i_wdata : in    word_t;
+        -- Mestre: habilita de bytes.
+        i_byteena : in    std_logic_vector(XLEN / 8 - 1 downto 0);
+        -- Mestre: palavras 1 a 3 do dado de escrita.
+        i_wdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0);
+        -- Escravos: pedido de escrita por escravo.
+        o_s_wren : out   std_logic_vector(slaves - 1 downto 0);
+        -- Escravos: dado de escrita.
+        o_s_wdata : out   word_t;
+        -- Escravos: habilita de bytes.
+        o_s_byteena : out   std_logic_vector(XLEN / 8 - 1 downto 0);
+        -- Escravos: palavras 1 a 3 do dado de escrita.
+        o_s_wdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0)
     );
 end entity mem_range_decoder_tb;
 
@@ -75,6 +101,25 @@ architecture structural of mem_range_decoder_tb is
     constant ALL_SIZES : integer_vector(0 to 2) := (size0_kib, size1_kib, size2_kib);
     -- Marcas de atraso dos três escravos possíveis.
     constant ALL_LATE  : boolean_vector(0 to 2) := (late0, late1, late2);
+    -- Inícios soltos dos três escravos possíveis.
+    constant ALL_BASES : integer_vector(0 to 2) := (loose0, loose1, loose2);
+
+    -- Os inícios que o decodificador recebe: os soltos, ou o padrão das faixas contíguas.
+
+    function bases return integer_vector is
+
+        -- O padrão do decodificador.
+        constant CONTIGUOUS : integer_vector(0 to 0) := (0 => -1);
+
+    begin
+
+        if loose0 < 0 then
+            return CONTIGUOUS;
+        end if;
+
+        return ALL_BASES(0 to slaves - 1);
+
+    end function bases;
 
 begin
 
@@ -82,8 +127,11 @@ begin
         generic map (
             slaves     => slaves,
             base_kib   => base_kib,
+            bases_kib  => bases,
+            hole_wait  => hole_wait,
             size_kib   => ALL_SIZES(0 to slaves - 1),
-            late_rdata => ALL_LATE(0 to slaves - 1)
+            late_rdata => ALL_LATE(0 to slaves - 1),
+            late_outside => late_outside
         )
         port map (
             i_clk       => i_clk,
@@ -103,7 +151,15 @@ begin
             i_s_ready   => i_s_ready,
             i_s_busy    => i_s_busy,
             i_s_rdata   => i_s_rdata,
-            i_s_rdata_x => i_s_rdata_x
+            i_s_rdata_x => i_s_rdata_x,
+            i_wren      => i_wren,
+            i_wdata     => i_wdata,
+            i_byteena   => i_byteena,
+            i_wdata_x   => i_wdata_x,
+            o_s_wren    => o_s_wren,
+            o_s_wdata   => o_s_wdata,
+            o_s_byteena => o_s_byteena,
+            o_s_wdata_x => o_s_wdata_x
         );
 
 end architecture structural;
