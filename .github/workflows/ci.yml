@@ -199,7 +199,7 @@ jobs:
         run: uv run --script formal/check_aggregate.py
 
       - name: Decide across the engines
-        run: bash formal/aggregate.sh formal-results
+        run: uv run --script formal/aggregate.py formal-results
 
       - name: Record the pass of these inputs
         # Only reached when every step above passed: a later run with the same key skips this gate.
