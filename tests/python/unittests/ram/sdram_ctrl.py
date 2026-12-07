@@ -78,6 +78,7 @@ class Requester:
         """Inicializa Requester."""
         self.dut = dut
         self.tog = 0
+        self.cycles = 0  # clock cycles of the last access
         self.memory: dict[int, int] = {}
 
     async def word(
@@ -91,7 +92,7 @@ class Requester:
         dut.i_be.value = be
         dut.i_line.value = 0
         self.tog ^= 1
-        await request(dut, self.tog)
+        self.cycles = await request(dut, self.tog)
         if we:
             old = self.memory.get(addr, 0)
             self.memory[addr] = merge(old, wdata, be)
@@ -111,7 +112,7 @@ class Requester:
         dut.i_be_x.value = 0xFFF
         dut.i_line.value = 1
         self.tog ^= 1
-        await request(dut, self.tog)
+        self.cycles = await request(dut, self.tog)
         dut.i_line.value = 0
         if we:
             base = addr & ~3

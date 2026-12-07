@@ -91,7 +91,7 @@ With $T_{CK} = 7000$ ps, the times of the package become the counts below, which
 | $T_{INIT}$ | 28572 |
 | $T_{REFI}$ | 1117 |
 
-The controller does not use $T_{RAS}$, because the chip's auto-precharge already waits that time before closing the row. The power-up sequence of the controller issues `INIT_REFRESHES` refreshes, and the chip model requires only two before the mode register, without using that constant.
+In closed page the controller does not use $T_{RAS}$, because the chip's auto-precharge already waits that time before closing the row. In open page the PRECHARGE is a command of the controller, which converts $T_{RAS}$ into cycles and waits that time since the ACTIVE. The power-up sequence of the controller issues `INIT_REFRESHES` refreshes, and the chip model requires only two before the mode register, without using that constant.
 
 Every value is equal to or more conservative than the datasheet minimum, as the table of [sdram_timings.md](sdram_timings.md) shows. The addressing of the chip comes from its geometry and not from constants of the package, and is described in [sdram_ctrl.md](sdram_ctrl.md).
 
@@ -99,7 +99,7 @@ Every value is equal to or more conservative than the datasheet minimum, as the 
 
 | Used by | Constants read |
 | :--- | :--- |
-| [sdram_ctrl](sdram_ctrl.md) | every time except $T_{RAS}$, `MODE_REG`, `CAS_LATENCY`, `INIT_REFRESHES`, the `CMD_*` codes and `cycles` |
+| [sdram_ctrl](sdram_ctrl.md) | every time ($T_{RAS}$ only in open page), `MODE_REG`, `CAS_LATENCY`, `INIT_REFRESHES`, the `CMD_*` codes and `cycles` |
 | [sdram_model](sdram_model.md) | every time, `MODE_REG`, `CAS_LATENCY`, the `CMD_*` codes |
 | simulation tops of the subsystem | `cycles`, `T_INIT_PS`, `T_REFI_PS` and `T_CK_PS` as default values of the wait and refresh generics |
 

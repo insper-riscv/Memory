@@ -6,7 +6,8 @@ Um pedido com `line = 1` move as quatro palavras que começam no endereço de pa
 
 | Parte | Acesso de palavra | Acesso de linha |
 | :--- | :--- | :--- |
-| Comandos | ACTIVE, um READ ou WRITE com auto-precharge | ACTIVE, quatro READ ou WRITE com dois clocks de intervalo, auto-precharge no último |
+| Comandos (página fechada) | ACTIVE, um READ ou WRITE com auto-precharge | ACTIVE, quatro READ ou WRITE com dois clocks de intervalo, auto-precharge no último |
+| Comandos (página aberta) | READ ou WRITE direto se a linha está aberta, senão PRECHARGE e ACTIVE antes | os quatro READ ou WRITE com dois clocks de intervalo, sem auto-precharge, com o PRECHARGE e o ACTIVE antes se a linha não está aberta |
 | Beats nos pinos de dados | 2 | 8, sem intervalo |
 | Handshakes entre domínios de clock | 1 | 1 |
 | Dados | `wdata`, `be`, `rdata` | palavra 0 como antes; palavras 1 a 3 em `wdata_x`, `be_x`, `rdata_x`, 32 bits cada, com a palavra 1 nos bits mais baixos |

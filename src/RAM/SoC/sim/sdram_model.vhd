@@ -510,6 +510,9 @@ begin
                                 assert now - act_time(i) >= T_RAS_PS * 1 ps
                                     report "SDRAM model: PRECHARGE before tRAS"
                                     severity failure;
+                                assert now - last_wr_end(i) >= T_WR_PS * 1 ps
+                                    report "SDRAM model: PRECHARGE before tWR"
+                                    severity failure;
                             end if;
                             bank_open(i) := false;
                             idle_time(i) := now + T_RP_PS * 1 ps;
