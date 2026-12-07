@@ -2,7 +2,15 @@
 
 🌐 [Português](CONTRIBUTING.md) · [English](CONTRIBUTING.en.md)
 
-This document defines the mandatory coding (VHDL, C, and Python), structural organization, documentation, and verification rules for any contribution to the `Memory` repository.
+This document defines the mandatory structural organization and verification rules for any contribution to the `Memory` repository. The per-language code rules live in the organization [contribution guides](https://github.com/insper-riscv/.github/blob/main/contributing/README.en.md), and this document adds the rules specific to this repository.
+
+| Language | Organization guide |
+| :--- | :--- |
+| VHDL | [vhdl.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/vhdl.md) |
+| C | [c.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/c.md) |
+| Python | [python.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/python.md) |
+| Bash | [bash.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/bash.md) |
+| Markdown | [markdown.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/markdown.md) |
 
 ## 1. VHDL-2008 Standard and Synthesis Compatibility
 
@@ -149,81 +157,11 @@ The project follows the *Design for Reuse* practice described in the *Reuse Meth
 
 ## 6. Python Standards
 
-The Python code (runner and tests under `tests/python/`) follows [PEP 8](https://peps.python.org/pep-0008) (style) and [PEP 257](https://peps.python.org/pep-0257) (docstrings); `ruff` checks both (rules `E`, `W`, `N`, and `D`).
-
-### 6.1. Code Style (PEP 8)
-
-> **Deviation from PEP 8.** PEP 8 asks for comments in English, and this project writes them in **Portuguese**. Every other PEP 8 recommendation on comments still applies, namely complete sentences, kept up to date, and never restating what the code already says. Identifiers stay in English.
-
-| Rule | Specification |
-| :--- | :--- |
-| Indentation | 4 spaces per level; tabs prohibited |
-| Encoding | UTF-8, with no encoding declaration in the file |
-| Line length | At most 79 characters for code; 72 for docstrings and comments |
-| Naming | `snake_case` for functions, methods, variables, and modules; `PascalCase` for classes; `UPPER_SNAKE_CASE` for constants; `_` prefix for internal names |
-| Imports | At the top of the file, one per line, in three groups separated by a blank line (standard library, third party, project), each group sorted alphabetically; absolute imports only (relative imports prohibited); `import *` prohibited |
-| Blank lines | Two between module-level definitions; one between methods |
-| Whitespace | One space around operators and after commas; none before a call's `(`, inside brackets, or at the end of a line |
-| Comparisons | `is` and `is not` for `None`; `if seq:` instead of `if len(seq):`; never `== True` or `== False` |
-| Exceptions | `except` always names the specific exception; bare `except:` prohibited |
-| Comments | **In Portuguese** (deviation from PEP 8); complete sentences, capitalized, on their own line or after two spaces at the end of code, starting with `# `; they explain why, not what the code does |
-| Language | Identifiers in **English**; comments in **Portuguese** |
-
-### 6.2. Docstrings (PEP 257)
-
-| Rule | Specification |
-| :--- | :--- |
-| Scope | Every public module, class, function, and method has a docstring |
-| Delimiter | Triple double quotes (`"""`), including one-line docstrings |
-| Summary | First line on the same line as the opening quotes, in the imperative mood, ending with a period |
-| One-line docstring | Closing quotes on the same line, no blank line before or after the text |
-| Multi-line docstring | Summary, blank line, detailed description; closing quotes alone on the last line |
-| Classes | Docstring on the class, not on `__init__`; blank line after the docstring |
-| Sections | NumPy style (`Parameters`, `Returns`, `Raises`, `Examples`), with the type repeating the annotation |
-| Language | Portuguese |
-
-```python
-def fetch_user(user_id: str, include_roles: bool = False) -> User:
-    """Busca um usuário pelo identificador.
-
-    Parameters
-    ----------
-    user_id : str
-        Identificador único do usuário.
-    include_roles : bool, optional
-        Inclui a lista de papéis na resposta, por padrão False.
-
-    Returns
-    -------
-    User
-        Dados do usuário.
-    """
-```
-
-### 6.3. Tooling and Process
-
-| Rule | Specification |
-| :--- | :--- |
-| Package manager | `uv` (`uv add`, `uv sync`, `uv run`); `pip`, `pip install`, and `python -m pip` are prohibited |
-| Tests | `pytest`; every new behavior comes with a test |
-| Typing | Complete annotations, checked by Pyright and Pyrefly, both in `strict` mode |
-| Style and quality | `ruff` for lint and formatting; `pylint` with a minimum score of 10; `deptry` for declared and used dependencies |
-| Complexity and duplication | `complexipy` with a maximum of 10 per function; `codeclone` for duplicated code |
-| Security | `semgrep` for static analysis; `uv audit` for dependency vulnerabilities |
+All Python code (runner and tests under `tests/python/`) follows the organization guide [Python](https://github.com/insper-riscv/.github/blob/main/contributing/en/python.md), which defines the style (PEP 8), docstrings (PEP 257 and NumPy), strict typing, quality tools, and the list of verification commands. The commands this repository's CI runs are in section 8.
 
 ## 7. Markdown Documentation Rules
 
-`README`, `CONTRIBUTING`, and `AUTHORS` maintain mirrored versions in Portuguese (`*.md`) and English (`*.en.md`), and the documentation under `docs/` maintains the mirrored folders `docs/pt-br/` and `docs/en/`, following these rules:
-
-1. **Language switcher and license footer:** every `README.md` and `README.en.md` includes the `🌐 [Português](...) · [English](...)` switcher at the top, and every `.md` file ends with the copyright footer linking to `LICENSE`.
-2. **Numbered progressive sections:** all sections starting at `##` must be numbered (`## 1.`, `### 1.1.`, `## 2.`) in a logical reading order.
-3. **Direct punctuation:**
-   - **Em-dashes are prohibited** in prose and tables; use commas, parentheses, semicolons, or colons according to the actual syntactic relationship.
-   - **Chained colons are prohibited** (more than one `:` in the same sentence or table cell).
-4. **Behavior explanation:** never cite an internal file, module, or signal name as if the name itself explained what the system does; always describe the operation performed.
-5. **Non-redundant tables and LaTeX:** structured data belongs in Markdown tables and mathematical/boolean equations in LaTeX blocks (`$$ ... $$` or `$ ... $`), without repeating in prose what the table or equation already states.
-6. **No changelog or open TODOs in technical docs:** architecture and contract documents describe exclusively the current state, without historical bugfix notes or unimplemented work lists.
-7. **Usage guides only instruct:** installation and run instructions say how to do it, without justifying the choice of method.
+Every `.md` file follows the organization guide [Markdown](https://github.com/insper-riscv/.github/blob/main/contributing/en/markdown.md), which defines the mirrored Portuguese and English versions, the language switcher, the footer, numbered sections, punctuation, and content rules. The documentation under `docs/` maintains the mirrored folders `docs/pt-br/` and `docs/en/`.
 
 ## 8. Mandatory Verification Before Opening a Pull Request
 
