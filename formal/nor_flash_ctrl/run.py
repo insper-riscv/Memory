@@ -58,7 +58,7 @@ GENERICS = [
 # FORMAL_TIMEOUT (o cenário de programação da configuração A, com
 # profundidade 80, e o de leitura da B, com 60), e por isso pula
 # exatamente estas, como o abc-bmc3 pula o que não faz. O yices fecha as
-# duas (773 s e 62 s), e o formal/aggregate.sh continua exigindo uma
+# duas (773 s e 62 s), e o formal/aggregate.py continua exigindo uma
 # resposta de algum engine para cada uma.
 BITWUZLA_SLOW = " safety_a_program safety_b_read "
 # O cenário de programação da configuração A é a prova mais funda
@@ -319,7 +319,9 @@ def start_mutants() -> None:
         def netlist_of(vhdl: Path, tag: str, cfg: str = config) -> None:
             netlist(vhdl, tag, cfg)
 
-        BLOCK.mutant(name, expression, netlist_of, depth, defines)
+        BLOCK.mutant(
+            common.Mutant(name, expression, str(depth), defines), netlist_of
+        )
 
 
 def check_results() -> None:

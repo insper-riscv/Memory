@@ -110,7 +110,7 @@ The chip catalog carries `read_spi_mhz` (READ) and, when the chip has it, `fast_
 | Verification | Coverage |
 | :--- | :--- |
 | Entries `EpcsXip` (READ, `clk_div` 2) and `EpcsXipFast` (FAST_READ, `clk_div` 1) of `tests/python/tests.json`, module `tests.python.unittests.rom.epcs_xip`, on the `epcs_xip_tb` bench and the `epcs_model` | Word and line against the pattern of the model from `chip_offset`; unaligned address aligned to the word or to the line; read outside the window with zero and `CS#` high; exact latency of the formula of section 3.3; random sequence of requests. Every test checks that the model raised no violation |
-| Formal proof `formal/epcs_xip/run.sh` | See [blocks](../formal/blocks.md): on the SPI pins only the read instruction leaves, the address is that of the request inside the window and aligned, the frame has the size of the request, the data delivered is what was read from MISO and a read outside the window does not select the chip, with mutants |
+| Formal proof `formal/epcs_xip/run.py` | See [blocks](../formal/blocks.md): on the SPI pins only the read instruction leaves, the address is that of the request inside the window and aligned, the frame has the size of the request, the data delivered is what was read from MISO and a read outside the window does not select the chip, with mutants |
 | Quartus 25.1 synthesis | Adapter with the SPI master, fitted in EP4CE22F17C6 (356 logic elements) and 5CEBA4F23C7 (120 ALMs), 243 registers and no memory bits in both |
 
 ## 6. Reference

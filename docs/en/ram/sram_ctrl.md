@@ -97,7 +97,7 @@ The board top does the `SRAM_DQ` tristate with `o_sram_dq_oe`. The [sram_model](
 | :--- | :--- |
 | Entries `SramCtrl`, `SramCtrl100` and `SramCtrlSlow` of `tests/python/tests.json`, module `tests.python.unittests.ram.sram_ctrl`, on `sram_ctrl_tb` | Clocks to ready of a word and of a line per the formula; stores with the 16 byte masks and byte accumulation; lines with masks; random mix of accesses against a reference memory; window above and below the chip; ready held and data only on advance |
 | Same entries | The [sram_model](sram_model.md) fails the simulation if the controller violates a time; 50 MHz, 100 MHz with 2 ns margin and `base_kib` of 64, and 250 MHz with 1 ns margin pass |
-| Formal proof `formal/sram_ctrl/run.sh` | See [blocks](../formal/blocks.md): pins, bytes, phases, data and contract, in two cycle configurations, with mutants |
+| Formal proof `formal/sram_ctrl/run.py` | See [blocks](../formal/blocks.md): pins, bytes, phases, data and contract, in two cycle configurations, with mutants |
 
 ## 6. Reference
 

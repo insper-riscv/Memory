@@ -3,12 +3,11 @@
 # requires-python = ">=3.14"
 # dependencies = []
 # ///
-"""Confere o formal/aggregate.sh com resultados escritos à mão.
+"""Confere o formal/aggregate.py com resultados escritos à mão.
 
 Cada cenário diz com que código de saída a agregação deve terminar.
 Testa também a guarda do formal/common.py que faz de um aviso do GHDL,
-do Yosys ou do SymbiYosys um erro. Precisa de jq, que o aggregate.sh
-usa. Roda da raiz do repositório::
+do Yosys ou do SymbiYosys um erro. Roda da raiz do repositório::
 
     uv run --script formal/check_aggregate.py
 """
@@ -22,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMON = ROOT / "formal/common.py"
-AGGREGATE = ROOT / "formal/aggregate.sh"
+AGGREGATE = ROOT / "formal/aggregate.py"
 ABC = "abc-bmc3"
 TIMESTAMP = "SBY 12:00:03 [safety] "
 SBY_ABC_CLK = (
@@ -65,7 +64,7 @@ class Suite:
         """Roda a agregação do cenário e confere o código de saída."""
         folder = self.work / scenario
         done = subprocess.run(
-            ["bash", str(AGGREGATE), str(folder)],
+            ["uv", "run", "--script", "--quiet", str(AGGREGATE), str(folder)],
             capture_output=True,
             text=True,
             check=False,

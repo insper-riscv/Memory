@@ -11,7 +11,7 @@ cada chamada vem de variáveis de ambiente (``FORMAL_ENGINE``,
 ``FORMAL_OUT``, ``FORMAL_BLOCK``, ``FORMAL_PROPS``,
 ``FORMAL_BITWUZLA_SLOW`` e ``FORMAL_LONG_TAGS``), e o estado entre as
 chamadas fica em arquivos do diretório de saída (``<tag>.res``,
-``<tag>.info`` e ``results.jsonl``), que o ``formal/aggregate.sh`` lê.
+``<tag>.info`` e ``results.jsonl``), que o ``formal/aggregate.py`` lê.
 
 Um aviso do GHDL, do Yosys ou do SymbiYosys é um erro: a causa se
 corrige no código ou nas propriedades, e nunca com uma opção que
@@ -269,7 +269,7 @@ def read_info(tag: str) -> tuple[str, str]:
 def record(
     tag: str, label: str, wanted: str, verdict: str, detail: str
 ) -> None:
-    """Acrescenta uma linha a ``results.jsonl`` para o aggregate.sh."""
+    """Acrescenta uma linha a ``results.jsonl`` para o aggregate.py."""
     code, seconds = read_info(tag)
     row = (
         f'{{"engine":"{engine()}","block":"{os.environ["FORMAL_BLOCK"]}",'
@@ -359,18 +359,19 @@ def expose(path: Path, signals: Sequence[str]) -> None:
     write_exposed(path, lines, ports, assigns)
 
 
+def last_line(lines: Sequence[str], prefix: str) -> int:
+    """Índice da última linha que começa com ``prefix``, ou -1."""
+    return max(
+        (n for n, ln in enumerate(lines) if ln.startswith(prefix)), default=-1
+    )
+
+
 def write_exposed(
     path: Path, lines: Sequence[str], ports: str, assigns: str
 ) -> None:
     """Grava o netlist com as portas e as atribuições inseridas."""
-    first = max(
-        (n for n, ln in enumerate(lines) if ln.startswith("module ")),
-        default=-1,
-    )
-    last = max(
-        (n for n, ln in enumerate(lines) if ln.startswith("endmodule")),
-        default=-1,
-    )
+    first = last_line(lines, "module ")
+    last = last_line(lines, "endmodule")
     done = False
     out: list[str] = []
     for number, line in enumerate(lines):
@@ -494,6 +495,17 @@ def acquire_slot() -> Path:
         time.sleep(SLOT_WAIT_S)
 
 
+@dataclass(frozen=True)
+class Mutant:
+    """Um defeito do VHDL e a prova de segurança que tem de pegá-lo."""
+
+    name: str
+    expression: str
+    depth: str
+    defines: str = ""
+    variant: str = ""
+
+
 @dataclass
 class Block:
     """Um bloco de provas: o contexto, os passos em paralelo e o fim."""
@@ -562,37 +574,43 @@ class Block:
 
     def mutant(
         self,
-        name: str,
-        expression: str,
+        mutant: Mutant,
         netlist: Callable[[Path, str], None],
-        depth: str,
-        defines: str,
+        suffix: str = "_dbg.v",
+        source: Path | None = None,
     ) -> None:
         """Inicia a prova de segurança sobre um VHDL com um defeito."""
-        self.start(self.mutant_run, name, expression, netlist, depth, defines)
+        self.start(self.mutant_run, mutant, netlist, suffix, source)
 
     def mutant_run(
         self,
-        name: str,
-        expression: str,
+        mutant: Mutant,
         netlist: Callable[[Path, str], None],
-        depth: str,
-        defines: str,
+        suffix: str = "_dbg.v",
+        source: Path | None = None,
     ) -> None:
-        """Aplica o defeito com o sed e prova o netlist resultante."""
-        target = self.out / f"mut_{name}.vhd"
+        """Aplica o defeito com o sed e prova o netlist resultante.
+
+        O defeito entra em ``source`` (o VHDL do bloco, por padrão); o
+        netlist que a prova lê é ``mut_<nome><suffix>``.
+        """
+        original = source or self.src
+        tag = f"mut_{mutant.name}"
+        target = self.out / f"{tag}.vhd"
         with target.open("wb") as handle:
             subprocess.run(
-                ["sed", expression, str(self.src)], stdout=handle, check=True
+                ["sed", mutant.expression, str(original)],
+                stdout=handle,
+                check=True,
             )
-        if target.read_bytes() == self.src.read_bytes():
-            (self.out / f"mut_{name}.res").write_text(
+        if target.read_bytes() == original.read_bytes():
+            (self.out / f"{tag}.res").write_text(
                 "ERROR the edit of the mutant did not change the file\n",
                 encoding="utf-8",
             )
             return
-        netlist(target, f"mut_{name}")
-        prove(f"mut_{name}_dbg.v", "bmc", depth, defines, f"mut_{name}")
+        netlist(target, tag)
+        prove(f"{tag}{suffix}", "bmc", mutant.depth, mutant.defines, tag)
 
     def finish(self) -> int:
         """Imprime o resumo do bloco e devolve o código de saída."""
@@ -601,6 +619,107 @@ class Block:
             return 0
         print(f"formal {self.name}: FAILED (logs in build/{self.out.name})")
         return 1
+
+
+@dataclass(frozen=True)
+class Netlist:
+    """Um netlist Verilog a gerar com o GHDL.
+
+    ``sources`` são os VHDL, na ordem de análise. Com ``exposed``, o
+    netlist ganha uma cópia ``<nome>_dbg.v`` com esses fios como
+    saídas; ``marker`` é o texto que ela tem de conter e a mensagem do
+    erro se faltar.
+    """
+
+    name: str
+    top: str
+    sources: Sequence[Path]
+    generics: Sequence[str] = ()
+    exposed: Sequence[str] | None = None
+    marker: tuple[str, str] | None = None
+
+
+def synthesize(out: Path, spec: Netlist) -> None:
+    """Gera o netlist ``<nome>.v`` e, se pedido, o ``<nome>_dbg.v``."""
+    work = out / f"work_{spec.name}"
+    work.mkdir(parents=True, exist_ok=True)
+    base = ["--std=08", f"--workdir={work}"]
+    if ghdl_run(["-a", *base, *map(str, spec.sources)]):
+        raise FormalError("ghdl failed to analyze the sources")
+    netlist = out / f"{spec.name}.v"
+    synth = ["--synth", *base, "--out=verilog", *spec.generics, spec.top]
+    if ghdl_run(synth, netlist):
+        raise FormalError("ghdl failed to synthesize the netlist")
+    if spec.exposed is None:
+        return
+    debug = out / f"{spec.name}_dbg.v"
+    debug.write_bytes(netlist.read_bytes())
+    expose(debug, spec.exposed)
+    if spec.marker and spec.marker[0] not in debug.read_text(encoding="utf-8"):
+        raise FormalError(spec.marker[1])
+
+
+@dataclass(frozen=True)
+class Plan:
+    """O que um bloco prova: netlists, provas, mutantes e vereditos.
+
+    ``proofs`` são os argumentos de ``prove``; cada grupo de
+    ``mutants`` começa junto e é esperado antes do seguinte;
+    ``expectations`` são os argumentos de ``Block.check``, na ordem do
+    relatório.
+    """
+
+    block: Block
+    netlists: Callable[[], None]
+    mutant_netlist: Callable[[Path, str, str], None]
+    proofs: Sequence[Sequence[str]]
+    mutants: Sequence[Sequence[Mutant]]
+    expectations: Sequence[Sequence[str]]
+    mutant_suffix: str = "_dbg.v"
+    mutant_source: Callable[[str], Path] | None = None
+    bitwuzla_slow: str = ""
+    long_tags: str = ""
+    timeout: str = ""
+
+
+def start_mutants(plan: Plan, group: Sequence[Mutant]) -> None:
+    """Inicia os mutantes do grupo, cada um na sua variante."""
+    for mutant in group:
+
+        def netlist(
+            vhdl: Path, tag: str, variant: str = mutant.variant
+        ) -> None:
+            plan.mutant_netlist(vhdl, tag, variant)
+
+        make_source = plan.mutant_source
+        source = make_source(mutant.variant) if make_source else None
+        plan.block.mutant(mutant, netlist, plan.mutant_suffix, source)
+
+
+def run_plan(plan: Plan) -> int:
+    """Roda o bloco inteiro e devolve o código de saída."""
+    leave_virtualenv()
+    if plan.timeout:
+        os.environ["FORMAL_TIMEOUT"] = (
+            os.environ.get("FORMAL_TIMEOUT") or plan.timeout
+        )
+    block = plan.block
+    block.setup(plan.bitwuzla_slow, plan.long_tags)
+    print(block.name)
+    try:
+        plan.netlists()
+    except FormalError as error:
+        print(error)
+        return 1
+    for proof in plan.proofs:
+        block.start_prove(*proof)
+    for group in plan.mutants:
+        start_mutants(plan, group)
+        block.wait()
+    block.wait()
+    for expectation in plan.expectations:
+        block.check(*expectation)
+    return block.finish()
 
 
 def cmd_prove(args: list[str]) -> int:

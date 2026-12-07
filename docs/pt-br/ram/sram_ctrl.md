@@ -97,7 +97,7 @@ O topo da placa faz o tristate de `SRAM_DQ` com `o_sram_dq_oe`. O modelo [sram_m
 | :--- | :--- |
 | Entradas `SramCtrl`, `SramCtrl100` e `SramCtrlSlow` de `tests/python/tests.json`, módulo `tests.python.unittests.ram.sram_ctrl`, sobre `sram_ctrl_tb` | Ciclos até o pronto de uma palavra e de uma linha segundo a fórmula; stores com as 16 máscaras de bytes e acumulação de bytes; linhas com máscaras; mistura aleatória de acessos contra uma memória de referência; janela acima e abaixo do chip; pronto mantido e dado só no avanço |
 | Mesmas entradas | O [sram_model](sram_model.md) falha a simulação se o controlador violar um tempo; passam 50 MHz, 100 MHz com 2 ns de margem e `base_kib` de 64, e 250 MHz com 1 ns de margem |
-| Prova formal `formal/sram_ctrl/run.sh` | Ver [blocks](../formal/blocks.md): pinos, bytes, fases, dado e contrato, em duas configurações de ciclos, com mutantes |
+| Prova formal `formal/sram_ctrl/run.py` | Ver [blocks](../formal/blocks.md): pinos, bytes, fases, dado e contrato, em duas configurações de ciclos, com mutantes |
 
 ## 6. Referência
 

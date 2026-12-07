@@ -60,7 +60,7 @@ make formal FORMAL_ENGINE=yices            # o mesmo, com outro motor
 uv run --script formal/check_aggregate.py  # os testes da agregação da seção 9
 ```
 
-Precisa de `ghdl`, `yosys`, `sby`, `uv` e do solver do motor, todos na imagem de toolchain do insper-riscv/Infra; os testes da agregação também precisam de `jq`. O script sai com falha quando qualquer expectativa da seção 5 muda, inclusive uma verificação que deveria falhar e passa.
+Precisa de `ghdl`, `yosys`, `sby`, `uv` e do solver do motor, todos na imagem de toolchain do insper-riscv/Infra. O script sai com falha quando qualquer expectativa da seção 5 muda, inclusive uma verificação que deveria falhar e passa.
 
 ## 8. Execução em paralelo e vereditos
 
@@ -85,7 +85,7 @@ Um FAIL esperado só vale para o código 2. Um ERROR faz a execução falhar com
 | `yices`, `bitwuzla` | Um solver SMT, pelo motor `smtbmc` do SymbiYosys | Nenhuma |
 | `abc-bmc3` | O verificador de modelos limitado do ABC, sem solver SMT, com a netlist entregue como lógica pura e os valores indefinidos como entradas livres | As coberturas e as provas por indução, que terminam como skip |
 
-Cada execução escreve uma linha por verificação em `build/formal-results/result-<motor>.jsonl`, com a prova, o resultado esperado, o veredito (pass, fail, error ou skip), o código de saída e os segundos. O script `formal/aggregate.sh` lê os arquivos de todos os motores e decide cada prova. Um error (a ferramenta não chegou a um veredito) e um skip não são resposta.
+Cada execução escreve uma linha por verificação em `build/formal-results/result-<motor>.jsonl`, com a prova, o resultado esperado, o veredito (pass, fail, error ou skip), o código de saída e os segundos. O script `formal/aggregate.py` lê os arquivos de todos os motores e decide cada prova. Um error (a ferramenta não chegou a um veredito) e um skip não são resposta.
 
 | Respostas dos motores a uma prova | Resultado |
 | :--- | :--- |
@@ -98,7 +98,7 @@ Toda prova precisa estar ok, então um motor quebrado não impede os outros de d
 
 ## 10. Provas que um motor pula
 
-Para saber o que um motor pula, leia a lista da variável do motor no `run.sh` do bloco (`bitwuzla_slow` em `formal/nor_flash_ctrl/run.py`). O `prove` de `formal/common.py` encerra na hora, com veredito skip, a prova cujo nome está na lista do motor em execução, e os outros motores rodam a prova normalmente.
+Para saber o que um motor pula, leia a lista da variável do motor no `run.sh` ou `run.py` do bloco (`bitwuzla_slow` em `formal/nor_flash_ctrl/run.py`). O `prove` de `formal/common.py` encerra na hora, com veredito skip, a prova cujo nome está na lista do motor em execução, e os outros motores rodam a prova normalmente.
 
 | Bloco | Motor | Prova pulada | Profundidade | Quem responde |
 | :--- | :--- | :--- | :--- | :--- |
@@ -110,7 +110,7 @@ Para saber o que um motor pula, leia a lista da variável do motor no `run.sh` d
 Siga este procedimento ao mexer em uma lista.
 
 1. Confirme que a prova não fecha no motor dentro do `FORMAL_TIMEOUT` do bloco (1500 s no `nor_flash_ctrl` e 3000 s no `epcs_ctrl`), com `FORMAL_JOBS` igual ao da CI.
-2. Confirme que pelo menos um outro motor fecha a prova. O agregador `formal/aggregate.sh` continua exigindo veredito de pelo menos um motor para cada prova, então o pulo nunca esconde uma prova.
+2. Confirme que pelo menos um outro motor fecha a prova. O agregador `formal/aggregate.py` continua exigindo veredito de pelo menos um motor para cada prova, então o pulo nunca esconde uma prova.
 3. Pule só o motor que não fecha, e só os nomes exatos. Os mutantes e as demais coberturas do mesmo bloco continuam rodando em todos os motores.
 4. Atualize a tabela acima quando a lista mudar.
 
@@ -118,7 +118,7 @@ No `nor_flash_ctrl`, o `yices` fecha as duas provas (773 s e 62 s) e o `bitwuzla
 
 ### 10.1. Prova com limite de tempo próprio
 
-A lista `long_tags` do `run.sh` do bloco dá a uma prova o limite `FORMAL_TIMEOUT_LONG`, no lugar do `FORMAL_TIMEOUT`, para todos os motores. Siga este procedimento ao incluir uma prova na lista.
+A lista `long_tags` do `run.sh` ou `run.py` do bloco dá a uma prova o limite `FORMAL_TIMEOUT_LONG`, no lugar do `FORMAL_TIMEOUT`, para todos os motores. Siga este procedimento ao incluir uma prova na lista.
 
 1. Meça a prova sozinha em cada motor, com `FORMAL_JOBS=1`, e registre o tempo.
 2. Escolha um `FORMAL_TIMEOUT_LONG` com folga de pelo menos cinco vezes o maior tempo medido e abaixo do limite do job (120 minutos), contando que as outras provas dividem os mesmos espaços.

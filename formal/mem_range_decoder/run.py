@@ -267,7 +267,9 @@ def start_mutants() -> None:
         def netlist_of(vhdl: Path, tag: str, which: str = variant) -> None:
             netlist(vhdl, tag, which)
 
-        BLOCK.mutant(name, expression, netlist_of, MUTANT_DEPTH, defines)
+        BLOCK.mutant(
+            common.Mutant(name, expression, MUTANT_DEPTH, defines), netlist_of
+        )
 
 
 def check_results() -> None:
