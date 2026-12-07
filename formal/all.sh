@@ -17,11 +17,18 @@ FORMAL_SLOTS="$(mktemp -d)"
 export FORMAL_SLOTS
 trap 'rm -rf "$FORMAL_SLOTS"' EXIT
 
-blocks=(formal/run.sh formal/axi_master/run.sh formal/axi_slave/run.sh formal/flash_arbiter/run.sh formal/flash_cmd_port/run.sh formal/latency_counter/run.sh formal/nor_flash_ctrl/run.sh formal/max10_flash/run.sh formal/epcs_ctrl/run.sh formal/epcs_xip/run.sh formal/max10_xip/run.sh formal/sram_ctrl/run.sh formal/mem_region_router/run.sh
-  formal/mem_range_decoder/run.sh formal/ram_port_arbiter/run.sh formal/ram_dbg_port/run.sh formal/sdram_cpu_bridge/run.sh formal/sdram_ctrl/run.sh formal/icache/run.sh formal/dcache/run.sh)
+blocks=(formal/run.sh formal/axi_master/run.sh formal/axi_slave/run.sh formal/flash_arbiter/run.sh formal/flash_cmd_port/run.sh formal/latency_counter/run.sh formal.nor_flash_ctrl.run formal/max10_flash/run.sh formal/epcs_ctrl/run.sh formal/epcs_xip/run.sh formal/max10_xip/run.sh formal/sram_ctrl/run.sh formal/mem_region_router/run.sh
+  formal.mem_range_decoder.run formal/ram_port_arbiter/run.sh formal/ram_dbg_port/run.sh formal/sdram_cpu_bridge/run.sh formal/sdram_ctrl/run.sh formal/icache/run.sh formal/dcache/run.sh)
+# A script .sh roda com o bash; um nome de módulo (formal.<bloco>.run) roda com uv.
+run_block() {
+  case "$1" in
+    *.sh) bash "$1" ;;
+    *) uv run --no-project python -m "$1" ;;
+  esac
+}
 pids=()
 for i in "${!blocks[@]}"; do
-  bash "${blocks[$i]}" > "$FORMAL_SLOTS/log.$i" 2>&1 &
+  run_block "${blocks[$i]}" > "$FORMAL_SLOTS/log.$i" 2>&1 &
   pids+=("$!")
 done
 

@@ -57,10 +57,10 @@ A prova por indução não tem limite de profundidade. A verificação limitada 
 bash formal/run.sh                         # o árbitro sozinho
 make formal                                # o árbitro e as pontes mestre e escrava AXI, de uma vez
 make formal FORMAL_ENGINE=yices            # o mesmo, com outro motor
-bash formal/test-aggregate.sh              # os testes da agregação da seção 9
+uv run --script formal/check_aggregate.py  # os testes da agregação da seção 9
 ```
 
-Precisa de `ghdl`, `yosys`, `sby` e do solver do motor, todos na imagem de toolchain do insper-riscv/Infra. O script sai com falha quando qualquer expectativa da seção 5 muda, inclusive uma verificação que deveria falhar e passa.
+Precisa de `ghdl`, `yosys`, `sby`, `uv` e do solver do motor, todos na imagem de toolchain do insper-riscv/Infra; os testes da agregação também precisam de `jq`. O script sai com falha quando qualquer expectativa da seção 5 muda, inclusive uma verificação que deveria falhar e passa.
 
 ## 8. Execução em paralelo e vereditos
 
@@ -98,7 +98,7 @@ Toda prova precisa estar ok, então um motor quebrado não impede os outros de d
 
 ## 10. Provas que um motor pula
 
-Para saber o que um motor pula, leia a lista da variável do motor no `run.sh` do bloco (`bitwuzla_slow` em `formal/nor_flash_ctrl/run.sh`). O `prove` de `formal/common.sh` encerra na hora, com veredito skip, a prova cujo nome está na lista do motor em execução, e os outros motores rodam a prova normalmente.
+Para saber o que um motor pula, leia a lista da variável do motor no `run.sh` do bloco (`bitwuzla_slow` em `formal/nor_flash_ctrl/run.py`). O `prove` de `formal/common.py` encerra na hora, com veredito skip, a prova cujo nome está na lista do motor em execução, e os outros motores rodam a prova normalmente.
 
 | Bloco | Motor | Prova pulada | Profundidade | Quem responde |
 | :--- | :--- | :--- | :--- | :--- |
@@ -148,7 +148,7 @@ Três regras mantêm as netlists sem aviso.
 2. Um sinal exposto como `dbg_<sinal>` que o GHDL removeu da netlist (porque um mutante tirou o único leitor) é ligado a zero, nunca deixado sem driver, pois um fio sem driver é livre e podia fazer uma propriedade falhar sem que o defeito fosse a causa.
 3. Um mutante cuja falha depende de um sinal observado pelas propriedades mantém esse sinal lido. O `inv_inverted` do `dcache` inverte a condição da invalidação, em vez de remover o seu leitor.
 
-Os testes da guarda estão em `formal/test-aggregate.sh`.
+Os testes da guarda estão em `formal/check_aggregate.py`.
 
 ---
 

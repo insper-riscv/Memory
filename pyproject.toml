@@ -1,6 +1,6 @@
 [project]
 name = "riscv-memory"
-version = "0.13.1"
+version = "0.13.2"
 description = "Memories of the RV32 SoC: simulation models, Quartus IPs of the board, and (future) external memory controllers."
 license = "Apache-2.0"
 # Same Python as the ci-vhdl image of Infra, which also carries riscv-tools.
@@ -69,6 +69,11 @@ extend-select = [
     "D402",  # summary line must not repeat the signature
 ]
 
+[tool.ruff.lint.per-file-ignores]
+# Os scripts chamam o sby, o ghdl e o sed, achados no PATH, com
+# argumentos montados aqui.
+"formal/*.py" = ["S603", "S607"]
+
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
 
@@ -94,7 +99,7 @@ indent-style = "space"
 docstring-code-line-length = 72
 
 [tool.complexipy]
-paths = ["tests"]
+paths = ["tests", "formal"]
 max-complexity-allowed = 10
 
 [tool.pyright]
@@ -102,12 +107,12 @@ venvPath = "."
 venv = ".venv"
 pythonVersion = "3.14"
 typeCheckingMode = "strict"
-include = ["tests"]
+include = ["tests", "formal"]
 exclude = ["**/.venv", "**/sim_build", "build", "src/common"]
 
 [tool.pyrefly]
 preset = "strict"
-project-includes = ["tests"]
+project-includes = ["tests", "formal"]
 search-path = ["."]
 python-version = "3.14"
 
