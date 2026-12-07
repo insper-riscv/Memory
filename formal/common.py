@@ -359,18 +359,19 @@ def expose(path: Path, signals: Sequence[str]) -> None:
     write_exposed(path, lines, ports, assigns)
 
 
+def last_line(lines: Sequence[str], prefix: str) -> int:
+    """Índice da última linha que começa com ``prefix``, ou -1."""
+    return max(
+        (n for n, ln in enumerate(lines) if ln.startswith(prefix)), default=-1
+    )
+
+
 def write_exposed(
     path: Path, lines: Sequence[str], ports: str, assigns: str
 ) -> None:
     """Grava o netlist com as portas e as atribuições inseridas."""
-    first = max(
-        (n for n, ln in enumerate(lines) if ln.startswith("module ")),
-        default=-1,
-    )
-    last = max(
-        (n for n, ln in enumerate(lines) if ln.startswith("endmodule")),
-        default=-1,
-    )
+    first = last_line(lines, "module ")
+    last = last_line(lines, "endmodule")
     done = False
     out: list[str] = []
     for number, line in enumerate(lines):

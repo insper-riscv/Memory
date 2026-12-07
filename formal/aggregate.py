@@ -144,6 +144,30 @@ def write_summary(rows: Sequence[Sequence[str]], bad: int, total: int) -> None:
         handle.write("\n".join(lines) + "\n")
 
 
+def report(proofs: Sequence[Proof]) -> int:
+    """Imprime a tabela e o resumo e devolve o código de saída."""
+    engines = sorted({name for proof in proofs for name in proof.cells})
+    rows = table(proofs, engines)
+    bad = [proof for proof in proofs if proof.result != "ok"]
+    print(f"formal: {len(proofs)} proofs, engines: {' '.join(engines)}")
+    print("\n".join(aligned(rows)))
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        write_summary(rows, len(bad), len(proofs))
+    if bad:
+        print(
+            f"formal: {len(bad)} of {len(proofs)} proofs do not hold:",
+            file=sys.stderr,
+        )
+        for proof in bad:
+            print(
+                f"  {proof.key} ({proof.label}): {proof.result}",
+                file=sys.stderr,
+            )
+        return 1
+    print("formal: every proof holds")
+    return 0
+
+
 def main(argv: Sequence[str]) -> int:
     """Agrega os resultados da pasta e devolve o código de saída."""
     folder_arg = argv[1] if argv[1:] else ""
@@ -167,26 +191,7 @@ def main(argv: Sequence[str]) -> int:
     if not proofs:
         print("formal: the results hold no proof", file=sys.stderr)
         return 1
-    engines = sorted({name for proof in proofs for name in proof.cells})
-    rows = table(proofs, engines)
-    bad = [proof for proof in proofs if proof.result != "ok"]
-    print(f"formal: {len(proofs)} proofs, engines: {' '.join(engines)}")
-    print("\n".join(aligned(rows)))
-    if os.environ.get("GITHUB_STEP_SUMMARY"):
-        write_summary(rows, len(bad), len(proofs))
-    if bad:
-        print(
-            f"formal: {len(bad)} of {len(proofs)} proofs do not hold:",
-            file=sys.stderr,
-        )
-        for proof in bad:
-            print(
-                f"  {proof.key} ({proof.label}): {proof.result}",
-                file=sys.stderr,
-            )
-        return 1
-    print("formal: every proof holds")
-    return 0
+    return report(proofs)
 
 
 if __name__ == "__main__":
