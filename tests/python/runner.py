@@ -32,7 +32,7 @@ def _resolve_parameter(value: bool | int | str, repo_root: Path) -> str:
     for candidate in (Path(value), repo_root / value):
         if candidate.exists():
             return str(candidate.resolve())
-    return str(value)
+    return value
 
 
 def _build_dir(tests_root: Path, test_module: str, toplevel: str) -> Path:
