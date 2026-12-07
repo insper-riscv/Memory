@@ -76,13 +76,13 @@ Each violation below fails the simulation.
 | :--- | :--- |
 | first command | only after `T_INIT_PS` since the start of power-up |
 | LOAD MODE REGISTER | after a PRECHARGE of all banks and at least two refreshes, outside the interval of a refresh, with the value `MODE_REG` |
-| PRECHARGE | outside the interval of a refresh; an open bank closes only after `T_RAS_PS` and, in a single-bank PRECHARGE, after `T_WR_PS` since the last write data |
+| PRECHARGE | outside the interval of a refresh; an open bank closes only after `T_RAS_PS` and after `T_WR_PS` since the last write data, in a single-bank PRECHARGE and in the one of all banks |
 | AUTO REFRESH | after a PRECHARGE of all banks, with every bank closed and outside the PRECHARGE time, and outside the interval of another refresh |
 | ACTIVE | after the mode register, after `T_MRD_CK` clocks, outside a refresh, with the bank closed, after `T_RP_PS` from the bank closing and `T_RC_PS` from the previous ACTIVE of the same bank |
 | READ or WRITE | after the mode register, with the bank open, after `T_RCD_PS` from the ACTIVE, without overlapping the previous burst and with an even column |
 | periodic refresh | after the mode register, two refreshes are never more than `T_REFI_PS` apart |
 
-The model does not check the interval between ACTIVE commands of different banks. The controller keeps one row open at a time, and the $t_{RRD}$ time does not apply.
+The model does not check the interval between ACTIVE commands of different banks, the $t_{RRD}$ time. The controller covers it with the $T_{RC}$ interval between two ACTIVE commands of any bank.
 
 ### 3.5. Read and write
 

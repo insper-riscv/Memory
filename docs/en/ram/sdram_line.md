@@ -6,7 +6,8 @@ A request with `line = 1` moves the four words that start at the word address gi
 
 | Part | Word access | Line access |
 | :--- | :--- | :--- |
-| Commands | ACTIVE, one READ or WRITE with auto-precharge | ACTIVE, four READ or WRITE two clocks apart, auto-precharge on the last |
+| Commands (closed page) | ACTIVE, one READ or WRITE with auto-precharge | ACTIVE, four READ or WRITE two clocks apart, auto-precharge on the last |
+| Commands (open page) | READ or WRITE directly if the row is open, otherwise PRECHARGE and ACTIVE first | the four READ or WRITE two clocks apart, without auto-precharge, with the PRECHARGE and the ACTIVE first if the row is not open |
 | Beats on the data pins | 2 | 8, with no gap |
 | Handshakes between clock domains | 1 | 1 |
 | Data | `wdata`, `be`, `rdata` | word 0 as before; words 1 to 3 on `wdata_x`, `be_x`, `rdata_x`, 32 bits each, word 1 in the lowest bits |

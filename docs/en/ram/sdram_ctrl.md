@@ -2,7 +2,7 @@
 
 ## 1. Role of the component in the SoC
 
-Controller of the SDR SDRAM. The generics default to the 32M x 16 chip (64 MB) of the DE0-CV board, and the width of the data bus and the widths of row, bank and column are generics, which also covers the 32-bit chip of the DE2-115. It receives requests for one 32-bit word, or for one line of four words (16 bytes), through a toggle handshake and generates the chip's command sequence. The policy is closed page. Every access activates its row and reads or writes with auto-precharge, so no row stays open and the order of the commands does not depend on the previous access. The controller also runs the power-up sequence and issues the periodic refreshes.
+Controller of the SDR SDRAM. The generics default to the 32M x 16 chip (64 MB) of the DE0-CV board, and the width of the data bus and the widths of row, bank and column are generics, which also covers the 32-bit chip of the DE2-115. It receives requests for one 32-bit word, or for one line of four words (16 bytes), through a toggle handshake and generates the chip's command sequence. The page policy is chosen by the `open_page` generic. With closed page (the default) every access activates its row and reads or writes with auto-precharge, so no row stays open and the order of the commands does not depend on the previous access. With open page the controller keeps the open row of each bank and skips the ACTIVE and the tRCD when the request hits the row (section 3.8). The controller also runs the power-up sequence and issues the periodic refreshes.
 
 The chip times come from [sdram_pkg](sdram_pkg.md) and are compared with the datasheet in [sdram_timings.md](sdram_timings.md). The line request is described from the system's point of view in [sdram_line.md](sdram_line.md).
 
@@ -22,6 +22,7 @@ The chip times come from [sdram_pkg](sdram_pkg.md) and are compared with the dat
 | `bank_bits` | natural | 2 | bank address bits of the chip |
 | `col_bits` | natural | 10 | column address bits of the chip, at most 10 because bit 10 of `o_dram_addr` is the auto-precharge |
 | `cas_ck` | natural, 2 or 3 | `CAS_LATENCY` (3) | CAS latency in clocks, programmed into the mode register; 2 requires a period of at least `T_CK_CL2_PS` |
+| `open_page` | boolean | false | false uses closed page (auto-precharge on every access); true uses open page, with one open row per bank and no auto-precharge |
 
 ### 2.2. Request ports
 
@@ -82,7 +83,7 @@ The word address has $AW = \text{row\_bits} + \text{bank\_bits} + \text{col\_bit
 
 By default (the DE0-CV) $AW = 24$ and $WC = 9$, and the row, bank and column are bits 23 to 11, 10 to 9 and 8 to 0. With the 32-bit chip of the DE2-115, $AW = 25$ and $WC = 10$, and they are bits 24 to 12, 11 to 10 and 9 to 0.
 
-At READ and WRITE, bit 10 of `o_dram_addr` is the auto-precharge. In a word access it is `'1'`. In a line access it is `'1'` only on the fourth command, and the two bits of `o_dram_addr` just above the burst bits carry the word index (0 to 3) in place of the two low bits of `i_addr`. The four words of a line fall in the same row and bank of the chip because the line has 16 bytes and is aligned.
+At READ and WRITE, bit 10 of `o_dram_addr` is the auto-precharge, which only closed page uses (in open page it is always `'0'`). In closed page, in a word access it is `'1'`. In a line access it is `'1'` only on the fourth command, and the two bits of `o_dram_addr` just above the burst bits carry the word index (0 to 3) in place of the two low bits of `i_addr`. The four words of a line fall in the same row and bank of the chip because the line has 16 bytes and is aligned.
 
 ### 3.3. State machine
 
@@ -93,8 +94,8 @@ At READ and WRITE, bit 10 of `o_dram_addr` is the auto-precharge. In a word acce
 | `ST_INIT_REF` | issues AUTO REFRESH, `INIT_REFRESHES` times |
 | `ST_INIT_MRS` | issues LOAD MODE REGISTER with the package value and signals `o_init_done` |
 | `ST_WAIT` | counts the clocks until the next command |
-| `ST_IDLE` | issues the due refresh or accepts a request and issues the ACTIVE |
-| `ST_RW` | issues the READ or the WRITE of one word |
+| `ST_IDLE` | issues the due refresh or accepts a request; in closed page it issues the ACTIVE, and in open page it issues the READ or WRITE (hit), the PRECHARGE (row miss) or the ACTIVE (closed bank) |
+| `ST_RW` | issues the READ or the WRITE of one word, `C_RCD` clocks after the ACTIVE |
 | `ST_RDGAP` | gap clock between two READs of a line |
 | `ST_WRITE2` | places the second beat of a write on the pins |
 | `ST_READ` | waits for the data sampling, which ends the access |
@@ -115,7 +116,7 @@ $$
 
 The numeric values are those of $B = 2$. With $B = 1$ they are $N_{word} = 9$ and $N_{line} = 12$.
 
-At ACTIVE, a counter is loaded with $N_{word}$ or $N_{line}$ and decrements every clock. A new ACTIVE or a refresh goes out only when the counter reaches zero, which happens $N + 1$ clocks after the ACTIVE. The same counter protects the $C_{RFC}$ interval after a refresh and the `T_MRD_CK` after the mode register.
+At ACTIVE, a counter is loaded with $N_{word}$ or $N_{line}$ and decrements every clock. A new ACTIVE or a refresh goes out only when the counter reaches zero, which happens $N + 1$ clocks after the ACTIVE. The same counter protects the $C_{RFC}$ interval after a refresh and the `T_MRD_CK` after the mode register. In open page the intervals are those of section 3.8.
 
 ### 3.5. Power-up
 
@@ -146,7 +147,37 @@ On a write, the beats of each word carry the slices of `dq_width` bits of the wo
 
 After power-up, a counter marks a refresh as due every $\text{refresh\_cycles} + 1$ clocks. In the idle state, a due refresh has priority over a pending request, as long as the minimum command interval is met. After the refresh, the next command waits $C_{RFC}$.
 
-With the default values the period is 1006 clocks, about 7.04 µs, and the chip model fails the simulation when two refreshes are more than $T_{REFI} = 7.8125$ µs apart.
+With the default values the period is 1006 clocks, about 7.04 µs, and the chip model fails the simulation when two refreshes are more than $T_{REFI} = 7.8125$ µs apart. In open page, a due refresh with some row open first issues a PRECHARGE of all banks (section 3.8).
+
+### 3.8. Open page
+
+With `open_page` true the controller keeps, for each of the $2^{\text{bank\_bits}}$ banks, an open-row bit and the `row_bits` bits of the open row. A request chooses its first command by the state of its bank.
+
+| State of the bank | Commands of the access | Wait until the first READ or WRITE |
+| :--- | :--- | :--- |
+| requested row open (hit) | READ or WRITE directly | none, the command goes out on the edge the request is accepted |
+| bank closed | ACTIVE, READ or WRITE | $C_{RCD}$ |
+| another row open (miss) | PRECHARGE of the bank, ACTIVE, READ or WRITE | $C_{RP} + C_{RCD}$, after waiting for the PRECHARGE to be allowed |
+
+The four-word line access follows the same table, because the four words are in the same row and the same bank. No READ or WRITE uses auto-precharge, and rows close only on a row miss or on a refresh.
+
+The PRECHARGE of a bank, or the one of all banks that the refresh issues, goes out only when two counts end. The first covers $T_{RAS}$ since the last ACTIVE of any bank, and the second covers $T_{WR}$ since the last write data. With $C_{RAS} = \lceil T_{RAS} / T_{CK} \rceil$, the PRECHARGE must be at least this far from the ACTIVE and from the last WRITE
+
+$$
+N_{ACT \to PRE} = C_{RAS}, \qquad N_{WR \to PRE} = B - 1 + C_{WR}
+$$
+
+After the PRECHARGE the ACTIVE waits $C_{RP}$ clocks. The ACTIVE also waits $C_{RC}$ clocks since the previous ACTIVE of any bank, which includes the $T_{RRD}$ between banks. With the values of each clock:
+
+| $T_{CK}$ (ns) | $C_{RCD}$ | $C_{RP}$ | $C_{RAS}$ | $C_{RC}$ | $C_{WR}$ |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 7 | 3 | 3 | 6 | 9 | 2 |
+| 7.5 | 2 | 2 | 6 | 8 | 2 |
+| 10 | 2 | 2 | 5 | 6 | 2 |
+
+When a refresh is due, it has priority over the request. If some row is open, the controller issues the PRECHARGE of all banks (bit 10 at `'1'`), waits $C_{RP}$ and then issues the AUTO REFRESH, after which all rows are closed. The waiting request restarts as a closed bank.
+
+Each row hit saves $C_{RCD}$ clocks, and each row miss costs $C_{RP}$ clocks more than a closed-page access, whose PRECHARGE the auto-precharge hides. Open page pays off when consecutive accesses often fall in the same row.
 
 ## 4. Integration
 
@@ -159,12 +190,15 @@ With `capture_extra` equal to 1, the top of the self test registers the data pin
 
 ## 5. Verification
 
-The chip model fails the simulation on any violation of timing, command order, power-up or refresh interval. A test that passes therefore also proves that the controller obeys the chip. The formal proof of the controller is in `formal/sdram_ctrl/` and runs on the netlist of each width, the 16-bit one (at the 7 ns and 10 ns clocks) and the 32-bit one.
+The chip model fails the simulation on any violation of timing, command order, power-up or refresh interval. A test that passes therefore also proves that the controller obeys the chip. The formal proof of the controller is in `formal/sdram_ctrl/` and runs on the netlist of each width, the 16-bit one (at the 7 ns and 10 ns clocks, and at CAS latency 2 at 7.5 ns) and the 32-bit one, under both policies.
 
 | `tests.json` entry | Test module | What it exercises in the controller |
 | :--- | :--- | :--- |
 | `SdramSystem` | [sdram_system.py](../../../tests/python/unittests/ram/sdram_system.py) | power-up, write and read, every byte-enable mask, bank, row and column decoding, random traffic, refresh with the bus idle for 60 µs, different relations between the core clock and the controller clock, a corrupted bit in the chip, line accesses (write, read, masks and cost against four words) and a mix of lines and words |
 | `SdramCtrl32` and `SdramSystem32` | [sdram_ctrl.py](../../../tests/python/unittests/ram/sdram_ctrl.py) and [sdram_system.py](../../../tests/python/unittests/ram/sdram_system.py) | the same power-up, word, mask, line, refresh and random traffic tests with `dq_width` equal to 32, on the model of the 32-bit chip |
+| `SdramCtrlOpenPage`, `SdramCtrl32OpenPage`, `SdramCtrl100MHzOpenPage`, `SdramCtrlCl2OpenPage` and `SdramCtrl32Cl2OpenPage` | [sdram_ctrl.py](../../../tests/python/unittests/ram/sdram_ctrl.py) | the same closed-page tests with `open_page` true, at the 7, 10 and 7.5 ns clocks and with the 32-bit chip at CAS latency 2 |
+| `SdramCtrlRowHits`, `SdramCtrlRowHits32`, `SdramCtrlRowHits100MHz`, `SdramCtrlRowHitsCl2` and `SdramCtrlRowHits32Cl2` | [sdram_ctrl_open_page.py](../../../tests/python/unittests/ram/sdram_ctrl_open_page.py) | row hit without ACTIVE or tRCD (the saving is exactly $C_{RCD}$ clocks), row miss (the cost is $C_{RP} + C_{RCD}$), one row per bank, write followed by read in the same row, write followed by a row miss (tWR and tRAS), line accesses, refresh in the middle of a run of hits and with the bus idle, and random traffic over four banks |
+| `SdramSystemOpenPage`, `SdramSystem32OpenPage`, `SdramSystemCl2OpenPage`, `SdramDebugPortOpenPage` and `SdramBistOpenPage` | the modules of `SdramSystem`, `SdramDebugPort` and `SdramBist` | the same subsystem and self-test tests with open page |
 | `SdramBist` | [sdram_bist.py](../../../tests/python/unittests/ram/sdram_bist.py) | the controller connected directly to the self test, in the quick, patterns, sweep and random address modes, plus the control of a bit flipped in the chip |
 | `SdramBistRegisteredPins` | [sdram_bist.py](../../../tests/python/unittests/ram/sdram_bist.py) | the same tests with `capture_extra` equal to 1 and the data pins registered |
 | `SdramDebugPort` | [sdram_debug_port.py](../../../tests/python/unittests/ram/sdram_debug_port.py) | accesses from the core and the host at the same time, a long fill and the wait bound of the core |
