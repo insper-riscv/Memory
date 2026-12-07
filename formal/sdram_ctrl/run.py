@@ -39,6 +39,7 @@ def netlist(
     clock_ps: str = "7000",
     dq_width: str = "16",
     cas_clocks: str = "3",
+    open_page: bool = False,
 ) -> None:
     """Gera o netlist e uma cópia que expõe os fios de depuração.
 
@@ -58,6 +59,7 @@ def netlist(
                 f"-gtck_ps={clock_ps}",
                 f"-gdq_width={dq_width}",
                 f"-gcas_ck={cas_clocks}",
+                f"-gopen_page={str(open_page).lower()}",
                 "-ginit_cycles=6",
                 "-grefresh_cycles=24",
             ],
@@ -78,8 +80,31 @@ def netlists() -> None:
     # Latência CAS 2 no clock de 7,5 ns (133,33 MHz): tRCD e tRP em 2
     # ciclos, tRC em 8 e tRFC em 9.
     netlist(SRC, "ctrlcl2", "7500", "16", "2")
+    # A política de página aberta, nas mesmas quatro configurações: tRAS
+    # em 6, 5, 6 e 6 ciclos.
+    netlist(SRC, "ctrlop", "7000", "16", "3", True)
+    netlist(SRC, "ctrlop10", "10000", "16", "3", True)
+    netlist(SRC, "ctrlop32", "7000", "32", "3", True)
+    netlist(SRC, "ctrlopcl2", "7500", "16", "2", True)
 
 
+def mutant_netlist(vhdl: Path, tag: str, variant: str) -> None:
+    """Gera o netlist de um mutante na variante pedida.
+
+    A variante vazia é a página fechada de 16 bits; ``op`` é a página
+    aberta de 16 bits e ``op32`` a de 32 bits.
+    """
+    if variant == "":
+        netlist(vhdl, tag)
+    else:
+        dq_width = "32" if variant == "op32" else "16"
+        netlist(vhdl, tag, "7000", dq_width, "3", True)
+
+
+# O refresh espera mais na página aberta, que fecha as linhas antes.
+OPEN = "-DOPEN -DREFSLACK=34"
+CL2_OPEN = "-DCL=2 -DC_RCD=2 -DC_RP=2 -DC_RC=8"
+TIMES_10 = "-DC_RCD=2 -DC_RP=2 -DC_RC=6 -DC_RFC=7 -DC_RAS=5"
 # (netlist, modo, profundidade, defines, tag).
 PROOFS = (
     ("ctrl_dbg.v", "bmc", "150", "", "safety"),
@@ -113,6 +138,38 @@ PROOFS = (
         "150",
         "-DCOVER -DC_RCD=2 -DC_RP=2 -DC_RC=6 -DC_RFC=7",
         "cover10",
+    ),
+    ("ctrlop_dbg.v", "bmc", "150", OPEN, "safetyop"),
+    ("ctrlop_dbg.v", "cover", "150", f"-DCOVER {OPEN}", "coverop"),
+    (
+        "ctrlop32_dbg.v",
+        "bmc",
+        "150",
+        f"{OPEN} -DDQ=32 -DC_RAS=6 -DC_WR=2",
+        "safetyop32",
+    ),
+    (
+        "ctrlop32_dbg.v",
+        "cover",
+        "150",
+        f"-DCOVER {OPEN} -DDQ=32",
+        "coverop32",
+    ),
+    ("ctrlopcl2_dbg.v", "bmc", "150", f"{OPEN} {CL2_OPEN}", "safetyopcl2"),
+    (
+        "ctrlopcl2_dbg.v",
+        "cover",
+        "150",
+        f"-DCOVER {OPEN} {CL2_OPEN}",
+        "coveropcl2",
+    ),
+    ("ctrlop10_dbg.v", "bmc", "150", f"{OPEN} {TIMES_10}", "safetyop10"),
+    (
+        "ctrlop10_dbg.v",
+        "cover",
+        "150",
+        f"-DCOVER {OPEN} {TIMES_10}",
+        "coverop10",
     ),
 )
 # Cada grupo começa junto e é esperado antes do seguinte.
@@ -174,6 +231,53 @@ MUTANTS = (
         common.Mutant(
             "refresh_never", "s/ref_due <= '1';/ref_due <= '0';/", "150", ""
         ),
+        # Mutantes da página aberta; os de tRAS usam o chip de 32 bits,
+        # onde um ACTIVE, uma escrita e um erro de linha deixam o
+        # PRECHARGE antes de tRAS.
+        common.Mutant(
+            "op_tras_short",
+            "s/max_natural(v_pre, C_RAS - 1)/max_natural(v_pre, 0)/",
+            "150",
+            f"{OPEN} -DDQ=32",
+            "op32",
+        ),
+        common.Mutant(
+            "op_pre_no_wait",
+            "s/if pre_cnt = 0 then/if true then/",
+            "150",
+            f"{OPEN} -DDQ=32",
+            "op32",
+        ),
+        common.Mutant(
+            "op_trp_short",
+            "s/goto_after(C_RP, ST_IDLE);/goto_after(1, ST_IDLE);/",
+            "150",
+            OPEN,
+            "op",
+        ),
+        common.Mutant(
+            "op_refresh_open",
+            "s/if open_q \\/= (NBANKS - 1 downto 0 => '0') then/"
+            "if false then/",
+            "150",
+            OPEN,
+            "op",
+        ),
+        common.Mutant(
+            "op_flag_ignored",
+            "s/v_hit  := open_q(v_bank) = '1'/"
+            "v_hit  := (true or open_q(v_bank) = '1')/",
+            "150",
+            OPEN,
+            "op",
+        ),
+        common.Mutant(
+            "op_trc_short",
+            "s/act_cnt                            <= C_RC - 1;/act_cnt <= 0;/",
+            "150",
+            OPEN,
+            "op",
+        ),
     ),
 )
 # (rótulo, veredito esperado, tag), na ordem do relatório.
@@ -232,7 +336,39 @@ EXPECTATIONS = (
     ("mutant trp_short is caught", "FAIL", "mut_trp_short"),
     ("mutant trfc_short is caught", "FAIL", "mut_trfc_short"),
     ("mutant trc_short is caught", "FAIL", "mut_trc_short"),
+    (
+        "open page: init, chip timings, one row per bank, no auto-precharge, "
+        "tRAS, tWR, refresh period and answers",
+        "PASS",
+        "safetyop",
+    ),
+    (
+        "open page: cover of row hits, row misses and the PRECHARGE ALL of "
+        "the refresh",
+        "PASS",
+        "coverop",
+    ),
+    ("open page, 32-bit chip: the same properties", "PASS", "safetyop32"),
+    ("open page, 32-bit chip: cover", "PASS", "coverop32"),
+    (
+        "open page, 10 ns clock: the same properties (tRAS 5 cycles)",
+        "PASS",
+        "safetyop10",
+    ),
+    ("open page, 10 ns clock: cover", "PASS", "coverop10"),
+    (
+        "open page, CAS latency 2 at 7.5 ns: the same properties",
+        "PASS",
+        "safetyopcl2",
+    ),
+    ("open page, CAS latency 2 at 7.5 ns: cover", "PASS", "coveropcl2"),
     ("mutant refresh_never is caught", "FAIL", "mut_refresh_never"),
+    ("mutant op_tras_short is caught", "FAIL", "mut_op_tras_short"),
+    ("mutant op_pre_no_wait is caught", "FAIL", "mut_op_pre_no_wait"),
+    ("mutant op_trp_short is caught", "FAIL", "mut_op_trp_short"),
+    ("mutant op_refresh_open is caught", "FAIL", "mut_op_refresh_open"),
+    ("mutant op_flag_ignored is caught", "FAIL", "mut_op_flag_ignored"),
+    ("mutant op_trc_short is caught", "FAIL", "mut_op_trc_short"),
 )
 
 
@@ -242,7 +378,7 @@ def main() -> int:
         common.Plan(
             BLOCK,
             netlists,
-            lambda vhdl, tag, _variant: netlist(vhdl, tag),
+            mutant_netlist,
             PROOFS,
             MUTANTS,
             EXPECTATIONS,
