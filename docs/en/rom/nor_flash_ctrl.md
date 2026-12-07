@@ -173,7 +173,7 @@ All waits are counted by the [latency_counter](../latency/latency_counter.md).
 | :--- | :--- |
 | Entries `NorFlashCtrl`, `NorFlashCtrl100` and `NorFlashCtrlMargin` of `tests/python/tests.json`, module `tests.python.unittests.rom.nor_flash_ctrl`, on the `nor_flash_ctrl_tb` bench | Cycles of a word and of a line per the formulas; random word and line reads against a reference memory; out-of-window read; sector erase without touching the neighbors; page program with the bitwise AND, skipped `0xFF` byte and reprogram; latch, refusal, protection and reset; read requested during an operation; random mix of reads, erases and programs |
 | Same entries | The chip times are checked by [nor_flash_model](nor_flash_model.md), which fails the simulation if the controller violates one; the three clocks (50 MHz, 100 MHz with 2 ns margin and 40 MHz with 7 ns) pass |
-| Formal proof `formal/nor_flash_ctrl/run.sh` | See [blocks](../formal/blocks.md): pins, phases, command sequence, data, end of operation, read and commands, in two cycle configurations, with mutants |
+| Formal proof `formal/nor_flash_ctrl/run.py` | See [blocks](../formal/blocks.md): pins, phases, command sequence, data, end of operation, read and commands, in two cycle configurations, with mutants |
 
 ## 6. Reference
 
