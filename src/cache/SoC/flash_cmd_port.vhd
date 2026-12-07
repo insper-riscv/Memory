@@ -55,7 +55,7 @@ entity flash_cmd_port is
         -- Tamanho da página de gravar em bytes, uma potência de dois de 8 bytes até sector_bytes (256).
         page_bytes      : positive                      := 256;
         -- Endereço de byte do início do chip no mapa do SoC, somado ao deslocamento na região de invalidação.
-        base_addr       : addr_t := std_logic_vector(FLASH_BASE(ADDR_BITS - 1 downto 0));
+        base_addr       : addr_st := std_logic_vector(FLASH_BASE(ADDR_BITS - 1 downto 0));
         -- Bordas de espera de um apagar antes da varredura do setor.
         erase_latency   : natural                       := 2000;
         -- Bordas de espera de uma gravação antes da varredura da página.
@@ -72,7 +72,7 @@ entity flash_cmd_port is
         -- Código do comando: 001 habilitar escrita, 010 apagar, 011 gravar, 100 proteger, 101 desproteger.
         i_cmd_op    : in    std_logic_vector(2 downto 0);
         -- Endereço de byte do comando (a região é a do setor ou da página que o contém).
-        i_cmd_addr  : in    addr_t;
+        i_cmd_addr  : in    addr_st;
 
         -- O chip está executando um apagar ou uma gravação ('1').
         o_busy    : out   std_logic;
@@ -88,7 +88,7 @@ entity flash_cmd_port is
         i_buf_data : in    std_logic_vector(31 downto 0);
 
         -- Endereço de byte entregue à porta B da memória de armazenamento (registrado).
-        o_mem_addr  : out   addr_t;
+        o_mem_addr  : out   addr_st;
         -- Habilita de escrita da porta B da memória de armazenamento.
         o_mem_we    : out   std_logic;
         -- Palavra a escrever na porta B da memória de armazenamento.
@@ -101,9 +101,9 @@ entity flash_cmd_port is
         -- Pulso de um ciclo no fim de um apagar ou gravar aceito: as caches devem derrubar a região.
         o_inval_valid : out   std_logic;
         -- Primeiro endereço de byte da região alterada.
-        o_inval_first : out   addr_t;
+        o_inval_first : out   addr_st;
         -- Último endereço de byte da região alterada.
-        o_inval_last  : out   addr_t
+        o_inval_last  : out   addr_st
     );
 end entity flash_cmd_port;
 
@@ -194,7 +194,7 @@ begin
     o_inval_first <= std_logic_vector(first_q);
     o_inval_last  <= std_logic_vector(last_q);
 
-    p_cmd_port : process (i_clk) is
+    proc_cmd_port : process (i_clk) is
 
         -- Deslocamento do endereço do comando dentro do chip.
         variable off     : unsigned(WINDOW_BITS - 1 downto 0);
@@ -309,6 +309,6 @@ begin
             end if;
         end if;
 
-    end process p_cmd_port;
+    end process proc_cmd_port;
 
 end architecture rtl;

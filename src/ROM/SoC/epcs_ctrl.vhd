@@ -82,7 +82,7 @@ architecture rtl of epcs_ctrl is
 
 begin
 
-    u_cmd : entity work.epcs_cmd
+    inst_cmd : entity work.epcs_cmd
         generic map (
             size_bytes => size_bytes,
             user_base  => user_base
@@ -109,7 +109,7 @@ begin
             o_tx_data  => tx_data
         );
 
-    u_spi : entity work.epcs_spi
+    inst_spi : entity work.epcs_spi
         generic map (
             clk_div   => clk_div,
             gap_ticks => gap_ticks

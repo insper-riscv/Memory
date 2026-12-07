@@ -20,7 +20,7 @@ package cache_pkg is
     -- <= addr < end_kib * 1024; com base igual ao fim a região é vazia e o resultado é sempre '0'.
 
     pure function in_window (
-        addr : addr_t;
+        addr : addr_st;
         base_kib : natural;
         end_kib : natural
     ) return std_logic;
@@ -36,7 +36,7 @@ end package cache_pkg;
 package body cache_pkg is
 
     pure function in_window (
-        addr : addr_t;
+        addr : addr_st;
         base_kib : natural;
         end_kib : natural
     ) return std_logic is

@@ -45,9 +45,9 @@ entity axi_master_bridge is
         i_rst : in    std_logic;
 
         -- Endereço do acesso.
-        i_addr        : in    addr_t;
+        i_addr        : in    addr_st;
         -- Dado de escrita.
-        i_wdata       : in    word_t;
+        i_wdata       : in    word_st;
         -- Habilita de bytes da escrita, um bit por byte.
         i_byteena     : in    std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Pedido de leitura ('1' = lê).
@@ -59,7 +59,7 @@ entity axi_master_bridge is
         -- Acesso concluído, o dado lido é válido ('1').
         o_ready       : out   std_logic;
         -- Dado lido.
-        o_rdata       : out   word_t;
+        o_rdata       : out   word_st;
         -- Acesso de linha, quatro palavras seguidas ('1').
         i_line        : in    std_logic                     := '0';
         -- Palavras 1 a 3 do dado de escrita da linha.
@@ -76,7 +76,7 @@ entity axi_master_bridge is
         -- Porta mestre AXI4, canal de endereço de escrita: destino pronto para aceitar a transferência ('1').
         i_m_awready : in    std_logic;
         -- Porta mestre AXI4, canal de endereço de escrita: endereço do primeiro beat.
-        o_m_awaddr  : out   addr_t;
+        o_m_awaddr  : out   addr_st;
         -- Porta mestre AXI4, canal de endereço de escrita: número de beats da rajada menos um.
         o_m_awlen   : out   std_logic_vector(7 downto 0);
         -- Porta mestre AXI4, canal de endereço de escrita: log2 do número de bytes por beat.
@@ -90,7 +90,7 @@ entity axi_master_bridge is
         -- Porta mestre AXI4, canal de dados de escrita: destino pronto para aceitar a transferência ('1').
         i_m_wready  : in    std_logic;
         -- Porta mestre AXI4, canal de dados de escrita: dados.
-        o_m_wdata   : out   word_t;
+        o_m_wdata   : out   word_st;
         -- Porta mestre AXI4, canal de dados de escrita: habilita de bytes.
         o_m_wstrb   : out   std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Porta mestre AXI4, canal de dados de escrita: último beat da rajada ('1').
@@ -106,7 +106,7 @@ entity axi_master_bridge is
         -- Porta mestre AXI4, canal de endereço de leitura: destino pronto para aceitar a transferência ('1').
         i_m_arready : in    std_logic;
         -- Porta mestre AXI4, canal de endereço de leitura: endereço do primeiro beat.
-        o_m_araddr  : out   addr_t;
+        o_m_araddr  : out   addr_st;
         -- Porta mestre AXI4, canal de endereço de leitura: número de beats da rajada menos um.
         o_m_arlen   : out   std_logic_vector(7 downto 0);
         -- Porta mestre AXI4, canal de endereço de leitura: log2 do número de bytes por beat.
@@ -120,7 +120,7 @@ entity axi_master_bridge is
         -- Porta mestre AXI4, canal de dados de leitura: destino pronto para aceitar a transferência ('1').
         o_m_rready  : out   std_logic;
         -- Porta mestre AXI4, canal de dados de leitura: dados.
-        i_m_rdata   : in    word_t;
+        i_m_rdata   : in    word_st;
         -- Porta mestre AXI4, canal de dados de leitura: resposta (0 = OKAY, 2 = SLVERR).
         i_m_rresp   : in    std_logic_vector(1 downto 0);
         -- Porta mestre AXI4, canal de dados de leitura: último beat da rajada ('1').
@@ -132,7 +132,7 @@ architecture rtl of axi_master_bridge is
 
     -- palavra k (1 a 3) das três palavras extras e seus quatro habilita de bytes
 
-    function word_x (v : std_logic_vector(3 * XLEN - 1 downto 0); k : natural) return word_t is
+    function word_x (v : std_logic_vector(3 * XLEN - 1 downto 0); k : natural) return word_st is
     begin
 
         if k = 0 then
@@ -171,9 +171,9 @@ architecture rtl of axi_master_bridge is
     -- Último beat da transação: 3 para uma linha, 0 para uma palavra.
     signal last_b    : natural range 0 to 3          := 0;
     -- Endereço do acesso, copiado ao iniciar.
-    signal addr_l    : addr_t := (others => '0');
+    signal addr_l    : addr_st := (others => '0');
     -- Dado de escrita da palavra 0, copiado ao iniciar.
-    signal wdata_l   : word_t := (others => '0');
+    signal wdata_l   : word_st := (others => '0');
     -- Habilita de bytes da palavra 0, copiado ao iniciar.
     signal strb_l    : std_logic_vector(XLEN / 8 - 1 downto 0)  := (others => '0');
     -- Palavras 1 a 3 de escrita, copiadas ao iniciar.
@@ -185,11 +185,11 @@ architecture rtl of axi_master_bridge is
     -- O escravo respondeu com erro, ou faltou rlast na leitura.
     signal err_l     : std_logic                     := '0';
     -- Palavra 0 lida, à espera do avanço do pipeline.
-    signal pending   : word_t := (others => '0');
+    signal pending   : word_st := (others => '0');
     -- Palavras 1 a 3 lidas, à espera do avanço do pipeline.
     signal pending_x : std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
     -- Palavra 0 entregue ao core.
-    signal rdata_q   : word_t := (others => '0');
+    signal rdata_q   : word_st := (others => '0');
     -- Palavras 1 a 3 entregues ao core.
     signal rdx_q     : std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
 
@@ -227,7 +227,7 @@ begin
     o_rdata_x <= rdx_q;
     o_err     <= err_l when st = ST_DONE else '0';
 
-    p_bridge_fsm : process (i_clk) is
+    proc_bridge_fsm : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -328,6 +328,6 @@ begin
             end if;
         end if;
 
-    end process p_bridge_fsm;
+    end process proc_bridge_fsm;
 
 end architecture rtl;

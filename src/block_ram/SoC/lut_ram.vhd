@@ -112,7 +112,7 @@ begin
 
     gen_rom : if operation_mode = "ROM" generate
 
-        u_rom : entity work.lut_rom
+        inst_rom : entity work.lut_rom
             generic map (
                 address_width => address_width,
                 data_width    => data_width,
@@ -140,7 +140,7 @@ begin
 
         gen_lanes : for lane in 0 to byte_lanes - 1 generate
 
-            u_lane : entity work.lut_ram_lane
+            inst_lane : entity work.lut_ram_lane
                 generic map (
                     address_width => address_width,
                     data_width    => LANE_BITS,
@@ -171,7 +171,7 @@ begin
             report "lut_ram: port A cannot write in DUAL_PORT mode"
             severity failure;
 
-        u_copy_a : entity work.lut_ram_lane
+        inst_copy_a : entity work.lut_ram_lane
             generic map (
                 address_width => address_width,
                 data_width    => data_width,
@@ -189,7 +189,7 @@ begin
                 o_q     => o_q_a
             );
 
-        u_copy_b : entity work.lut_ram_lane
+        inst_copy_b : entity work.lut_ram_lane
             generic map (
                 address_width => address_width,
                 data_width    => data_width,

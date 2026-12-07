@@ -82,7 +82,7 @@ begin
 
     reset_n <= not i_rst;
 
-    u_core : component max10_flash_core
+    inst_core : component max10_flash_core
         port map (
             clk_clk            => i_clk,
             csr_address        => i_csr_addr,

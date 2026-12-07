@@ -164,7 +164,7 @@ architecture rtl of max10_flash is
 begin
 
     -- Leitura dos registradores.
-    p_read : process (all) is
+    proc_read : process (all) is
     begin
         o_data_out <= (others => '0');
         case i_address is
@@ -188,7 +188,7 @@ begin
             when others =>
                 null;
         end case;
-    end process p_read;
+    end process proc_read;
 
     o_irq <= done and irq_en;
 
@@ -203,7 +203,7 @@ begin
     o_csr_wdata  <= ctrl_q;
 
     -- Máquina de comandos.
-    p_fsm : process (i_clk) is
+    proc_fsm : process (i_clk) is
         -- Setor pedido, como inteiro.
         variable sec     : natural range 0 to 7;
         -- Código do comando de entrada.
@@ -384,6 +384,6 @@ begin
                 end case;
             end if;
         end if;
-    end process p_fsm;
+    end process proc_fsm;
 
 end architecture rtl;

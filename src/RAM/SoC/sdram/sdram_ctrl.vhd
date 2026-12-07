@@ -77,11 +77,11 @@ entity sdram_ctrl is
         -- Endereço do acesso.
         i_addr      : in    std_logic_vector(dram_word_addr_bits(row_bits, bank_bits, col_bits, dq_width) - 1 downto 0);
         -- Dado de escrita.
-        i_wdata     : in    word_t;
+        i_wdata     : in    word_st;
         -- Habilita de bytes do comando.
         i_be        : in    std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Dado lido.
-        o_rdata     : out   word_t;
+        o_rdata     : out   word_st;
         -- Acesso de linha, quatro palavras seguidas ('1').
         i_line      : in    std_logic                     := '0';
         -- Palavras 1 a 3 do dado de escrita da linha.
@@ -211,7 +211,7 @@ architecture rtl of sdram_ctrl is
     -- Endereço do pedido em atendimento.
     signal addr_l  : std_logic_vector(ADDR_BITS - 1 downto 0) := (others => '0');
     -- Dado de escrita do pedido em atendimento.
-    signal wdata_l : word_t            := (others => '0');
+    signal wdata_l : word_st            := (others => '0');
     -- Habilita de bytes do pedido em atendimento.
     signal be_l    : std_logic_vector(XLEN / 8 - 1 downto 0)             := (others => '0');
     -- Clocks desde o primeiro comando READ.
@@ -219,7 +219,7 @@ architecture rtl of sdram_ctrl is
     -- O dado lido está sendo amostrado.
     signal rd_run  : std_logic                                := '0';
     -- Dado lido da palavra 0 (registrado).
-    signal rdata_i : word_t            := (others => '0');
+    signal rdata_i : word_st            := (others => '0');
     -- Palavras 1 a 3 lidas (registradas).
     signal rdx_i   : std_logic_vector(3 * XLEN - 1 downto 0)            := (others => '0');
     -- O pedido em atendimento é de linha.
@@ -242,7 +242,7 @@ begin
         severity failure;
 
     -- Leva o toggle de pedido do clock do core ao do controlador (sem uso quando sync_req = false).
-    u_sync_req : entity work.synchronizer
+    inst_sync_req : entity work.synchronizer
         port map (
             i_clk  => i_clk,
             i_rst  => i_rst,
@@ -257,7 +257,7 @@ begin
     o_rdata_x   <= rdx_i;
     o_dram_cke  <= '1';
 
-    p_ctrl_fsm : process (i_clk) is
+    proc_ctrl_fsm : process (i_clk) is
 
         -- Comando de quatro bits (cs_n & ras_n & cas_n & we_n) emitido neste clock.
         variable cmd : std_logic_vector(3 downto 0);
@@ -509,6 +509,6 @@ begin
             o_dram_we_n  <= cmd(0);
         end if;
 
-    end process p_ctrl_fsm;
+    end process proc_ctrl_fsm;
 
 end architecture rtl;

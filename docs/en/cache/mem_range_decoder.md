@@ -128,7 +128,7 @@ A write is a transaction like a read, with the same range choice and the same en
 The instance below joins two chips, the first of 1 MiB from 4 KiB and the second of 8 MiB, the latter with the SDRAM bridge.
 
 ```vhdl
-u_range : entity work.mem_range_decoder
+inst_range : entity work.mem_range_decoder
     generic map (
         slaves     => 2,
         base_kib   => 4,

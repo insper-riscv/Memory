@@ -21,7 +21,7 @@ Todo código de hardware do projeto é escrito e validado sob a norma **IEEE 107
 | Norma da linguagem | VHDL-2008 (`--std=08`) em todos os arquivos `.vhd` |
 | Pacotes IEEE permitidos | Apenas `ieee.std_logic_1164.all` e `ieee.numeric_std.all` |
 | Pacotes proibidos | `std_logic_arith`, `std_logic_unsigned` e `std_logic_signed` nunca devem ser utilizados |
-| Instanciação de módulos | Instanciação direta de entidade (`u_nome : entity work.nome_da_entidade`) para todo código do projeto, sem exceção e sem declaração `component`. A única exceção é a lista estreita de primitivas de fabricante sem entidade visível ao VHDL, definida em `vendor_primitives.yaml` do `riscv-tools`; `altsyncram` e `sld_virtual_jtag` (exigem `library altera_mf;`) e `sdram_platform_pll` (sem biblioteca) levam `component`, porque o Quartus Lite 25.1 recusa a instanciação direta delas (erro 10481). PLL gerado e documentado entra em `tree.vhdl_style.exclude` do `paths.yaml` |
+| Instanciação de módulos | Instanciação direta de entidade (`inst_nome : entity work.nome_da_entidade`) para todo código do projeto, sem exceção e sem declaração `component`. A única exceção é a lista estreita de primitivas de fabricante sem entidade visível ao VHDL, definida em `vendor_primitives.yaml` do `riscv-tools`; `altsyncram` e `sld_virtual_jtag` (exigem `library altera_mf;`) e `sdram_platform_pll` (sem biblioteca) levam `component`, porque o Quartus Lite 25.1 recusa a instanciação direta delas (erro 10481). PLL gerado e documentado entra em `tree.vhdl_style.exclude` do `paths.yaml` |
 | Mapeamento de portas (`port map`) | Associar sempre por nome (`i_porta => sinal`) e utilizar sinais intermediários para expressões lógicas ou fatias dinâmicas, pois o GHDL exige expressões globalmente estáticas nos formais/atuais de porta |
 | Inferência de latches | Todo sinal atribuído em processo combinacional ou atribuição condicional deve receber valor padrão explícito em todos os ramos (`else` / `when others =>`) |
 
@@ -95,11 +95,12 @@ Todos os identificadores de código devem ser escritos em **inglês**, enquanto 
 | Portas de saída (`out`) | Prefixo obrigatório `o_` + `snake_case` | `o_data`, `o_d_addr`, `o_d_advance` |
 | Generics | `snake_case` descritivo | `size_bits`, `tck_ps`, `init_cycles`, `refresh_cycles` |
 | Constantes (`constant`) | `UPPER_SNAKE_CASE` | `INDEX_BITS`, `TAG_BITS`, `C_RCD` |
-| Tipos e subtipos (`type`, `subtype`) | `snake_case` com sufixo `_t` | `state_t`, `data_t`, `tag_t` |
+| Tipos (`type`) | `snake_case` com sufixo `_t` | `state_t`, `data_t`, `tag_t` |
+| Subtipos (`subtype`) | `snake_case` com sufixo `_st` | `word_st`, `addr_st` |
 | Sinais e variáveis internas | `snake_case` | `data_ram`, `tag_ram`, `valid` |
-| Rótulos de instância | Prefixo `u_` + `snake_case` | `u_sync_req` |
+| Rótulos de instância | Prefixo `inst_` + `snake_case` | `inst_sync_req` |
 | Rótulos de generate | Prefixo `gen_` + `snake_case` | `gen_has_m`, `gen_lanes` |
-| Rótulos de processo | Prefixo `p_` + `snake_case`, obrigatório em todo processo e repetido em `end process` | `p_regs`, `p_next_state`, `p_sync_done` |
+| Rótulos de processo | Prefixo `proc_` + `snake_case`, obrigatório em todo processo e repetido em `end process` | `proc_regs`, `proc_next_state`, `proc_sync_done` |
 
 ## 4. Cabeçalhos (Headers) e Docstrings em VHDL
 

@@ -52,9 +52,9 @@ entity mem_region_router is
         i_rst : in    std_logic;
 
         -- Mestre: endereço do pedido.
-        i_addr    : in    addr_t;
+        i_addr    : in    addr_st;
         -- Mestre: dado de escrita (palavra 0).
-        i_wdata   : in    word_t;
+        i_wdata   : in    word_st;
         -- Mestre: habilita de bytes da escrita.
         i_byteena : in    std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Mestre: pedido de leitura ('1').
@@ -70,14 +70,14 @@ entity mem_region_router is
         -- Mestre: pedido concluído, o dado lido é válido ('1').
         o_ready   : out   std_logic;
         -- Mestre: palavra lida (a palavra 0 da linha).
-        o_rdata   : out   word_t;
+        o_rdata   : out   word_st;
         -- Mestre: palavras 1 a 3 da linha lida.
         o_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
 
         -- SDRAM: endereço do pedido.
-        o_s_addr    : out   addr_t;
+        o_s_addr    : out   addr_st;
         -- SDRAM: dado de escrita (palavra 0).
-        o_s_wdata   : out   word_t;
+        o_s_wdata   : out   word_st;
         -- SDRAM: habilita de bytes da escrita.
         o_s_byteena : out   std_logic_vector(XLEN / 8 - 1 downto 0);
         -- SDRAM: pedido de leitura ('1' só para endereços da SDRAM).
@@ -93,12 +93,12 @@ entity mem_region_router is
         -- SDRAM: pedido concluído.
         i_s_ready   : in    std_logic;
         -- SDRAM: palavra lida.
-        i_s_rdata   : in    word_t;
+        i_s_rdata   : in    word_st;
         -- SDRAM: palavras 1 a 3 da linha lida.
         i_s_rdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
 
         -- FLASH: endereço do pedido.
-        o_f_addr    : out   addr_t;
+        o_f_addr    : out   addr_st;
         -- FLASH: pedido de leitura ('1' só para leituras da FLASH dentro da janela).
         o_f_rden    : out   std_logic;
         -- FLASH: pedido de linha.
@@ -108,7 +108,7 @@ entity mem_region_router is
         -- FLASH: pedido concluído.
         i_f_ready   : in    std_logic;
         -- FLASH: palavra lida.
-        i_f_rdata   : in    word_t;
+        i_f_rdata   : in    word_st;
         -- FLASH: palavras 1 a 3 da linha lida.
         i_f_rdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0')
     );
@@ -190,7 +190,7 @@ begin
         rd_flash  <= held_flash;
         rd_local  <= held_local;
 
-        p_hold_regs : process (i_clk) is
+        proc_hold_regs : process (i_clk) is
         begin
 
             if rising_edge(i_clk) then
@@ -203,11 +203,11 @@ begin
                 end if;
             end if;
 
-        end process p_hold_regs;
+        end process proc_hold_regs;
 
     end generate gen_hold;
 
-    p_local_ready : process (i_clk) is
+    proc_local_ready : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -222,6 +222,6 @@ begin
             end if;
         end if;
 
-    end process p_local_ready;
+    end process proc_local_ready;
 
 end architecture rtl;

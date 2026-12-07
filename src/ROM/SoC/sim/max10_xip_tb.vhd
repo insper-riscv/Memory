@@ -43,7 +43,7 @@ entity max10_xip_tb is
         -- Banco de registradores: dado de leitura.
         o_data_out : out   std_logic_vector(31 downto 0);
         -- Adaptador: endereço do pedido.
-        i_addr     : in    addr_t;
+        i_addr     : in    addr_st;
         -- Adaptador: pedido de leitura.
         i_rden     : in    std_logic;
         -- Adaptador: pedido de linha.
@@ -55,7 +55,7 @@ entity max10_xip_tb is
         -- Adaptador: esperando a megafunção.
         o_busy     : out   std_logic;
         -- Adaptador: palavra pedida.
-        o_rdata    : out   word_t;
+        o_rdata    : out   word_st;
         -- Adaptador: palavras 1 a 3 da linha.
         o_rdata_x  : out   std_logic_vector(3 * XLEN - 1 downto 0);
         -- Pedido de escrita da interface de dados, para o teste ver que o adaptador nunca escreve.
@@ -122,7 +122,7 @@ begin
     xip_rvalid   <= data_rvalid when i_sel_xip = '1' else '0';
     reg_rvalid   <= data_rvalid when i_sel_xip = '0' else '0';
 
-    u_ctrl : entity work.max10_flash
+    inst_ctrl : entity work.max10_flash
         generic map (
             data_addr_bits => data_addr_bits
         )
@@ -149,7 +149,7 @@ begin
             i_csr_rdata   => csr_rdata
         );
 
-    u_xip : entity work.max10_xip
+    inst_xip : entity work.max10_xip
         generic map (
             data_addr_bits => data_addr_bits,
             window_bytes   => window_bytes,
@@ -173,7 +173,7 @@ begin
             i_data_rdata  => data_rdata
         );
 
-    u_model : entity work.max10_flash_model
+    inst_model : entity work.max10_flash_model
         generic map (
             data_addr_bits => data_addr_bits,
             sector_words   => sector_words,

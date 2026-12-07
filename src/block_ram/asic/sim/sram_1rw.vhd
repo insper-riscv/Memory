@@ -53,7 +53,7 @@ architecture model of sram_1rw is
 
 begin
 
-    p_access : process (i_clk) is
+    proc_access : process (i_clk) is
 
         -- Vetor de palavras da SRAM.
         type words_t is array (0 to word_count - 1) of std_logic_vector(data_width - 1 downto 0);
@@ -112,6 +112,6 @@ begin
             end if;
         end if;
 
-    end process p_access;
+    end process proc_access;
 
 end architecture model;

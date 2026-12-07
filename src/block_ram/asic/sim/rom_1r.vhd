@@ -40,7 +40,7 @@ architecture model of rom_1r is
 
 begin
 
-    p_read : process (i_clk) is
+    proc_read : process (i_clk) is
 
         -- Conteúdo da ROM, lido na primeira execução.
         variable words : mif_words_ptr_t;
@@ -69,6 +69,6 @@ begin
             end if;
         end if;
 
-    end process p_read;
+    end process proc_read;
 
 end architecture model;

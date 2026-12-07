@@ -112,8 +112,8 @@ Depois disso a confirmação atravessa o sincronizador de volta ao clock do núc
 
 | Instância | Mestre do árbitro | Observações |
 | :--- | :--- | :--- |
-| `u_bridge` em `sdram_system` | A, o caminho de dados | leitura, escrita e linha completas |
-| `u_ibridge` em `sdram_system` | I, o caminho de instruções | `i_wren` e os dados de escrita fixos em zero, por isso só lê |
+| `inst_bridge` em `sdram_system` | A, o caminho de dados | leitura, escrita e linha completas |
+| `inst_ibridge` em `sdram_system` | I, o caminho de instruções | `i_wren` e os dados de escrita fixos em zero, por isso só lê |
 
 As duas instâncias de `sdram_system` recebem a janela por generics próprios (`data_fixed_msb`, `data_word_offset`, `ins_fixed_msb` e `ins_word_offset`).
 

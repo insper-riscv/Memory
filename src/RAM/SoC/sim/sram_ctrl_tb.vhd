@@ -110,7 +110,7 @@ begin
     dq_bus   <= ctrl_drv;
     dq_bus   <= chip_dq;
 
-    u_ctrl : entity work.sram_ctrl
+    inst_ctrl : entity work.sram_ctrl
         generic map (
             clk_period_ns => clk_period_ns, margin_ns => margin_ns, size_bytes => size_bytes, base_kib => base_kib,
             t_aa_ns       => t_aa_ns, t_rc_ns => t_rc_ns, t_wc_ns => t_wc_ns, t_sce_ns => t_sce_ns, t_aw_ns => t_aw_ns,
@@ -142,7 +142,7 @@ begin
             o_sram_ub_n  => ub_n
         );
 
-    u_chip : entity work.sram_model
+    inst_chip : entity work.sram_model
         generic map (
             size_bytes         => size_bytes,
             t_aa_ns            => t_aa_ns,

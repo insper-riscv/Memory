@@ -91,7 +91,7 @@ architecture rtl of sdram_ctrl_tb is
 
 begin
 
-    u_ctrl : entity work.sdram_ctrl
+    inst_ctrl : entity work.sdram_ctrl
         generic map (
             tck_ps => tck_ps, init_cycles => init_cycles, refresh_cycles => refresh_cycles, dq_width => dq_width
         )
@@ -126,7 +126,7 @@ begin
     -- o controlador dirige os pinos com o seu habilita de saída, o modelo nos outros casos
     dq <= dq_out when dq_oe = '1' else (others => 'Z');
 
-    u_chip : entity work.sdram_model
+    inst_chip : entity work.sdram_model
         generic map (
             tck_ps => tck_ps, init_file => "", dq_width => dq_width
         )

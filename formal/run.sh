@@ -18,7 +18,7 @@ source "${ROOT}/formal/common.sh"
 
 # netlist <vhdl> <nome>: o netlist do sdram_arbiter e uma cópia que expõe
 # os registradores que os invariantes leem como saídas (a lógica é a
-# mesma). As cadeias dos dois sincronizadores (u_sync_a e u_sync_ins) são
+# mesma). As cadeias dos dois sincronizadores (inst_sync_a e inst_sync_ins) são
 # registradores do módulo do sincronizador, então ele ganha uma saída com a
 # cadeia, na ordem em que os invariantes a leem (o bit 1 é o último
 # estágio), e o árbitro a repassa.

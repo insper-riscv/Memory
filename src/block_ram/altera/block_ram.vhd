@@ -116,7 +116,7 @@ begin
 
     gen_single : if operation_mode = "SINGLE_PORT" and byte_lanes = 1 generate
 
-        u_altsyncram : component altsyncram
+        inst_altsyncram : component altsyncram
             generic map (
                 clock_enable_input_a          => "BYPASS",
                 clock_enable_output_a         => "BYPASS",
@@ -151,7 +151,7 @@ begin
 
     gen_single_bytes : if operation_mode = "SINGLE_PORT" and byte_lanes > 1 generate
 
-        u_altsyncram : component altsyncram
+        inst_altsyncram : component altsyncram
             generic map (
                 byte_size                     => 8,
                 clock_enable_input_a          => "BYPASS",
@@ -188,7 +188,7 @@ begin
 
     gen_dual : if operation_mode = "BIDIR_DUAL_PORT" generate
 
-        u_altsyncram : component altsyncram
+        inst_altsyncram : component altsyncram
             generic map (
                 address_reg_b                 => "CLOCK1",
                 clock_enable_input_a          => "BYPASS",
