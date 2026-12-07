@@ -93,7 +93,7 @@ A interface de dados da megafunção tem um dono por vez. Quando o `max10_flash`
 | Verificação | Cobertura |
 | :--- | :--- |
 | Entrada `Max10Xip` de `tests/python/tests.json`, módulo `tests.python.unittests.rom.max10_xip`, sobre o banco `max10_xip_tb` e o `max10_flash_model`, com o `max10_flash` gravando o conteúdo | Palavra e linha contra o conteúdo gravado a partir de `base_word`; endereço desalinhado alinhado à palavra ou à linha; leitura fora da janela com zero; a linha leva quatro leituras; o adaptador nunca pede escrita; sequência aleatória de pedidos |
-| Prova formal `formal/max10_xip/run.sh` | Ver [blocks](../formal/blocks.md): cada leitura traz o endereço de palavra do pedido na janela, uma por vez e na ordem, o pedido se mantém até o aceite, o dado entregue é o das palavras lidas e a leitura fora da janela não toca a megafunção, com mutantes |
+| Prova formal `formal/max10_xip/run.py` | Ver [blocks](../formal/blocks.md): cada leitura traz o endereço de palavra do pedido na janela, uma por vez e na ordem, o pedido se mantém até o aceite, o dado entregue é o das palavras lidas e a leitura fora da janela não toca a megafunção, com mutantes |
 
 ## 6. Referência
 

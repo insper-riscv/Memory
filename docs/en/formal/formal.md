@@ -57,10 +57,10 @@ The proof by induction has no depth limit. The bounded check covers every run of
 bash formal/run.sh                         # the arbiter alone
 make formal                                # the arbiter and the AXI master and slave bridges, at once
 make formal FORMAL_ENGINE=yices            # the same, with another engine
-bash formal/test-aggregate.sh              # the tests of the aggregation of section 9
+uv run --script formal/check_aggregate.py  # the tests of the aggregation of section 9
 ```
 
-It needs `ghdl`, `yosys`, `sby` and the solver of the engine, all in the toolchain image of insper-riscv/Infra. The script exits with a failure when any expectation of section 5 changes, including a check that should fail and passes.
+It needs `ghdl`, `yosys`, `sby`, `uv` and the solver of the engine, all in the toolchain image of insper-riscv/Infra. The script exits with a failure when any expectation of section 5 changes, including a check that should fail and passes.
 
 ## 8. Parallel execution and verdicts
 
@@ -85,7 +85,7 @@ An expected FAIL only holds for the code 2. An ERROR fails the run with the exit
 | `yices`, `bitwuzla` | an SMT solver, through the `smtbmc` engine of SymbiYosys | none |
 | `abc-bmc3` | the bounded model checker of ABC, with no SMT solver; the netlist goes to it as plain logic, with the undefined values as free inputs | the covers and the proofs by induction, which end as a skip |
 
-Each run writes one line per check to `build/formal-results/result-<engine>.jsonl`, with the proof, the expected result, the verdict (pass, fail, error or skip), the exit code and the seconds. The script `formal/aggregate.sh` reads the files of all the engines and decides each proof. An error (the tool reached no verdict) and a skip are no answer.
+Each run writes one line per check to `build/formal-results/result-<engine>.jsonl`, with the proof, the expected result, the verdict (pass, fail, error or skip), the exit code and the seconds. The script `formal/aggregate.py` reads the files of all the engines and decides each proof. An error (the tool reached no verdict) and a skip are no answer.
 
 | Answers of the engines to a proof | Result |
 | :--- | :--- |
@@ -98,7 +98,7 @@ Every proof must be ok, so a broken engine does not stop the others from decidin
 
 ## 10. Proofs that an engine skips
 
-To see what an engine skips, read the list in the engine's variable in the `run.sh` of the block (`bitwuzla_slow` in `formal/nor_flash_ctrl/run.sh`). The `prove` function of `formal/common.sh` ends at once, with a skip verdict, the proof whose name is in the list of the running engine, and the other engines run the proof normally.
+To see what an engine skips, read the list in the engine's variable in the `run.sh` or `run.py` of the block (`bitwuzla_slow` in `formal/nor_flash_ctrl/run.py`). The `prove` function of `formal/common.sh` ends at once, with a skip verdict, the proof whose name is in the list of the running engine, and the other engines run the proof normally.
 
 | Block | Engine | Skipped proof | Depth | Answered by |
 | :--- | :--- | :--- | :--- | :--- |
@@ -110,7 +110,7 @@ To see what an engine skips, read the list in the engine's variable in the `run.
 Follow this procedure when changing a list.
 
 1. Confirm that the engine does not close the proof within the `FORMAL_TIMEOUT` of the block (1500 s in `nor_flash_ctrl` and 3000 s in `epcs_ctrl`), with the same `FORMAL_JOBS` as the CI.
-2. Confirm that at least one other engine closes the proof. The `formal/aggregate.sh` aggregator still demands a verdict from at least one engine for every proof, so the skip never hides a proof.
+2. Confirm that at least one other engine closes the proof. The `formal/aggregate.py` aggregator still demands a verdict from at least one engine for every proof, so the skip never hides a proof.
 3. Skip only the engine that does not close it, and only the exact names. The mutants and the other covers of the same block keep running in every engine.
 4. Update the table above when the list changes.
 
@@ -118,7 +118,7 @@ In `nor_flash_ctrl`, `yices` closes both proofs (773 s and 62 s) and `bitwuzla` 
 
 ### 10.1. Proof with its own time limit
 
-The `long_tags` list in the `run.sh` of the block gives a proof the `FORMAL_TIMEOUT_LONG` limit, in place of `FORMAL_TIMEOUT`, in every engine. Follow this procedure when adding a proof to the list.
+The `long_tags` list in the `run.sh` or `run.py` of the block gives a proof the `FORMAL_TIMEOUT_LONG` limit, in place of `FORMAL_TIMEOUT`, in every engine. Follow this procedure when adding a proof to the list.
 
 1. Measure the proof alone in each engine, with `FORMAL_JOBS=1`, and record the time.
 2. Choose a `FORMAL_TIMEOUT_LONG` with a margin of at least five times the longest time measured and below the limit of the job (120 minutes), keeping in mind that the other proofs share the same slots.
@@ -148,4 +148,4 @@ Three rules keep the netlists free of warnings.
 2. A signal exposed as `dbg_<signal>` that GHDL removed from the netlist (because a mutant took away its only reader) is tied to zero, never left without a driver, since a wire without a driver is free and could make a property fail without the defect being the cause.
 3. A mutant whose failure depends on a signal observed by the properties keeps that signal read. The `inv_inverted` mutant of the `dcache` inverts the condition of the invalidation instead of removing its reader.
 
-The tests of the guard are in `formal/test-aggregate.sh`.
+The tests of the guard are in `formal/check_aggregate.py`.
