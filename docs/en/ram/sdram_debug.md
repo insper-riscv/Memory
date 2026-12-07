@@ -19,7 +19,7 @@ A host access never changes what the core sees: it reads and writes the same chi
 The instance has a 2-bit instruction register. Instruction 1 selects the 64-bit DEBUG
 data register, instructions 2 and 3 select the write and read bursts, and any other instruction leaves a 1-bit bypass.
 
-### 2.1 Shifted in (host to board), least significant bit first
+### 2.1. Shifted in (host to board), least significant bit first
 
 | Bits | Field | Meaning |
 | :--- | :--- | :--- |
@@ -28,7 +28,7 @@ data register, instructions 2 and 3 select the write and read bursts, and any ot
 | 55:32 | addr | word address, $2^{24}$ words of 32 bits: byte address $= 4 \cdot \text{addr}$ from the SDRAM base |
 | 31:0 | data | the value to write, or the count of a fill |
 
-### 2.2 Shifted out (board to host)
+### 2.2. Shifted out (board to host)
 
 | Bits | Field | Meaning |
 | :--- | :--- | :--- |

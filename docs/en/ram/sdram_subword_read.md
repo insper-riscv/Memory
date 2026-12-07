@@ -71,7 +71,7 @@ $$
 | 2 | `B2` | `A1B2` |
 | 3 | `A1` | not aligned |
 
-### 4.1 Bytes
+### 4.1. Bytes
 
 | Instruction | `EA` | Selected bits | Result |
 | :--- | :--- | :--- | :--- |
@@ -90,7 +90,7 @@ The sign extension depends on bit 7 of the byte. `D4` is `1101 0100`, so bit 7 i
 | `0x1122337F` | `lbu` at `A+0` | `7F` | `0x0000007F` |
 | `0x1122337F` | `lb` at `A+3` | `11` | `0x00000011` |
 
-### 4.2 Half-words
+### 4.2. Half-words
 
 | Instruction | `EA` | Selected bits | Result |
 | :--- | :--- | :--- | :--- |
@@ -99,7 +99,7 @@ The sign extension depends on bit 7 of the byte. `D4` is `1101 0100`, so bit 7 i
 | `lhu` at `A+2` | `10` | 31:16 = `A1B2` | `0x0000A1B2` |
 | `lh` at `A+2` | `10` | 31:16 = `A1B2` | `0xFFFFA1B2` |
 
-### 4.3 Word
+### 4.3. Word
 
 | Instruction | `EA` | Result |
 | :--- | :--- | :--- |

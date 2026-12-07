@@ -134,7 +134,7 @@ Seja $n = 32 / W$ o número de fatias de uma palavra do core.
 Na escrita, a fatia $k$ (com $k = 0$ a menos significativa) recebe os trechos abaixo.
 
 $$
-\text{dado}_k = \text{dado}[W(k+1)-1 : Wk] \qquad \text{máscara}_k = \text{máscara}\left[\tfrac{W}{8}(k+1)-1 : \tfrac{W}{8}k\right]
+\text{dado}_k = \text{dado}[W(k+1)-1 \ldots Wk] \qquad \text{máscara}_k = \text{máscara}\left[\tfrac{W}{8}(k+1)-1 \ldots \tfrac{W}{8}k\right]
 $$
 
 Uma fatia com máscara toda em zero não precisa ser escrita. Na leitura, as fatias são lidas em sequência e concatenadas, com a fatia 0 nos bits baixos, e a palavra só vale quando a última chega.

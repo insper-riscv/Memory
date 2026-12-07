@@ -56,7 +56,7 @@ The first address outside the register, the target of a branch included, starts 
 The fetch stage of the core does not advance the PC until the bridge says that the instruction is the one of the current address. The bridge compares the fetch address with the one of the register, so `o_ready` obeys the equation below, with $L = 4$ for `fetch_line` true and $L = 2$ for false.
 
 $$
-\text{o\_ready} = \text{ok} \wedge \text{i\_sel} \wedge (\text{i\_addr}_{31:L} = \text{fetch\_addr}_{31:L})
+\text{o\_ready} = \text{ok} \wedge \text{i\_sel} \wedge (\text{i\_addr}_{31 \ldots L} = \text{fetch\_addr}_{31 \ldots L})
 $$
 
 Because the comparison is combinational on `i_addr`, `o_ready` falls in the same cycle in which the PC leaves the line, and the core never receives the instruction of the previous address. With `fetch_line` true, `o_data` is the word of index `i_addr(3:2)` of the held line.

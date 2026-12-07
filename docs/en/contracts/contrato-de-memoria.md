@@ -134,7 +134,7 @@ Let $n = 32 / W$ be the number of slices of a core word.
 On a write, slice $k$ (with $k = 0$ the least significant) receives the pieces below.
 
 $$
-\text{data}_k = \text{data}[W(k+1)-1 : Wk] \qquad \text{mask}_k = \text{mask}\left[\tfrac{W}{8}(k+1)-1 : \tfrac{W}{8}k\right]
+\text{data}_k = \text{data}[W(k+1)-1 \ldots Wk] \qquad \text{mask}_k = \text{mask}\left[\tfrac{W}{8}(k+1)-1 \ldots \tfrac{W}{8}k\right]
 $$
 
 A slice whose mask is all zero does not need to be written. On a read, the slices are read in sequence and concatenated, with slice 0 in the low bits, and the word is only valid when the last one arrives.

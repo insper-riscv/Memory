@@ -71,7 +71,7 @@ $$
 | 2 | `B2` | `A1B2` |
 | 3 | `A1` | não alinhada |
 
-### 4.1 Bytes
+### 4.1. Bytes
 
 | Instrução | `EA` | Bits escolhidos | Resultado |
 | :--- | :--- | :--- | :--- |
@@ -90,7 +90,7 @@ A extensão de sinal depende do bit 7 do byte. `D4` é `1101 0100`, então o bit
 | `0x1122337F` | `lbu` em `A+0` | `7F` | `0x0000007F` |
 | `0x1122337F` | `lb` em `A+3` | `11` | `0x00000011` |
 
-### 4.2 Meias palavras
+### 4.2. Meias palavras
 
 | Instrução | `EA` | Bits escolhidos | Resultado |
 | :--- | :--- | :--- | :--- |
@@ -99,7 +99,7 @@ A extensão de sinal depende do bit 7 do byte. `D4` é `1101 0100`, então o bit
 | `lhu` em `A+2` | `10` | 31:16 = `A1B2` | `0x0000A1B2` |
 | `lh` em `A+2` | `10` | 31:16 = `A1B2` | `0xFFFFA1B2` |
 
-### 4.3 Palavra
+### 4.3. Palavra
 
 | Instrução | `EA` | Resultado |
 | :--- | :--- | :--- |

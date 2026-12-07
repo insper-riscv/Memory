@@ -16,7 +16,7 @@ Um acesso do hospedeiro nunca muda o que o core vê, porque os dois leem e escre
 
 A instância tem um registrador de instrução de 2 bits. A instrução 1 seleciona o registrador de dados DEBUG de 64 bits, as instruções 2 e 3 selecionam as rajadas de escrita e de leitura, e qualquer outra deixa um bypass de 1 bit.
 
-### 2.1 Entrada (hospedeiro para a placa), bit menos significativo primeiro
+### 2.1. Entrada (hospedeiro para a placa), bit menos significativo primeiro
 
 | Bits | Campo | Significado |
 | :--- | :--- | :--- |
@@ -25,7 +25,7 @@ A instância tem um registrador de instrução de 2 bits. A instrução 1 seleci
 | 55:32 | addr | Endereço de palavra, $2^{24}$ palavras de 32 bits, com endereço de byte $= 4 \cdot \text{addr}$ a partir da base da SDRAM |
 | 31:0 | data | O valor a escrever, ou a contagem de um preenchimento |
 
-### 2.2 Saída (placa para o hospedeiro)
+### 2.2. Saída (placa para o hospedeiro)
 
 | Bits | Campo | Significado |
 | :--- | :--- | :--- |
