@@ -73,7 +73,7 @@ entity mem_range_decoder is
         i_rst : in    std_logic;
 
         -- Mestre: endereço de byte do pedido.
-        i_addr    : in    addr_t;
+        i_addr    : in    addr_st;
         -- Mestre: pedido de leitura ('1').
         i_rden    : in    std_logic;
         -- Mestre: pedido de linha de quatro palavras ('1').
@@ -85,12 +85,12 @@ entity mem_range_decoder is
         -- Mestre: algum escravo está ocupado com um acesso.
         o_busy    : out   std_logic;
         -- Mestre: palavra lida (a palavra 0 da linha).
-        o_rdata   : out   word_t;
+        o_rdata   : out   word_st;
         -- Mestre: palavras 1 a 3 da linha lida.
         o_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
 
         -- Escravos: endereço do pedido, o mesmo para todos.
-        o_s_addr    : out   addr_t;
+        o_s_addr    : out   addr_st;
         -- Escravos: pedido de linha, o mesmo para todos.
         o_s_line    : out   std_logic;
         -- Escravos: pedido de leitura, o bit i é o do escravo i.
@@ -109,7 +109,7 @@ entity mem_range_decoder is
         -- Mestre: pedido de escrita ('1').
         i_wren    : in    std_logic                                   := '0';
         -- Mestre: dado de escrita (a palavra 0 da linha).
-        i_wdata   : in    word_t                                      := (others => '0');
+        i_wdata   : in    word_st                                      := (others => '0');
         -- Mestre: habilita de bytes da escrita, um bit por byte.
         i_byteena : in    std_logic_vector(XLEN / 8 - 1 downto 0)     := (others => '0');
         -- Mestre: palavras 1 a 3 do dado de escrita da linha.
@@ -117,7 +117,7 @@ entity mem_range_decoder is
         -- Escravos: pedido de escrita, o bit i é o do escravo i.
         o_s_wren    : out   std_logic_vector(slaves - 1 downto 0);
         -- Escravos: dado de escrita, o mesmo para todos.
-        o_s_wdata   : out   word_t;
+        o_s_wdata   : out   word_st;
         -- Escravos: habilita de bytes, a mesma para todos.
         o_s_byteena : out   std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Escravos: palavras 1 a 3 do dado de escrita, as mesmas para todos.
@@ -297,7 +297,7 @@ begin
     proc_data_mux : process (rd_sel, i_s_rdata, i_s_rdata_x) is
 
         -- Palavra do escravo escolhido.
-        variable v_data : word_t;
+        variable v_data : word_st;
         -- Palavras 1 a 3 do escravo escolhido.
         variable v_line : std_logic_vector(3 * XLEN - 1 downto 0);
 

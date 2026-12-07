@@ -43,7 +43,7 @@ entity max10_xip_tb is
         -- Banco de registradores: dado de leitura.
         o_data_out : out   std_logic_vector(31 downto 0);
         -- Adaptador: endereço do pedido.
-        i_addr     : in    addr_t;
+        i_addr     : in    addr_st;
         -- Adaptador: pedido de leitura.
         i_rden     : in    std_logic;
         -- Adaptador: pedido de linha.
@@ -55,7 +55,7 @@ entity max10_xip_tb is
         -- Adaptador: esperando a megafunção.
         o_busy     : out   std_logic;
         -- Adaptador: palavra pedida.
-        o_rdata    : out   word_t;
+        o_rdata    : out   word_st;
         -- Adaptador: palavras 1 a 3 da linha.
         o_rdata_x  : out   std_logic_vector(3 * XLEN - 1 downto 0);
         -- Pedido de escrita da interface de dados, para o teste ver que o adaptador nunca escreve.

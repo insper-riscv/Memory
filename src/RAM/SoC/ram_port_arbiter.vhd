@@ -32,13 +32,13 @@ entity ram_port_arbiter is
         i_rst : in    std_logic;
 
         -- Mestre A (dados): endereço de byte do pedido.
-        i_a_addr    : in    addr_t;
+        i_a_addr    : in    addr_st;
         -- Mestre A: pedido de leitura ('1').
         i_a_rden    : in    std_logic;
         -- Mestre A: pedido de escrita ('1'), que prevalece sobre a leitura.
         i_a_wren    : in    std_logic;
         -- Mestre A: dado de escrita (a palavra 0 da linha).
-        i_a_wdata   : in    word_t;
+        i_a_wdata   : in    word_st;
         -- Mestre A: habilita de bytes da escrita, um bit por byte.
         i_a_byteena : in    std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Mestre A: pedido de linha de quatro palavras ('1').
@@ -50,12 +50,12 @@ entity ram_port_arbiter is
         -- Mestre A: pedido concluído.
         o_a_ready   : out   std_logic;
         -- Mestre A: palavra lida.
-        o_a_rdata   : out   word_t;
+        o_a_rdata   : out   word_st;
         -- Mestre A: palavras 1 a 3 da linha lida.
         o_a_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
 
         -- Mestre B (instruções): endereço de byte do pedido.
-        i_b_addr    : in    addr_t;
+        i_b_addr    : in    addr_st;
         -- Mestre B: pedido de leitura ('1').
         i_b_rden    : in    std_logic;
         -- Mestre B: pedido de linha de quatro palavras ('1').
@@ -65,18 +65,18 @@ entity ram_port_arbiter is
         -- Mestre B: pedido concluído.
         o_b_ready   : out   std_logic;
         -- Mestre B: palavra lida.
-        o_b_rdata   : out   word_t;
+        o_b_rdata   : out   word_st;
         -- Mestre B: palavras 1 a 3 da linha lida.
         o_b_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
 
         -- Chip: endereço do pedido.
-        o_addr    : out   addr_t;
+        o_addr    : out   addr_st;
         -- Chip: pedido de leitura.
         o_rden    : out   std_logic;
         -- Chip: pedido de escrita.
         o_wren    : out   std_logic;
         -- Chip: dado de escrita.
-        o_wdata   : out   word_t;
+        o_wdata   : out   word_st;
         -- Chip: habilita de bytes.
         o_byteena : out   std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Chip: pedido de linha.
@@ -88,7 +88,7 @@ entity ram_port_arbiter is
         -- Chip: pedido concluído.
         i_ready   : in    std_logic;
         -- Chip: palavra lida.
-        i_rdata   : in    word_t;
+        i_rdata   : in    word_st;
         -- Chip: palavras 1 a 3 da linha lida.
         i_rdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0')
     );
@@ -110,11 +110,11 @@ architecture rtl of ram_port_arbiter is
     -- A leitura do mestre B terminou no ciclo anterior, o chip mostra o dado dela.
     signal b_fresh_q : std_logic                               := '0';
     -- Última palavra lida pelo mestre A.
-    signal a_data_q  : word_t                                  := (others => '0');
+    signal a_data_q  : word_st                                  := (others => '0');
     -- Palavras 1 a 3 da última linha lida pelo mestre A.
     signal a_line_q  : std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
     -- Última palavra lida pelo mestre B.
-    signal b_data_q  : word_t                                  := (others => '0');
+    signal b_data_q  : word_st                                  := (others => '0');
     -- Palavras 1 a 3 da última linha lida pelo mestre B.
     signal b_line_q  : std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
 

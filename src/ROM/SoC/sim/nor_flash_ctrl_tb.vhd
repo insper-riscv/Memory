@@ -28,7 +28,7 @@ entity nor_flash_ctrl_tb is
         -- Tamanho da página em bytes.
         page_bytes         : positive                      := 64;
         -- Endereço do chip no mapa do SoC.
-        base_addr          : addr_t                        := x"20000000";
+        base_addr          : addr_st                        := x"20000000";
         -- Acesso aleatório, em ns.
         t_acc_ns           : natural                       := NOR_T_ACC_NS;
         -- Acesso de página, em ns.

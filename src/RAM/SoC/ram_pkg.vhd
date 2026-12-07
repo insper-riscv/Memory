@@ -19,7 +19,7 @@ package ram_pkg is
     -- testa a base antes).
 
     pure function window_offset (
-        addr : addr_t;
+        addr : addr_st;
         base_kib : natural
     ) return unsigned;
 
@@ -28,7 +28,7 @@ end package ram_pkg;
 package body ram_pkg is
 
     pure function window_offset (
-        addr : addr_t;
+        addr : addr_st;
         base_kib : natural
     ) return unsigned is
     begin

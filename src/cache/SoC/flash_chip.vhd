@@ -48,7 +48,7 @@ entity flash_chip is
         i_rst : in    std_logic;
 
         -- Endereço do pedido.
-        i_addr    : in    addr_t;
+        i_addr    : in    addr_st;
         -- Pedido de leitura ('1' = lê).
         i_rden    : in    std_logic;
         -- Pedido de linha de quatro palavras ('1') ou de uma palavra ('0').
@@ -60,12 +60,12 @@ entity flash_chip is
         -- O chip está esperando a palavra de um pedido ('1' em cada ciclo de latência).
         o_busy    : out   std_logic;
         -- Palavra pedida (a palavra 0 da linha).
-        o_rdata   : out   word_t;
+        o_rdata   : out   word_st;
         -- Palavras 1 a 3 da linha, a palavra 1 nos bits mais baixos.
         o_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
 
         -- Endereço de byte entregue à memória de armazenamento (registrado).
-        o_mem_addr : out   addr_t;
+        o_mem_addr : out   addr_st;
         -- Palavra lida da memória de armazenamento (leitura registrada).
         -- Largura física do dispositivo ou do protocolo (32 bits), não do núcleo.
         i_mem_data : in    std_logic_vector(31 downto 0)
@@ -95,7 +95,7 @@ architecture rtl of flash_chip is
     -- Endereço de byte da palavra pedida, ou o início da linha.
     signal base      : unsigned(ADDR_BITS - 1 downto 0)         := (others => '0');
     -- Endereço registrado entregue à memória.
-    signal addr_q    : addr_t := (others => '0');
+    signal addr_q    : addr_st := (others => '0');
     -- O pedido em andamento está fora da janela do chip.
     signal out_win   : std_logic                     := '0';
     -- Palavra 0 capturada.

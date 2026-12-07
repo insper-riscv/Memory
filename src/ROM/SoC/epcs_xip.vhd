@@ -52,7 +52,7 @@ entity epcs_xip is
         i_rst     : in    std_logic;
 
         -- Leitura: endereço do pedido.
-        i_addr    : in    addr_t;
+        i_addr    : in    addr_st;
         -- Leitura: pedido de leitura ('1' = lê).
         i_rden    : in    std_logic;
         -- Leitura: pedido de linha de quatro palavras ('1') ou de uma palavra ('0').
@@ -64,7 +64,7 @@ entity epcs_xip is
         -- Leitura: o adaptador está esperando o chip por um pedido ('1' em cada ciclo de espera).
         o_busy    : out   std_logic;
         -- Leitura: palavra pedida (a palavra 0 da linha).
-        o_rdata   : out   word_t;
+        o_rdata   : out   word_st;
         -- Leitura: palavras 1 a 3 da linha, a palavra 1 nos bits mais baixos.
         o_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
 

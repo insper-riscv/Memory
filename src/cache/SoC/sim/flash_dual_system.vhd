@@ -32,7 +32,7 @@ entity flash_dual_system is
         -- Bordas de espera de uma gravação.
         program_latency : natural  := 10;
         -- Endereço do chip de comandos no mapa do SoC.
-        base_addr       : addr_t   := x"20000000"
+        base_addr       : addr_st   := x"20000000"
     );
     port (
         -- Clock do sistema.

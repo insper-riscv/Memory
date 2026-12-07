@@ -56,9 +56,9 @@ entity ram_chip is
         i_rst : in    std_logic;
 
         -- Porta de dados: endereço do acesso.
-        i_addr        : in    addr_t;
+        i_addr        : in    addr_st;
         -- Porta de dados: dado de escrita.
-        i_wdata       : in    word_t;
+        i_wdata       : in    word_st;
         -- Porta de dados: habilita de bytes da escrita, um bit por byte.
         i_byteena     : in    std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Porta de dados: pedido de leitura ('1' = lê).
@@ -70,7 +70,7 @@ entity ram_chip is
         -- Porta de dados: acesso concluído, o dado lido é válido ('1').
         o_ready       : out   std_logic;
         -- Porta de dados: dado lido.
-        o_rdata       : out   word_t;
+        o_rdata       : out   word_st;
         -- Porta de dados: acesso de linha, quatro palavras seguidas ('1').
         i_line        : in    std_logic                     := '0';
         -- Porta de dados: palavras 1 a 3 do dado de escrita da linha.
@@ -81,7 +81,7 @@ entity ram_chip is
         o_rdata_x     : out   std_logic_vector(3 * XLEN - 1 downto 0);
 
         -- Porta de instruções: endereço do acesso.
-        i_ins_addr    : in    addr_t := (others => '0');
+        i_ins_addr    : in    addr_st := (others => '0');
         -- Porta de instruções: pedido de leitura ('1' = lê).
         i_ins_rden    : in    std_logic                     := '0';
         -- Porta de instruções: o pipeline avançou neste ciclo.
@@ -89,7 +89,7 @@ entity ram_chip is
         -- Porta de instruções: acesso concluído, o dado lido é válido ('1').
         o_ins_ready   : out   std_logic;
         -- Porta de instruções: dado lido.
-        o_ins_rdata   : out   word_t;
+        o_ins_rdata   : out   word_st;
         -- Porta de instruções: acesso de linha, quatro palavras seguidas ('1').
         i_ins_line    : in    std_logic                     := '0';
         -- Porta de instruções: palavras 1 a 3 do dado lido da linha.
@@ -209,9 +209,9 @@ architecture rtl of ram_chip is
     -- O acesso da porta de dados é de linha.
     signal d_line    : std_logic                     := '0';
     -- Endereço de byte do acesso da porta de dados.
-    signal d_addr    : addr_t := (others => '0');
+    signal d_addr    : addr_st := (others => '0');
     -- Dado de escrita capturado na porta de dados.
-    signal d_wdata   : word_t := (others => '0');
+    signal d_wdata   : word_st := (others => '0');
     -- Habilita de bytes capturado na porta de dados.
     signal d_be      : std_logic_vector(XLEN / 8 - 1 downto 0)  := (others => '0');
     -- Palavras 1 a 3 do dado de escrita capturado.
@@ -219,11 +219,11 @@ architecture rtl of ram_chip is
     -- Habilita de bytes das palavras 1 a 3 capturado.
     signal d_bex     : std_logic_vector(3 * XLEN / 8 - 1 downto 0) := (others => '0');
     -- Palavra 0 lida, à espera do avanço do pipeline.
-    signal d_pending : word_t := (others => '0');
+    signal d_pending : word_st := (others => '0');
     -- Palavras 1 a 3 lidas, à espera do avanço do pipeline.
     signal d_pend_x  : std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
     -- Palavra 0 entregue ao core.
-    signal d_rdata   : word_t := (others => '0');
+    signal d_rdata   : word_st := (others => '0');
     -- Palavras 1 a 3 entregues ao core.
     signal d_rdx     : std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
 
@@ -236,13 +236,13 @@ architecture rtl of ram_chip is
     -- O acesso da porta de instruções é de linha.
     signal i_line_q  : std_logic                     := '0';
     -- Endereço de byte do acesso da porta de instruções.
-    signal i_addr_q  : addr_t := (others => '0');
+    signal i_addr_q  : addr_st := (others => '0');
     -- Palavra 0 lida, à espera do avanço do pipeline.
-    signal i_pending : word_t := (others => '0');
+    signal i_pending : word_st := (others => '0');
     -- Palavras 1 a 3 lidas, à espera do avanço do pipeline.
     signal i_pend_x  : std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
     -- Palavra 0 entregue ao core.
-    signal i_rdata   : word_t := (others => '0');
+    signal i_rdata   : word_st := (others => '0');
     -- Palavras 1 a 3 entregues ao core.
     signal i_rdx     : std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
 
@@ -251,7 +251,7 @@ architecture rtl of ram_chip is
 
     -- Devolve o índice da palavra de um endereço de byte, ou WORDS quando está fora da janela.
 
-    function word_index (addr : addr_t) return natural is
+    function word_index (addr : addr_st) return natural is
 
         -- Deslocamento do endereço dentro da janela do chip, em bytes.
         variable offset : unsigned(25 downto 0);
@@ -274,10 +274,10 @@ architecture rtl of ram_chip is
 
     -- Devolve o endereço inicial de um acesso: o da linha alinhado em 16 bytes, ou o da palavra.
 
-    function start_addr (addr : addr_t; line : std_logic) return std_logic_vector is
+    function start_addr (addr : addr_st; line : std_logic) return std_logic_vector is
 
         -- Endereço de partida, alinhado em 16 bytes quando o acesso é de linha.
-        variable a : addr_t := addr;
+        variable a : addr_st := addr;
 
     begin
 

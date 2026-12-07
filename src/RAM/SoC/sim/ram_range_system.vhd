@@ -31,9 +31,9 @@ entity ram_range_system is
         i_rst : in    std_logic;
 
         -- Porta de dados: endereço de byte.
-        i_ramd_addr    : in    addr_t;
+        i_ramd_addr    : in    addr_st;
         -- Porta de dados: dado de escrita.
-        i_ramd_wdata   : in    word_t;
+        i_ramd_wdata   : in    word_st;
         -- Porta de dados: habilita de bytes.
         i_ramd_byteena : in    std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Porta de dados: pedido de leitura.
@@ -49,12 +49,12 @@ entity ram_range_system is
         -- Porta de dados: pedido concluído.
         o_ramd_ready   : out   std_logic;
         -- Porta de dados: palavra lida.
-        o_ramd_rdata   : out   word_t;
+        o_ramd_rdata   : out   word_st;
         -- Porta de dados: palavras 1 a 3 da linha lida.
         o_ramd_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
 
         -- Porta de instruções: endereço de byte.
-        i_rami_addr    : in    addr_t;
+        i_rami_addr    : in    addr_st;
         -- Porta de instruções: pedido de leitura.
         i_rami_rden    : in    std_logic;
         -- Porta de instruções: pedido de linha.
@@ -64,7 +64,7 @@ entity ram_range_system is
         -- Porta de instruções: pedido concluído.
         o_rami_ready   : out   std_logic;
         -- Porta de instruções: palavra lida.
-        o_rami_rdata   : out   word_t;
+        o_rami_rdata   : out   word_st;
         -- Porta de instruções: palavras 1 a 3 da linha lida.
         o_rami_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0)
     );
@@ -84,12 +84,12 @@ architecture structural of ram_range_system is
     subtype slave_bits_st is std_logic_vector(2 downto 0);
 
     -- Palavra do controlador de resposta fixa.
-    type store_t is array (0 to RANGE_BYTES / 4 - 1) of word_t;
+    type store_t is array (0 to RANGE_BYTES / 4 - 1) of word_st;
 
     -- Decodificador de dados: endereço, dado e habilita comuns.
-    signal d_addr  : addr_t;
+    signal d_addr  : addr_st;
     -- Decodificador de dados: dado de escrita.
-    signal d_wdata : word_t;
+    signal d_wdata : word_st;
     -- Decodificador de dados: habilita de bytes.
     signal d_be    : std_logic_vector(XLEN / 8 - 1 downto 0);
     -- Decodificador de dados: pedido de linha.
@@ -110,7 +110,7 @@ architecture structural of ram_range_system is
     signal d_rdx   : std_logic_vector(9 * XLEN - 1 downto 0);
 
     -- Decodificador de instruções: endereço comum.
-    signal n_addr  : addr_t;
+    signal n_addr  : addr_st;
     -- Decodificador de instruções: pedido de linha.
     signal n_line  : std_logic;
     -- Decodificador de instruções: pedido de leitura por escravo.
@@ -125,13 +125,13 @@ architecture structural of ram_range_system is
     signal n_rdx   : std_logic_vector(9 * XLEN - 1 downto 0);
 
     -- Chip da SRAM, lado do árbitro: endereço.
-    signal s_addr    : addr_t;
+    signal s_addr    : addr_st;
     -- Chip da SRAM: pedido de leitura.
     signal s_rden    : std_logic;
     -- Chip da SRAM: pedido de escrita.
     signal s_wren    : std_logic;
     -- Chip da SRAM: dado de escrita.
-    signal s_wdata   : word_t;
+    signal s_wdata   : word_st;
     -- Chip da SRAM: habilita de bytes.
     signal s_be      : std_logic_vector(XLEN / 8 - 1 downto 0);
     -- Chip da SRAM: pedido de linha.
@@ -143,18 +143,18 @@ architecture structural of ram_range_system is
     -- Chip da SRAM: pedido concluído.
     signal s_ready   : std_logic;
     -- Chip da SRAM: palavra lida.
-    signal s_rdata   : word_t;
+    signal s_rdata   : word_st;
     -- Chip da SRAM: palavras 1 a 3 lidas.
     signal s_rdx     : wide_st;
 
     -- RAM emulada, lado do árbitro: endereço.
-    signal e_addr    : addr_t;
+    signal e_addr    : addr_st;
     -- RAM emulada: pedido de leitura.
     signal e_rden    : std_logic;
     -- RAM emulada: pedido de escrita.
     signal e_wren    : std_logic;
     -- RAM emulada: dado de escrita.
-    signal e_wdata   : word_t;
+    signal e_wdata   : word_st;
     -- RAM emulada: habilita de bytes.
     signal e_be      : std_logic_vector(XLEN / 8 - 1 downto 0);
     -- RAM emulada: pedido de linha.
@@ -166,18 +166,18 @@ architecture structural of ram_range_system is
     -- RAM emulada: pedido concluído.
     signal e_ready   : std_logic;
     -- RAM emulada: palavra lida.
-    signal e_rdata   : word_t;
+    signal e_rdata   : word_st;
     -- RAM emulada: palavras 1 a 3 lidas.
     signal e_rdx     : wide_st;
 
     -- Endereços das faixas 1 e 2 sem o início de cada uma.
-    signal emu_d_addr : addr_t;
+    signal emu_d_addr : addr_st;
     -- Endereço da porta de instruções na RAM emulada.
-    signal emu_n_addr : addr_t;
+    signal emu_n_addr : addr_st;
     -- Endereço da ponte de dados da SDRAM.
-    signal dram_d_addr : addr_t;
+    signal dram_d_addr : addr_st;
     -- Endereço da ponte de instruções da SDRAM.
-    signal dram_n_addr : addr_t;
+    signal dram_n_addr : addr_st;
 
     -- Bloco de RAM: índice da palavra.
     signal m_addr : std_logic_vector(WORD_BITS - 1 downto 0);
@@ -224,7 +224,7 @@ architecture structural of ram_range_system is
     -- SDRAM: endereço de palavra da ponte de dados.
     signal a_word : std_logic_vector(WORD_BITS - 1 downto 0);
     -- SDRAM: dado de escrita da ponte de dados.
-    signal a_data : word_t;
+    signal a_data : word_st;
     -- SDRAM: habilita de bytes da ponte de dados.
     signal a_be   : std_logic_vector(XLEN / 8 - 1 downto 0);
     -- SDRAM: linha da ponte de dados.
@@ -234,7 +234,7 @@ architecture structural of ram_range_system is
     -- SDRAM: habilita de bytes das palavras 1 a 3.
     signal a_bex  : std_logic_vector(3 * XLEN / 8 - 1 downto 0);
     -- SDRAM: palavra lida pela ponte de dados.
-    signal a_q    : word_t;
+    signal a_q    : word_st;
     -- SDRAM: palavras 1 a 3 lidas pela ponte de dados.
     signal a_qx   : wide_st;
     -- SDRAM: toggle de pedido da ponte de instruções.
@@ -246,7 +246,7 @@ architecture structural of ram_range_system is
     -- SDRAM: linha da ponte de instruções.
     signal b_line : std_logic;
     -- SDRAM: palavra lida pela ponte de instruções.
-    signal b_q    : word_t;
+    signal b_q    : word_st;
     -- SDRAM: palavras 1 a 3 lidas pela ponte de instruções.
     signal b_qx   : wide_st;
     -- SDRAM: toggle de pedido ao controlador.
@@ -258,7 +258,7 @@ architecture structural of ram_range_system is
     -- SDRAM: endereço de palavra do controlador.
     signal c_word : std_logic_vector(WORD_BITS - 1 downto 0);
     -- SDRAM: dado de escrita do controlador.
-    signal c_data : word_t;
+    signal c_data : word_st;
     -- SDRAM: habilita de bytes do controlador.
     signal c_be   : std_logic_vector(XLEN / 8 - 1 downto 0);
     -- SDRAM: linha do controlador.
@@ -268,7 +268,7 @@ architecture structural of ram_range_system is
     -- SDRAM: habilita de bytes das palavras 1 a 3 do controlador.
     signal c_bex  : std_logic_vector(3 * XLEN / 8 - 1 downto 0);
     -- SDRAM: palavra lida pelo controlador.
-    signal c_q    : word_t                                   := (others => '0');
+    signal c_q    : word_st                                   := (others => '0');
     -- SDRAM: palavras 1 a 3 lidas pelo controlador.
     signal c_qx   : wide_st                                   := (others => '0');
     -- SDRAM: ciclos já esperados pelo pedido em andamento.
@@ -276,7 +276,7 @@ architecture structural of ram_range_system is
 
     -- Endereço sem o início da faixa de índice n.
 
-    function offset_of (addr : addr_t; n : natural) return addr_t is
+    function offset_of (addr : addr_st; n : natural) return addr_st is
     begin
 
         return std_logic_vector(unsigned(addr) - n * RANGE_BYTES);

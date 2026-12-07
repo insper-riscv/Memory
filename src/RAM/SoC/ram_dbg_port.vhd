@@ -42,13 +42,13 @@ entity ram_dbg_port is
         i_cpu_rst : in    std_logic;
 
         -- Núcleo: endereço de byte do pedido, já no chip.
-        i_addr    : in    addr_t;
+        i_addr    : in    addr_st;
         -- Núcleo: pedido de leitura ('1').
         i_rden    : in    std_logic;
         -- Núcleo: pedido de escrita ('1'), que prevalece sobre a leitura.
         i_wren    : in    std_logic;
         -- Núcleo: dado de escrita (a palavra 0 da linha).
-        i_wdata   : in    word_t;
+        i_wdata   : in    word_st;
         -- Núcleo: habilita de bytes da escrita, um bit por byte.
         i_byteena : in    std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Núcleo: pedido de linha de quatro palavras ('1').
@@ -60,7 +60,7 @@ entity ram_dbg_port is
         -- Núcleo: pedido concluído.
         o_ready   : out   std_logic;
         -- Núcleo: palavra lida.
-        o_rdata   : out   word_t;
+        o_rdata   : out   word_st;
         -- Núcleo: palavras 1 a 3 da linha lida.
         o_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
 
@@ -73,20 +73,20 @@ entity ram_dbg_port is
         -- Hospedeiro: endereço de palavra, contado do começo do chip.
         i_dbg_addr    : in    std_logic_vector(addr_bits - 1 downto 0);
         -- Hospedeiro: dado de escrita.
-        i_dbg_wdata   : in    word_t;
+        i_dbg_wdata   : in    word_st;
         -- Hospedeiro: habilita de bytes da escrita.
         i_dbg_be      : in    std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Hospedeiro: palavra lida.
-        o_dbg_rdata   : out   word_t;
+        o_dbg_rdata   : out   word_st;
 
         -- Chip: endereço do pedido.
-        o_addr    : out   addr_t;
+        o_addr    : out   addr_st;
         -- Chip: pedido de leitura.
         o_rden    : out   std_logic;
         -- Chip: pedido de escrita.
         o_wren    : out   std_logic;
         -- Chip: dado de escrita.
-        o_wdata   : out   word_t;
+        o_wdata   : out   word_st;
         -- Chip: habilita de bytes.
         o_byteena : out   std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Chip: pedido de linha.
@@ -98,7 +98,7 @@ entity ram_dbg_port is
         -- Chip: pedido concluído.
         i_ready   : in    std_logic;
         -- Chip: palavra lida.
-        i_rdata   : in    word_t;
+        i_rdata   : in    word_st;
         -- Chip: palavras 1 a 3 da linha lida.
         i_rdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0')
     );
@@ -117,11 +117,11 @@ architecture rtl of ram_dbg_port is
     -- Há um acesso em curso no chip.
     signal access_on  : std_logic;
     -- Endereço registrado do acesso.
-    signal addr_q     : addr_t                                        := (others => '0');
+    signal addr_q     : addr_st                                        := (others => '0');
     -- O acesso registrado é uma escrita.
     signal we_q       : std_logic                                     := '0';
     -- Dado de escrita registrado.
-    signal wdata_q    : word_t                                        := (others => '0');
+    signal wdata_q    : word_st                                        := (others => '0');
     -- Habilita de bytes registrado.
     signal be_q       : std_logic_vector(XLEN / 8 - 1 downto 0)       := (others => '0');
     -- O acesso registrado é de linha.
@@ -135,11 +135,11 @@ architecture rtl of ram_dbg_port is
     -- Pedido do núcleo à espera.
     signal cpu_pend   : std_logic;
     -- Última palavra lida pelo núcleo.
-    signal cpu_data_q : word_t                                        := (others => '0');
+    signal cpu_data_q : word_st                                        := (others => '0');
     -- Palavras 1 a 3 da última linha lida pelo núcleo.
     signal cpu_line_q : std_logic_vector(3 * XLEN - 1 downto 0)       := (others => '0');
     -- Última palavra lida pelo hospedeiro.
-    signal dbg_data_q : word_t                                        := (others => '0');
+    signal dbg_data_q : word_st                                        := (others => '0');
 
 begin
 

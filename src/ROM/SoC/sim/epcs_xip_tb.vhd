@@ -31,7 +31,7 @@ entity epcs_xip_tb is
         -- Reset, ativo em '1'.
         i_rst       : in    std_logic;
         -- Leitura: endereço do pedido.
-        i_addr      : in    addr_t;
+        i_addr      : in    addr_st;
         -- Leitura: pedido de leitura.
         i_rden      : in    std_logic;
         -- Leitura: pedido de linha.
@@ -43,7 +43,7 @@ entity epcs_xip_tb is
         -- Leitura: esperando o chip.
         o_busy      : out   std_logic;
         -- Leitura: palavra pedida.
-        o_rdata     : out   word_t;
+        o_rdata     : out   word_st;
         -- Leitura: palavras 1 a 3 da linha.
         o_rdata_x   : out   std_logic_vector(3 * XLEN - 1 downto 0);
         -- Violação do contrato vista pelo modelo do chip.
