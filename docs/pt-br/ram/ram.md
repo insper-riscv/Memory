@@ -63,7 +63,7 @@ A instância não recebe arquivo de inicialização (`init_file` em `UNUSED`) e 
 
 | Item | Descrição |
 | :--- | :--- |
-| Instanciado em | `src/simulation/internal-mem/quartus/core_fpga_test.vhd` do repositório Insper-RISC-V, instância `RAM`, no clock `pll_clk_idexmem` |
+| Instanciado em | `src/simulation/internal-mem/quartus/core_fpga_test.vhd` do repositório Insper-RISC-V, instância `u_ram`, no clock `pll_clk_idexmem` |
 | Endereço | o endereço de byte da RAM do core menos a base da RAM (`0x00008000`), em palavras, truncado a 16 bits |
 | Profundidade | `size_bytes` preserva os 16 bits de endereço e `word_count` recebe a quantidade de palavras da faixa de RAM definida pelo mapa da plataforma |
 | Habilitas | `i_rden` e `i_wren` são os da RAM do core combinados com o habilita da RAM e com a negação da seleção da UART, de modo que um acesso à UART não alcança a RAM |

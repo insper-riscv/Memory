@@ -63,7 +63,7 @@ The instance gets no initialization file (`init_file` at `UNUSED`) and the `.qip
 
 | Item | Description |
 | :--- | :--- |
-| Instantiated in | `src/simulation/internal-mem/quartus/core_fpga_test.vhd` of the Insper-RISC-V repository, instance `RAM`, on the `pll_clk_idexmem` clock |
+| Instantiated in | `src/simulation/internal-mem/quartus/core_fpga_test.vhd` of the Insper-RISC-V repository, instance `u_ram`, on the `pll_clk_idexmem` clock |
 | Address | the byte address of the core RAM minus the RAM base (`0x00008000`), in words, truncated to 16 bits |
 | Depth | `size_bytes` preserves the 16-bit address and `word_count` receives the number of words in the RAM range defined by the platform map |
 | Enables | `i_rden` and `i_wren` are those of the core RAM combined with the RAM enable and the negation of the UART selection, so a UART access does not reach the RAM |
