@@ -125,7 +125,7 @@ begin
     o_csr_rdata <= erase_st & "11" & wp_mode & ctrl_addr when csr_is_ctl = '1'
                    else HIGH_ONES & "00000" & e_pass & w_pass & r_pass & busy_q;
 
-    p_model : process (i_clk) is
+    proc_model : process (i_clk) is
         -- Setor do endereço, de 1 a 5, ou zero fora da flash.
         variable sec : natural range 0 to 7;
         -- Setor escolhido pelo controle.
@@ -230,6 +230,6 @@ begin
                 end case;
             end if;
         end if;
-    end process p_model;
+    end process proc_model;
 
 end architecture sim;

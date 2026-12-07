@@ -1,6 +1,6 @@
-"""dcache with the FLASH region.
+"""Testa a dcache com a região FLASH.
 
-Loads are cached, stores to the FLASH never change the cache.
+Os loads são guardados na cache, e os stores na FLASH nunca a alteram.
 
 """
 
@@ -11,8 +11,8 @@ from cocotb.triggers import RisingEdge, Timer
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
 
-HIT_CLOCKS = 3  # clocks of a cache hit, at most
-STORED = 0xCAFE0001  # word the test stores
+HIT_CLOCKS = 3  # Ciclos de um acerto da cache, no máximo
+STORED = 0xCAFE0001  # Palavra que o teste grava
 
 FLASH = 0x20000000
 SDRAM = 0x40000000
@@ -20,33 +20,34 @@ LAT = 4
 
 
 def word(addr: int, version: int = 0):
-    """Return the data word the models hold at an address."""
+    """Devolve a palavra que os modelos guardam em um endereço."""
     return ((addr * 2654435761) ^ (0x77770000 + version)) & 0xFFFFFFFF
 
 
 class Memory:
-    """The memory side.
+    """Modela o lado da memória.
 
-    Answer line reads after a latency and record every request.
+    Responde às leituras de linha após uma latência, registra cada
+    pedido e se liga ao DUT.
     """
 
     def __init__(self, dut: Dut):
-        """Bind the model to the DUT."""
+        """Inicializa Memory."""
         self.dut = dut
         self.version = 0
         self.reads: list[tuple[int, int]] = []
         self.writes: list[tuple[int, int]] = []
 
     async def _answer_read(self):
-        """Answer one line read after the latency."""
+        """Responde a uma leitura de linha após a latência."""
         dut = self.dut
         addr = int(dut.o_d_addr.value)
         self.reads.append((addr, int(dut.o_d_line.value)))
         for _ in range(LAT):
             await RisingEdge(dut.i_clk)
         w = [word(addr + 4 * i, self.version) for i in range(4)]
-        # like the SDRAM bridge: the data changes one edge after
-        # ready, not with it
+        # Como na ponte da SDRAM, o dado muda uma borda depois do
+        # ready, e não junto com ele.
         dut.i_d_ready.value = 1
         await RisingEdge(dut.i_clk)
         dut.i_d_ready.value = 0
@@ -54,7 +55,7 @@ class Memory:
         dut.i_d_rdata_x.value = w[1] | (w[2] << 32) | (w[3] << 64)
 
     async def _answer_write(self):
-        """Answer one write after the latency."""
+        """Responde a uma escrita após a latência."""
         dut = self.dut
         self.writes.append((int(dut.o_d_addr.value), int(dut.o_d_wdata.value)))
         for _ in range(LAT):
@@ -64,7 +65,7 @@ class Memory:
         dut.i_d_ready.value = 0
 
     async def run(self):
-        """Drive the slave side of the port, clock by clock."""
+        """Dirige o lado escravo da porta, ciclo a ciclo."""
         dut = self.dut
         dut.i_d_ready.value = 0
         while True:
@@ -76,7 +77,7 @@ class Memory:
 
 
 async def start(dut: Dut):
-    """Start the clock and reset the DUT."""
+    """Inicia o clock e reinicia o DUT."""
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     dut.i_rst.value = 1
     for n in (
@@ -105,9 +106,9 @@ async def start(dut: Dut):
 async def access(
     dut: Dut, addr: int, wr: int | None = None, timeout: int = 300
 ):
-    """One core access.
+    """Faz um acesso do núcleo.
 
-    Returns (value read or None, clocks until ready).
+    Devolve (valor lido ou None, ciclos até o ready).
 
     """
     dut.i_addr.value = addr
@@ -132,7 +133,7 @@ async def access(
 
 @cocotb.test()
 async def test_a_flash_load_is_cached(dut: Dut):
-    """Check that a flash load is cached."""
+    """Verifica que um load da flash fica na cache."""
     mem = await start(dut)
     a = FLASH + 0x1230
     v, miss = await access(dut, a)
@@ -145,30 +146,24 @@ async def test_a_flash_load_is_cached(dut: Dut):
 
 @cocotb.test()
 async def test_a_store_that_hits_the_flash_line_does_not_change_it(dut: Dut):
-    """Check that a store that hits the flash line does not change.
-
-    It.
-
-    """
+    """Verifica que um store que acerta a linha da flash não a muda."""
     mem = await start(dut)
     a = FLASH + 0x2000
-    await access(dut, a)  # the line is in
-    await access(
-        dut, a, wr=0xDEADBEEF
-    )  # the chip ignores it, so must the cache
+    await access(dut, a)  # A linha entrou
+    await access(dut, a, wr=0xDEADBEEF)  # O chip ignora, então a cache também
     v, hit = await access(dut, a)
     check_equal(
         v, word(a), f"the cache shows {v:#x}, the chip has {word(a):#x}"
     )
     check_true(hit <= HIT_CLOCKS)
-    # the store was passed on, with the FLASH base, for the region
-    # router to absorb
+    # O store foi repassado, com a base da FLASH, para o roteador de
+    # regiões absorver.
     check_equal(mem.writes, [(a, 0xDEADBEEF)])
 
 
 @cocotb.test()
 async def test_a_store_that_misses_the_flash_does_not_bring_the_line(dut: Dut):
-    """Check that a store missing the flash does not bring the line."""
+    """Verifica que um store que erra a flash não traz a linha."""
     mem = await start(dut)
     a = FLASH + 0x3000
     await access(dut, a, wr=0x1234)
@@ -179,20 +174,20 @@ async def test_a_store_that_misses_the_flash_does_not_bring_the_line(dut: Dut):
 
 @cocotb.test()
 async def test_regions_do_not_alias(dut: Dut):
-    """Check that regions do not alias."""
+    """Verifica que as regiões não se sobrepõem."""
     mem = await start(dut)
     f, s = FLASH + 0x1230, SDRAM + 0x1230
     for a in (f, s):
         v, waited = await access(dut, a)
         check_true(v == word(a) and waited > LAT)
     check_equal([x >> 28 for x, _ in mem.reads], [0x2, 0x4])
-    v, waited = await access(dut, f)  # the SDRAM line took the slot
+    v, waited = await access(dut, f)  # A linha da SDRAM tomou o lugar
     check_true(v == word(f) and waited > LAT)
 
 
 @cocotb.test()
 async def test_a_sdram_store_still_updates_the_line(dut: Dut):
-    """Check that a sdram store still updates the line."""
+    """Verifica que um store na sdram ainda atualiza a linha."""
     mem = await start(dut)
     a = SDRAM + 0x500
     await access(dut, a)
@@ -204,14 +199,14 @@ async def test_a_sdram_store_still_updates_the_line(dut: Dut):
 
 @cocotb.test()
 async def test_a_bypassed_load_goes_to_memory_every_time(dut: Dut):
-    """Check that a bypassed load goes to memory every time."""
+    """Verifica que um load com bypass vai à memória sempre."""
     mem = await start(dut)
     a = SDRAM + 0x3FFF008
     dut.i_bypass.value = 1
     for _ in range(2):
         v, _ = await access(dut, a)
         check_equal(v, word(a))
-    # a word read per access, never a line, and nothing was kept
+    # Uma palavra lida por acesso, nunca uma linha, e nada ficou.
     check_equal(mem.reads, [(a, 0), (a, 0)])
     dut.i_bypass.value = 0
     v, waited = await access(dut, a)
@@ -223,14 +218,14 @@ async def test_a_bypassed_load_goes_to_memory_every_time(dut: Dut):
 
 @cocotb.test()
 async def test_a_bypassed_store_does_not_update_the_line(dut: Dut):
-    """Check that a bypassed store does not update the line."""
+    """Verifica que um store com bypass não atualiza a linha."""
     mem = await start(dut)
     a = SDRAM + 0x600
-    await access(dut, a)  # the line is in
+    await access(dut, a)  # A linha entrou
     dut.i_bypass.value = 1
     await access(
         dut, a, wr=0x0BADF00D
-    )  # the host owns this word: only passed on
+    )  # O host é dono desta palavra, que só é repassada
     dut.i_bypass.value = 0
     v, hit = await access(dut, a)
     check_true(v == word(a) and hit <= HIT_CLOCKS)
@@ -238,7 +233,7 @@ async def test_a_bypassed_store_does_not_update_the_line(dut: Dut):
 
 
 async def count_misses(dut: Dut, cycles: int):
-    """Count the miss pulses seen in a number of clocks."""
+    """Conta os pulsos de erro vistos em um número de ciclos."""
     seen = 0
     for _ in range(cycles):
         await RisingEdge(dut.i_clk)
@@ -249,11 +244,11 @@ async def count_misses(dut: Dut, cycles: int):
 
 @cocotb.test()
 async def test_one_miss_pulse_per_filled_line(dut: Dut):
-    """Check that one miss pulse per filled line."""
+    """Verifica que há um pulso de erro por linha preenchida."""
     await start(dut)
     monitor = cocotb.start_soon(count_misses(dut, 600))
     await access(dut, FLASH + 0x100)
-    await access(dut, FLASH + 0x104)  # same line
+    await access(dut, FLASH + 0x104)  # Mesma linha
     await access(dut, SDRAM + 0x100)
-    await access(dut, SDRAM + 0x100, wr=7)  # a store: no fill
+    await access(dut, SDRAM + 0x100, wr=7)  # Um store, sem preenchimento
     check_equal(await monitor, 2)

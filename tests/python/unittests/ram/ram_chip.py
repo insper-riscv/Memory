@@ -1,9 +1,8 @@
-"""ram_chip.
+"""O ram_chip.
 
-The RAM model that stands for the SDRAM of the board in the simulated
-platforms: both ports, bytes, lines, the window and the contract of the
-bridge (ready stays up until advance, the data changes on advance).
-
+O modelo de RAM que faz o papel da SDRAM da placa nas plataformas
+simuladas, com as duas portas, bytes, linhas, a janela e o contrato do
+bridge (o ready fica alto até o advance e o dado muda no advance).
 """
 
 import cocotb
@@ -14,17 +13,17 @@ from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
 
 BASE = 0x40000000
-LATENCY = 8  # the generic's default
-WINDOW = 1 << 20  # 1 MB
+LATENCY = 8  # O valor padrão do generic.
+WINDOW = 1 << 20  # 1 MB.
 
 
 def word(addr: int) -> int:
-    """Return a data word that depends on its address."""
+    """Devolve uma palavra de dado que depende do endereço."""
     return ((addr * 2654435761) ^ 0x5A5A0000) & 0xFFFFFFFF
 
 
 async def start(dut: Dut):
-    """Start the clock and reset the DUT."""
+    """Inicia o clock e reinicia o DUT."""
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     dut.i_rst.value = 1
     for name in ("i_rden", "i_wren", "i_mem_advance", "i_line"):
@@ -46,10 +45,9 @@ async def start(dut: Dut):
 
 
 async def finish(dut: Dut, addr: int, timeout: int = 100):
-    """Hold the access of the data port until ready, then advance.
+    """Segura o acesso da porta de dados até o ready e então avança.
 
-    Returns (word 0, words 1 to 3, clocks until ready).
-
+    Devolve (palavra 0, palavras 1 a 3, clocks até o ready).
     """
     dut.i_addr.value = addr
     for n in range(1, timeout):
@@ -59,7 +57,7 @@ async def finish(dut: Dut, addr: int, timeout: int = 100):
             dut.i_mem_advance.value = 1
             await RisingEdge(dut.i_clk)
             await Timer(1, unit="ns")
-            # the data of the access shows up on the edge of advance
+            # O dado do acesso aparece na borda do advance.
             result = (int(dut.o_rdata.value), int(dut.o_rdata_x.value), n)
             dut.i_mem_advance.value = 0
             dut.i_rden.value = 0
@@ -70,7 +68,7 @@ async def finish(dut: Dut, addr: int, timeout: int = 100):
 
 
 async def load(dut: Dut, addr: int, line: bool = False):
-    """Read a word, or a line, through the data port."""
+    """Lê uma palavra, ou uma linha, pela porta de dados."""
     dut.i_line.value = int(line)
     dut.i_rden.value = 1
     return await finish(dut, addr)
@@ -83,7 +81,10 @@ async def store(
     be: int = 0xF,
     words_x: int | None = None,
 ):
-    """Write a word, or a line when words_x holds words 1 to 3."""
+    """Escreve uma palavra, ou uma linha com words_x preenchido.
+
+    O words_x guarda as palavras 1 a 3 da linha.
+    """
     dut.i_line.value = int(words_x is not None)
     dut.i_wdata.value = value
     dut.i_byteena.value = be
@@ -95,10 +96,9 @@ async def store(
 async def instruction(
     dut: Dut, addr: int, line: bool = False, timeout: int = 100
 ):
-    """One access of the instruction port.
+    """Faz um acesso da porta de instruções.
 
-    Returns (word 0, words 1 to 3, clocks until ready).
-
+    Devolve (palavra 0, palavras 1 a 3, clocks até o ready).
     """
     dut.i_ins_addr.value = addr
     dut.i_ins_line.value = int(line)
@@ -123,7 +123,7 @@ async def instruction(
 
 
 async def debug_word(dut: Dut, index: int) -> int:
-    """Read a word of the chip through the debug port."""
+    """Lê uma palavra do chip pela porta de debug."""
     dut.i_dbg_word_addr.value = index
     await RisingEdge(dut.i_clk)
     await Timer(1, unit="ns")
@@ -132,7 +132,7 @@ async def debug_word(dut: Dut, index: int) -> int:
 
 @cocotb.test()
 async def test_a_word_is_written_and_read_back(dut: Dut):
-    """Check that a stored word comes back and takes the latency."""
+    """Verifica que uma palavra guardada volta e leva a latência."""
     await start(dut)
     _, _, waited = await store(dut, BASE + 0x100, 0xDEADBEEF)
     check_true(waited >= LATENCY, f"the store took only {waited} clocks")
@@ -144,7 +144,7 @@ async def test_a_word_is_written_and_read_back(dut: Dut):
 
 @cocotb.test()
 async def test_byte_enables_keep_the_other_bytes(dut: Dut):
-    """Check that only the enabled bytes change."""
+    """Verifica que só os bytes habilitados mudam."""
     await start(dut)
     a = BASE + 0x40
     await store(dut, a, 0x11223344)
@@ -155,7 +155,7 @@ async def test_byte_enables_keep_the_other_bytes(dut: Dut):
 
 @cocotb.test()
 async def test_a_line_is_written_and_read_back(dut: Dut):
-    """Check that a line write and a line read move four words."""
+    """Verifica que uma linha escrita e lida move quatro palavras."""
     await start(dut)
     a = BASE + 0x200
     words = [word(a + 4 * i) for i in range(4)]
@@ -174,7 +174,7 @@ async def test_a_line_is_written_and_read_back(dut: Dut):
 
 @cocotb.test()
 async def test_the_read_data_changes_on_advance(dut: Dut):
-    """Check that ready holds, and the data changes only on advance."""
+    """Verifica que o ready se mantém e o dado só muda no advance."""
     await start(dut)
     await store(dut, BASE + 0x10, 0x1111)
     await store(dut, BASE + 0x14, 0x2222)
@@ -199,7 +199,7 @@ async def test_the_read_data_changes_on_advance(dut: Dut):
 async def test_the_instruction_port_sees_the_stores_of_the_data_port(
     dut: Dut,
 ):
-    """Check that a store is fetched, as a line and as a word."""
+    """Verifica que um store é buscado, como linha e como palavra."""
     await start(dut)
     a = BASE + 0x300
     for i in range(4):
@@ -216,7 +216,7 @@ async def test_the_instruction_port_sees_the_stores_of_the_data_port(
 
 @cocotb.test()
 async def test_outside_the_window_reads_zero_and_drops_stores(dut: Dut):
-    """Check that the 1 MB window ends where it should."""
+    """Verifica que a janela de 1 MB termina onde deveria."""
     await start(dut)
     inside = BASE + WINDOW - 4
     outside = BASE + WINDOW

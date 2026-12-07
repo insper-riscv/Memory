@@ -96,7 +96,7 @@ begin
 
     o_mem_q <= q_b;
 
-    u_flash : entity work.flash_simulation
+    inst_flash : entity work.flash_simulation
         generic map (
             size_bytes => size_bytes, rom_file => rom_file
         )
@@ -113,7 +113,7 @@ begin
             o_q_b       => q_b
         );
 
-    u_loader : entity work.flash_loader
+    inst_loader : entity work.flash_loader
         generic map (
             addr_width => ADDR_WIDTH
         )
@@ -138,7 +138,7 @@ begin
             i_q_b         => q_b
         );
 
-    u_jtag : entity work.flash_jtag_core
+    inst_jtag : entity work.flash_jtag_core
         port map (
             i_tck        => i_jtag_tck,
             i_tdi        => i_jtag_tdi,

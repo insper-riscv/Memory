@@ -1,12 +1,11 @@
-"""axi_master_bridge, alone, against a Python AXI4 slave.
+"""Testes do axi_master_bridge contra um escravo AXI4 em Python.
 
-The testbench plays the core (the word contract: the access stays on the
-ports, ready rises when it ends and stays up until the advance) and the
-AXI4 slave behind the port. A word is one beat, a line is a burst of
-four beats, INCR, 4 bytes; the bridge keeps one transaction at a time,
-holds the address and the data stable while a valid is up and takes the
-response only after its request was accepted.
-
+O testbench faz o papel do núcleo (o contrato de palavra: o acesso fica
+nas portas, o ready sobe quando ele termina e fica alto até o advance)
+e do escravo AXI4 atrás da porta. Uma palavra é um beat e uma linha é
+um burst de quatro beats, INCR, 4 bytes. A ponte mantém uma transação
+por vez, segura o endereço e o dado estáveis enquanto um valid está
+alto e só aceita a resposta depois que seu pedido foi aceito.
 """
 
 from typing import Any
@@ -21,25 +20,31 @@ from tests.python.unittests.dut import Dut
 SETTLE_NS = 1
 BASE = 0x40000000
 OKAY, SLVERR = 0, 2
-LAST_BEAT = 3  # index of the last beat of a line
-CLOCKS = 80  # clocks an access may take
+# Índice do último beat de uma linha.
+LAST_BEAT = 3
+# Clocks que um acesso pode levar.
+CLOCKS = 80
 WORD_MASK = 0xFFFFFFFF
 
 
 def word_at(addr: int) -> int:
-    """Return the word the slave holds at a byte address."""
+    """Devolve a palavra que o escravo guarda em um endereço de byte."""
     return (0xD0000000 + (addr >> 2) * 0x10001) & WORD_MASK
 
 
 class Slave:
-    """The AXI4 slave: it records the requests and answers them."""
+    """Escravo AXI4 que registra os pedidos e os responde.
+
+    O `stall` é o número de clocks com ready baixo a cada aceite.
+    """
 
     def __init__(self, stall: int = 0) -> None:
-        """Start the slave; `stall` clocks of ready low per accept."""
+        """Inicializa Slave."""
         self.stall = stall
         self.bresp = OKAY
         self.rresp = OKAY
-        self.rlast_at: int | None = None  # beat index; None = the last
+        # Índice do beat com rlast, ou None para o último beat.
+        self.rlast_at: int | None = None
         self.early_b = False
         self.aw: list[tuple[int, ...]] = []
         self.w: list[tuple[int, int, int]] = []
@@ -55,23 +60,23 @@ class Slave:
 
     @staticmethod
     def get(dut: Dut, name: str) -> int:
-        """Return the value of a port."""
+        """Devolve o valor de uma porta."""
         return int(getattr(dut, name).value)
 
     def request(self, dut: Dut, channel: str) -> tuple[int, ...]:
-        """Return the fields of an address channel: addr, len, ..."""
+        """Devolve os campos de um canal de endereço: addr, len, ..."""
         names = ("addr", "len", "size", "burst", "prot")
         return tuple(self.get(dut, f"o_m_{channel}{n}") for n in names)
 
     def taken(self, dut: Dut, channel: str) -> bool:
-        """Tell whether a channel completes a transfer at this edge."""
+        """Diz se um canal completa uma transferência nesta borda."""
         return bool(
             self.get(dut, f"o_m_{channel}valid")
             and self.get(dut, f"i_m_{channel}ready")
         )
 
     async def run(self, dut: Dut) -> None:
-        """Sample the ports at every edge and drive the answers."""
+        """Amostra as portas a cada borda e aciona as respostas."""
         while True:
             await RisingEdge(dut.i_clk)
             self.check_stable(dut)
@@ -84,7 +89,7 @@ class Slave:
             self.drive_read(dut)
 
     def check_stable(self, dut: Dut) -> None:
-        """Record a payload that moved while its valid was not taken."""
+        """Registra um payload que mudou com o valid pendente."""
         payloads = {
             "aw": ("awaddr", "awlen"),
             "w": ("wdata", "wstrb"),
@@ -103,7 +108,7 @@ class Slave:
                 self.held[channel] = snap
 
     def sample_write(self, dut: Dut) -> None:
-        """Record the AW and W transfers and schedule the response."""
+        """Registra as transferências AW e W e agenda a resposta."""
         if self.taken(dut, "aw"):
             self.aw.append(self.request(dut, "aw"))
             self.waits["aw"] = self.stall
@@ -123,7 +128,7 @@ class Slave:
             self.b_pending = bool(last) and not self.early_b
 
     def sample_read(self, dut: Dut) -> None:
-        """Record the AR transfer and start the read burst."""
+        """Registra a transferência AR e inicia o burst de leitura."""
         if self.taken(dut, "ar"):
             self.ar.append(self.request(dut, "ar"))
             self.beats_wanted = self.get(dut, "o_m_arlen") + 1
@@ -132,7 +137,7 @@ class Slave:
             self.waits["ar"] = self.stall
 
     def drive_b(self, dut: Dut) -> None:
-        """Offer the write response and watch when it is taken."""
+        """Oferece a resposta de escrita e observa quando é aceita."""
         busy = self.get(dut, "o_m_awvalid") or self.get(dut, "o_m_wvalid")
         bvalid = self.get(dut, "i_m_bvalid")
         bready = self.get(dut, "o_m_bready")
@@ -146,7 +151,7 @@ class Slave:
             self.b_pending = False
 
     def drive_read(self, dut: Dut) -> None:
-        """Offer the beats of the read burst in progress."""
+        """Oferece os beats do burst de leitura em andamento."""
         if self.get(dut, "i_m_rvalid") and self.get(dut, "o_m_rready"):
             self.beat += 1
         if self.beat < self.beats_wanted:
@@ -165,7 +170,7 @@ class Slave:
 
 
 async def setup(dut: Dut, stall: int = 0) -> Slave:
-    """Reset the bridge and start the clock and the slave."""
+    """Reseta a ponte e inicia o clock e o escravo."""
     slave = Slave(stall)
     idle = {
         "i_rst": 1,
@@ -196,13 +201,13 @@ async def setup(dut: Dut, stall: int = 0) -> Slave:
 
 
 def request(dut: Dut, write: bool | None) -> None:
-    """Ask the bridge for a write, a read, or nothing (None)."""
+    """Pede à ponte uma escrita, uma leitura ou nada (None)."""
     levels = {"i_wren": write is True, "i_rden": write is False}
     for name, level in levels.items():
         getattr(dut, name).value = int(level)
 
 
-async def access(  # noqa: PLR0913
+async def access(
     dut: Dut,
     addr: int,
     *,
@@ -214,7 +219,7 @@ async def access(  # noqa: PLR0913
     be_x: int = 0,
     advance_after: int = 0,
 ):
-    """Run one access; return (rdata, rdata_x, err, clocks)."""
+    """Roda um acesso e devolve (rdata, rdata_x, err, clocks)."""
     dut.i_addr.value = addr
     dut.i_wdata.value = data
     dut.i_byteena.value = be
@@ -222,13 +227,15 @@ async def access(  # noqa: PLR0913
     dut.i_byteena_x.value = be_x
     dut.i_line.value = int(line)
     request(dut, write)
-    for n in range(1, CLOCKS):  # noqa: B007
+    clocks = 1
+    while True:
         await RisingEdge(dut.i_clk)
         await Timer(SETTLE_NS, unit="ns")
         if int(dut.o_ready.value):
             break
-    else:
-        raise AssertionError("the access never finished")
+        clocks += 1
+        if clocks >= CLOCKS:
+            raise AssertionError("the access never finished")
     err = int(dut.o_err.value)
     for _ in range(advance_after):
         await RisingEdge(dut.i_clk)
@@ -239,12 +246,12 @@ async def access(  # noqa: PLR0913
     await RisingEdge(dut.i_clk)
     await Timer(SETTLE_NS, unit="ns")
     dut.i_mem_advance.value = 0
-    return int(dut.o_rdata.value), int(dut.o_rdata_x.value), err, n
+    return int(dut.o_rdata.value), int(dut.o_rdata_x.value), err, clocks
 
 
 @cocotb.test()
 async def test_a_word_write_is_one_beat(dut: Dut):
-    """Check the AW and W fields of a word write and the end of it."""
+    """Verifica os campos AW e W de uma escrita de palavra e seu fim."""
     slave = await setup(dut)
     _, _, err, _ = await access(
         dut, BASE + 0x1236, write=True, data=0xCAFEF00D, be=0x6
@@ -257,7 +264,7 @@ async def test_a_word_write_is_one_beat(dut: Dut):
 
 @cocotb.test()
 async def test_a_word_read_returns_the_word_on_the_advance(dut: Dut):
-    """Check the AR fields and the data showing with the advance."""
+    """Verifica os campos AR e o dado que aparece com o advance."""
     slave = await setup(dut)
     dut.i_addr.value = BASE + 0x40
     first = await access(dut, BASE + 0x40, write=False)
@@ -282,7 +289,7 @@ async def test_a_word_read_returns_the_word_on_the_advance(dut: Dut):
 
 @cocotb.test()
 async def test_a_line_write_is_a_burst_of_four(dut: Dut):
-    """Check the burst fields, the order of the beats and wlast."""
+    """Verifica os campos do burst, a ordem dos beats e o wlast."""
     slave = await setup(dut)
     words = [0x11110000, 0x22220001, 0x33330002, 0x44440003]
     strobes = [0xF, 0x3, 0xC, 0x9]
@@ -305,7 +312,7 @@ async def test_a_line_write_is_a_burst_of_four(dut: Dut):
 
 @cocotb.test()
 async def test_a_line_read_is_a_burst_of_four(dut: Dut):
-    """Check the burst request and the four words delivered."""
+    """Verifica o pedido de burst e as quatro palavras entregues."""
     slave = await setup(dut)
     base = BASE + 0x3000
     value, extra, err, _ = await access(dut, base, write=False, line=True)
@@ -322,7 +329,7 @@ async def test_a_line_read_is_a_burst_of_four(dut: Dut):
 
 @cocotb.test()
 async def test_a_slow_slave_sees_stable_requests(dut: Dut):
-    """Check ready stalls and the stability of valid."""
+    """Verifica as pausas do ready e a estabilidade do valid."""
     slave = await setup(dut, stall=3)
     base = BASE + 0x4000
     await access(
@@ -344,7 +351,7 @@ async def test_a_slow_slave_sees_stable_requests(dut: Dut):
 
 @cocotb.test()
 async def test_the_ready_waits_for_the_advance(dut: Dut):
-    """Check that ready stays up until the advance."""
+    """Verifica se o ready fica alto até o advance."""
     slave = await setup(dut)
     await access(dut, BASE + 0x80, write=False, advance_after=6)
     check_equal(len(slave.ar), 1, "one request for one access")
@@ -352,7 +359,7 @@ async def test_the_ready_waits_for_the_advance(dut: Dut):
 
 @cocotb.test()
 async def test_an_error_response_is_reported(dut: Dut):
-    """Check err with SLVERR in B, in R and with a wrong rlast."""
+    """Verifica o err com SLVERR em B, em R e com rlast errado."""
     slave = await setup(dut)
     cases: list[tuple[str, dict[str, Any], dict[str, Any], int]] = [
         ("SLVERR in B", {"bresp": SLVERR}, {"write": True, "data": 1}, 1),
@@ -371,7 +378,7 @@ async def test_an_error_response_is_reported(dut: Dut):
 
 @cocotb.test()
 async def test_a_response_before_the_request_is_not_taken(dut: Dut):
-    """Check that bready waits for AW and W to be accepted."""
+    """Verifica se o bready espera AW e W serem aceitos."""
     slave = await setup(dut, stall=4)
     slave.early_b = True
     await access(dut, BASE + 0x90, write=True, data=0x1234)

@@ -104,13 +104,13 @@ entity icache is
         i_rst     : in    std_logic;
 
         -- Endereço de busca (o PC).
-        i_addr         : in    addr_t;
+        i_addr         : in    addr_st;
         -- O endereço de busca pertence à FLASH ou à SDRAM ('1').
         i_sel          : in    std_logic;
         -- A instrução em o_data é a do endereço atual ('1').
         o_ready        : out   std_logic;
         -- Instrução buscada.
-        o_data         : out   word_t;
+        o_data         : out   word_st;
         -- Pulso que derruba todas as linhas da cache.
         i_invalidate   : in    std_logic                     := '0';
         -- Pulso de um ciclo no início de cada preenchimento de linha (uma falha da cache).
@@ -118,12 +118,12 @@ entity icache is
         -- Pulso que derruba as linhas da região de i_inval_first a i_inval_last.
         i_inval_region : in    std_logic                     := '0';
         -- Primeiro endereço de byte da região a derrubar.
-        i_inval_first  : in    addr_t := (others => '0');
+        i_inval_first  : in    addr_st := (others => '0');
         -- Último endereço de byte da região a derrubar (incluído).
-        i_inval_last   : in    addr_t := (others => '0');
+        i_inval_last   : in    addr_st := (others => '0');
 
         -- Lado da memória: endereço do acesso.
-        o_d_addr    : out   addr_t;
+        o_d_addr    : out   addr_st;
         -- Lado da memória: pedido de leitura ('1').
         o_d_rden    : out   std_logic;
         -- Lado da memória: o pipeline avançou, o acesso pode ser concluído.
@@ -131,7 +131,7 @@ entity icache is
         -- Lado da memória: acesso concluído, dado lido válido ('1').
         i_d_ready   : in    std_logic;
         -- Lado da memória: dado lido.
-        i_d_rdata   : in    word_t;
+        i_d_rdata   : in    word_st;
         -- Lado da memória: acesso de linha de quatro palavras ('1').
         o_d_line    : out   std_logic;
         -- Lado da memória: palavras 1 a 3 do dado lido da linha.
@@ -173,7 +173,7 @@ architecture rtl of icache is
     constant TAG_LOW    : natural := INDEX_BITS + 4;
 
     -- Memória de dados: quatro palavras por linha.
-    type data_t is array(0 to 4 * LINES - 1) of word_t;
+    type data_t is array(0 to 4 * LINES - 1) of word_st;
 
     -- Memória de tags: uma tag por linha (região e bits window_bits-1 até o fim do índice).
     type tag_t is array(0 to LINES - 1) of std_logic_vector(TAG_BITS - 1 downto 0);
@@ -199,7 +199,7 @@ architecture rtl of icache is
     -- Endereço de escrita da memória de dados, registrado.
     signal w_ram_wa   : std_logic_vector(INDEX_BITS + 1 downto 0) := (others => '0');
     -- Dado de escrita da memória de dados, registrado.
-    signal w_data     : word_t             := (others => '0');
+    signal w_data     : word_st             := (others => '0');
     -- Habilitação de escrita da memória de tags, registrada.
     signal w_tag_we   : std_logic                                 := '0';
     -- Índice de escrita da memória de tags, registrado.
@@ -220,13 +220,13 @@ architecture rtl of icache is
     signal valid_wd   : std_logic;
 
     -- Palavra lida da memória de dados (leitura registrada).
-    signal ram_rd   : word_t           := (others => '0');
+    signal ram_rd   : word_st           := (others => '0');
     -- Tag lida da memória de tags (leitura registrada).
     signal tag_rd   : std_logic_vector(TAG_BITS - 1 downto 0) := (others => '0');
     -- Validade da linha lida (registrada).
     signal valid_rd : std_logic                               := '0';
     -- Endereço que estava em addr na última borda.
-    signal addr_q   : addr_t           := (others => '0');
+    signal addr_q   : addr_st           := (others => '0');
     -- Valor de sel na última borda.
     signal sel_q    : std_logic                               := '0';
     -- Seleção efetiva do endereço registrado: sel_q, ou a decodificação do endereço registrado com sel_from_kib.
@@ -250,13 +250,13 @@ architecture rtl of icache is
     -- A consulta do ciclo anterior errou: registrada, tira a leitura da tag do caminho até a máquina de estados.
     signal miss_q     : std_logic                         := '0';
     -- Endereço da falha, copiado do endereço registrado sem lógica; a tag e o índice do preenchimento saem dele.
-    signal miss_a     : addr_t     := (others => '0');
+    signal miss_a     : addr_st     := (others => '0');
     -- O endereço registrado é o de i_addr (ou a conferência está desligada).
     signal addr_same  : std_logic;
     -- Palavra da linha em preenchimento.
     signal cnt        : unsigned(1 downto 0)              := (others => '0');
     -- Palavra da linha que acabou de chegar da memória.
-    signal fill_w     : word_t;
+    signal fill_w     : word_st;
     -- Há um pedido de invalidação por região a aplicar neste ciclo.
     signal rq_v       : std_logic                         := '0';
     -- Índice da primeira linha do pedido de invalidação por região.
@@ -284,7 +284,7 @@ architecture rtl of icache is
     -- Pedido de linha ao lado da memória (registrado).
     signal d_line_i   : std_logic                         := '0';
     -- Endereço do pedido ao lado da memória (registrado).
-    signal d_addr_i   : addr_t     := (others => '0');
+    signal d_addr_i   : addr_st     := (others => '0');
 
 begin
 
@@ -321,7 +321,7 @@ begin
     -- Os controles, o endereço e o dado das escritas saem de registradores do clock do core: o caminho até as RAMs (no
     -- clock de busca) deixa de passar pela lógica da máquina e pelo roteador da memória. A escrita acontece um ciclo
     -- depois do estado que a pede.
-    p_write_regs : process (i_clk_cpu) is
+    proc_write_regs : process (i_clk_cpu) is
     begin
 
         if rising_edge(i_clk_cpu) then
@@ -342,9 +342,9 @@ begin
             w_valid_wd <= valid_wd;
         end if;
 
-    end process p_write_regs;
+    end process proc_write_regs;
 
-    p_ram_read : process (i_clk) is
+    proc_ram_read : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -364,7 +364,7 @@ begin
             end if;
         end if;
 
-    end process p_ram_read;
+    end process proc_ram_read;
 
     o_miss <= '1' when st = S_FILL_REQ else '0';
 
@@ -373,7 +373,7 @@ begin
     o_d_line    <= d_line_i;
     o_d_advance <= i_d_ready;
 
-    p_cache_fsm : process (i_clk_cpu) is
+    proc_cache_fsm : process (i_clk_cpu) is
 
         -- Linhas da região pedida menos uma, em linhas de 16 bytes.
         variable span_m1 : unsigned(27 downto 0);
@@ -534,6 +534,6 @@ begin
             end if;
         end if;
 
-    end process p_cache_fsm;
+    end process proc_cache_fsm;
 
 end architecture rtl;

@@ -1,19 +1,20 @@
-"""AXI4 burst helpers of the Memory tests.
+"""Auxiliares de burst AXI4 dos testes da Memory.
 
-The master side of a write burst and of a read burst, played by the
-testbench against an AXI4 slave port.
+O lado mestre de um burst de escrita e de um de leitura, feito pelo
+testbench contra uma porta escrava AXI4.
 """
 
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.dut import Dut
 
-AW_DELAY = 2  # clocks W is offered before AW in a burst
+# Clocks em que o W é oferecido antes do AW em um burst.
+AW_DELAY = 2
 OKAY = 0
 
 
 async def write_response(dut: Dut, tries: int):
-    """Take the write response within a number of clocks."""
+    """Recebe a resposta de escrita dentro de um número de clocks."""
     dut.i_s_bready.value = 1
     for _ in range(tries):
         await Timer(1, unit="ns")
@@ -30,7 +31,7 @@ async def write_response(dut: Dut, tries: int):
 async def burst_clock(
     dut: Dut, beats: list[tuple[int, int]], i: int, w_first: bool, cycle: int
 ):
-    """Offer beat i for one clock; return (aw_taken, w_taken)."""
+    """Oferece o beat i por um clock e devolve (aw_taken, w_taken)."""
     data, strb = beats[i]
     dut.i_s_wdata.value = data
     dut.i_s_wstrb.value = strb
@@ -47,7 +48,7 @@ async def burst_clock(
     return bool(aw_hs), bool(w_hs)
 
 
-async def write_burst(  # noqa: PLR0913, PLR0917
+async def write_burst(
     dut: Dut,
     addr: int,
     beats: list[tuple[int, int]],
@@ -55,9 +56,9 @@ async def write_burst(  # noqa: PLR0913, PLR0917
     size: int = 2,
     burst: int = 1,
 ):
-    """Write a burst of len(beats) beats of (data, strobes).
+    """Escreve um burst de len(beats) beats de (dado, strobes).
 
-    Return the response.
+    Devolve a resposta.
     """
     dut.i_s_awaddr.value = addr
     dut.i_s_awlen.value = len(beats) - 1
@@ -86,7 +87,7 @@ async def write_burst(  # noqa: PLR0913, PLR0917
 
 
 async def _request_read(dut: Dut, addr: int, n: int, size: int, burst: int):
-    """Drive the address of a read burst until it is accepted."""
+    """Aciona o endereço de um burst de leitura até ser aceito."""
     dut.i_s_araddr.value = addr
     dut.i_s_arlen.value = n - 1
     dut.i_s_arsize.value = size
@@ -110,7 +111,7 @@ async def _request_read(dut: Dut, addr: int, n: int, size: int, burst: int):
 async def read_burst(
     dut: Dut, addr: int, n: int, size: int = 2, burst: int = 1
 ):
-    """Read a burst of n beats; return [(data, resp, last)]."""
+    """Lê um burst de n beats e devolve [(dado, resp, last)]."""
     await _request_read(dut, addr, n, size, burst)
     dut.i_s_rready.value = 1
     got: list[tuple[int, int, int]] = []

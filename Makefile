@@ -24,7 +24,7 @@ test:
 # (docs/DCACHE_AXI.md), all at once: needs yosys, sby and the solver, in the toolchain image. FORMAL_ENGINE
 # chooses the engine (yices, bitwuzla or abc-bmc3; default bitwuzla), and FORMAL_JOBS limits the
 # proofs that run at the same time (default: the number of cores, up to 8). The results of the engine go to
-# build/formal-results, for formal/aggregate.sh.
+# build/formal-results, for formal/aggregate.py.
 formal:
 	bash formal/all.sh
 

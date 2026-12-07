@@ -1,10 +1,10 @@
-"""mem_region_router with a FLASH of many MiB in the SDRAM chip.
+"""Testa o mem_region_router com uma FLASH de vários MiB no chip SDRAM.
 
-The FLASH starts after the 4 KiB of the BOOT_MEMORY and the window
-of the chip covers all of it (flash_window_kib = flash_end_kib -
-flash_base_kib), so a read far above the 1 MiB window of the default
-still reaches the chip. The test takes the size of the FLASH from the
-generics, and tests.json runs it with 16, 32 and 48 MiB.
+A FLASH começa após os 4 KiB da BOOT_MEMORY e a janela do chip cobre
+tudo (flash_window_kib = flash_end_kib - flash_base_kib), então uma
+leitura bem acima da janela padrão de 1 MiB ainda chega ao chip. O teste
+toma o tamanho da FLASH dos genéricos, e o tests.json o roda com 16, 32
+e 48 MiB.
 
 """
 
@@ -20,11 +20,11 @@ from tests.python.unittests.dut import Dut
 
 KIB = 1024
 MIB = 1 << 20
-LINE = 16  # bytes of a line
+LINE = 16  # Bytes de uma linha
 
 
 def edges(dut: Dut) -> tuple[int, int]:
-    """Return the first byte and the end (exclusive) of the FLASH."""
+    """Devolve o primeiro byte e o fim (exclusivo) da FLASH."""
     return (
         int(dut.flash_base_kib.value) * KIB,
         int(dut.flash_end_kib.value) * KIB,
@@ -33,7 +33,7 @@ def edges(dut: Dut) -> tuple[int, int]:
 
 @cocotb.test()
 async def test_reads_across_the_whole_flash_reach_the_chip(dut: Dut):
-    """The first line, one at 1 MiB and above, and the last line."""
+    """Verifica a primeira linha, uma em 1 MiB ou acima, e a última."""
     s, f = await start(dut)
     base, end = edges(dut)
     probes = [base, base + MIB, end // 2, end - LINE]
@@ -47,7 +47,7 @@ async def test_reads_across_the_whole_flash_reach_the_chip(dut: Dut):
 
 @cocotb.test()
 async def test_the_edges_of_the_region(dut: Dut):
-    """Below the FLASH and from its end on, the SDRAM answers."""
+    """Verifica que a SDRAM responde abaixo e acima da FLASH."""
     s, f = await start(dut)
     base, end = edges(dut)
     below, above = base - LINE, end
@@ -59,7 +59,7 @@ async def test_the_edges_of_the_region(dut: Dut):
 
 @cocotb.test()
 async def test_a_store_is_absorbed_anywhere_in_the_flash(dut: Dut):
-    """A store high in the FLASH never reaches the chip."""
+    """Verifica que um store no alto da FLASH nunca chega ao chip."""
     s, f = await start(dut)
     base, end = edges(dut)
     for addr in (base + 0x40, base + 2 * MIB, end - 0x40):

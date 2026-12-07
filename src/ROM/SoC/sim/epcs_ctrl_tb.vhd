@@ -57,7 +57,7 @@ architecture sim of epcs_ctrl_tb is
 
 begin
 
-    u_ctrl : entity work.epcs_ctrl
+    inst_ctrl : entity work.epcs_ctrl
         generic map (
             size_bytes => size_bytes,
             user_base  => user_base,
@@ -78,7 +78,7 @@ begin
             i_miso     => miso
         );
 
-    u_chip : entity work.epcs_model
+    inst_chip : entity work.epcs_model
         generic map (
             size_bytes    => size_bytes,
             protect_below => user_base

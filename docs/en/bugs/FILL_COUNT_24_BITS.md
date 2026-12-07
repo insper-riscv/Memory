@@ -39,3 +39,7 @@ checks the register after setting $2^{24}$ and $2^{24} - 1$ without running the 
 A count that can equal the size of the thing it counts needs one bit more than an index into
 it. The same mistake hides in any "all of it" request, and a command that does nothing for a
 bad value should report an error, not success.
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

@@ -1,8 +1,8 @@
 """flash_simulation.
 
-The two-port model of the internal FLASH, alone: both ports read with a
-latency of one clock, only port B writes, and the content starts from
-the file of the generic.
+O modelo de duas portas da FLASH interna, isolado: as duas portas leem
+com latência de um clock, só a porta B escreve e o conteúdo parte do
+arquivo do generic.
 
 """
 
@@ -13,12 +13,12 @@ from cocotb.triggers import RisingEdge, Timer
 from tests.python.unittests.checks import check_equal
 from tests.python.unittests.dut import Dut
 
-INIT_WORDS = 11  # words of the file the memory starts from
-SETTLE_NS = 1  # time for the registered outputs to settle after an edge
+INIT_WORDS = 11  # Palavras do arquivo de que a memória parte.
+SETTLE_NS = 1  # Tempo para as saídas registradas assentarem após a borda.
 
 
 async def start(dut: Dut) -> None:
-    """Start the two clocks and park the inputs."""
+    """Inicia os dois clocks e estaciona as entradas."""
     cocotb.start_soon(Clock(dut.i_clk_a, 10, unit="ns").start())
     cocotb.start_soon(Clock(dut.i_clk_b, 10, unit="ns").start())
     dut.i_address_a.value = 0
@@ -31,20 +31,20 @@ async def start(dut: Dut) -> None:
 
 
 async def edge(dut: Dut) -> None:
-    """Wait for a rising edge and let the outputs settle."""
+    """Espera uma borda de subida e deixa as saídas assentarem."""
     await RisingEdge(dut.i_clk_a)
     await Timer(SETTLE_NS, unit="ns")
 
 
 async def read_a(dut: Dut, index: int) -> int:
-    """Read a word by port A and return it one clock later."""
+    """Lê uma palavra pela porta A e a devolve um clock depois."""
     dut.i_address_a.value = index
     await edge(dut)
     return int(dut.o_q_a.value)
 
 
 async def read_b(dut: Dut, index: int) -> int:
-    """Read a word by port B and return it one clock later."""
+    """Lê uma palavra pela porta B e a devolve um clock depois."""
     dut.i_address_b.value = index
     dut.i_wren_b.value = 0
     await edge(dut)
@@ -52,7 +52,7 @@ async def read_b(dut: Dut, index: int) -> int:
 
 
 async def write_b(dut: Dut, index: int, value: int) -> None:
-    """Write a word by port B for one clock."""
+    """Escreve uma palavra pela porta B durante um clock."""
     dut.i_address_b.value = index
     dut.i_data_b.value = value
     dut.i_wren_b.value = 1
@@ -62,7 +62,7 @@ async def write_b(dut: Dut, index: int, value: int) -> None:
 
 @cocotb.test()
 async def test_both_ports_start_from_the_file(dut: Dut):
-    """Check that the words of the file come out of both ports."""
+    """Verifica que as palavras do arquivo saem pelas duas portas."""
     await start(dut)
     for index in range(INIT_WORDS):
         check_equal(await read_a(dut, index), index, f"port A word {index}")
@@ -71,7 +71,7 @@ async def test_both_ports_start_from_the_file(dut: Dut):
 
 @cocotb.test()
 async def test_words_after_the_file_start_zeroed(dut: Dut):
-    """Check that the words the file does not have read as zero."""
+    """Verifica que as palavras ausentes do arquivo leem como zero."""
     await start(dut)
     for index in (INIT_WORDS, INIT_WORDS + 1, 100, 1023):
         check_equal(await read_a(dut, index), 0, f"port A word {index}")
@@ -80,7 +80,7 @@ async def test_words_after_the_file_start_zeroed(dut: Dut):
 
 @cocotb.test()
 async def test_the_read_takes_one_clock(dut: Dut):
-    """Check that the address of a clock gives the word in the next."""
+    """Verifica que o endereço de um clock dá a palavra no seguinte."""
     await start(dut)
     dut.i_address_a.value = 3
     dut.i_address_b.value = 4
@@ -93,7 +93,7 @@ async def test_the_read_takes_one_clock(dut: Dut):
 
 @cocotb.test()
 async def test_a_write_by_port_b_is_read_by_both_ports(dut: Dut):
-    """Check that a stored word is seen by A and by B."""
+    """Verifica que uma palavra gravada é vista por A e por B."""
     await start(dut)
     await write_b(dut, 200, 0xCAFEF00D)
     check_equal(await read_a(dut, 200), 0xCAFEF00D)
@@ -104,7 +104,7 @@ async def test_a_write_by_port_b_is_read_by_both_ports(dut: Dut):
 
 @cocotb.test()
 async def test_a_write_shows_the_new_word_on_port_b(dut: Dut):
-    """Check that port B returns the word it is writing."""
+    """Verifica que a porta B devolve a palavra que está escrevendo."""
     await start(dut)
     dut.i_address_b.value = 5
     dut.i_data_b.value = 0x12345678
@@ -115,7 +115,7 @@ async def test_a_write_shows_the_new_word_on_port_b(dut: Dut):
 
 @cocotb.test()
 async def test_the_write_enable_wins_over_the_read_enable(dut: Dut):
-    """Check that port B writes even with its read enable low."""
+    """Verifica que a porta B escreve mesmo sem habilitar a leitura."""
     await start(dut)
     dut.i_rden_b.value = 0
     await write_b(dut, 7, 0xA5A5A5A5)
@@ -125,7 +125,7 @@ async def test_the_write_enable_wins_over_the_read_enable(dut: Dut):
 
 @cocotb.test()
 async def test_a_low_read_enable_keeps_the_output(dut: Dut):
-    """Check that the output holds without a read enable."""
+    """Verifica que a saída se mantém sem habilitação de leitura."""
     await start(dut)
     check_equal(await read_a(dut, 2), 2)
     check_equal(await read_b(dut, 6), 6)

@@ -128,7 +128,7 @@ A escrita é uma transação como a leitura, com a mesma escolha de faixa e o me
 A instância abaixo junta dois chips, o primeiro de 1 MiB a partir de 4 KiB e o segundo de 8 MiB, este com a ponte da SDRAM.
 
 ```vhdl
-u_range : entity work.mem_range_decoder
+inst_range : entity work.mem_range_decoder
     generic map (
         slaves     => 2,
         base_kib   => 4,

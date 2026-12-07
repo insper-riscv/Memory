@@ -93,7 +93,7 @@ The data interface of the megafunction has one owner at a time. When the `max10_
 | Verification | Coverage |
 | :--- | :--- |
 | Entry `Max10Xip` of `tests/python/tests.json`, module `tests.python.unittests.rom.max10_xip`, on the `max10_xip_tb` bench and the `max10_flash_model`, with the `max10_flash` programming the content | Word and line against the programmed content from `base_word`; unaligned address aligned to the word or to the line; read outside the window with zero; a line takes four reads; the adapter never requests a write; random sequence of requests |
-| Formal proof `formal/max10_xip/run.sh` | See [blocks](../formal/blocks.md): each read carries the word address of the request inside the window, one at a time and in order, the request holds until the accept, the data delivered is that of the words read and a read outside the window does not touch the megafunction, with mutants |
+| Formal proof `formal/max10_xip/run.py` | See [blocks](../formal/blocks.md): each read carries the word address of the request inside the window, one at a time and in order, the request holds until the accept, the data delivered is that of the words read and a read outside the window does not touch the megafunction, with mutants |
 
 ## 6. Reference
 

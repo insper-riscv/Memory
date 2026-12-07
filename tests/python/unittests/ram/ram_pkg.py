@@ -1,7 +1,7 @@
-"""Cocotb tests for ram_pkg.
+"""Testes cocotb do ram_pkg.
 
-The offset of an address inside the window of a memory chip, with the
-base at zero and away from zero, and below the base.
+O offset de um endereço dentro da janela de um chip de memória, com a
+base em zero, longe de zero e abaixo da base.
 """
 
 import cocotb
@@ -16,7 +16,7 @@ MASK26 = (1 << 26) - 1
 
 
 async def offset(dut: Dut, addr: int, base_kib: int) -> int:
-    """Return window_offset for an address and a base."""
+    """Devolve window_offset para um endereço e uma base."""
     dut.i_addr.value = addr
     dut.i_base_kib.value = base_kib
     await Timer(1, unit="ns")
@@ -25,7 +25,7 @@ async def offset(dut: Dut, addr: int, base_kib: int) -> int:
 
 @cocotb.test()
 async def test_base_zero(dut: Dut):
-    """Check that a zero base leaves the low 26 bits of the address."""
+    """Verifica que a base zero deixa os 26 bits baixos do endereço."""
     for addr in (0, 4, 0xFFC, 0x3FFFFFF):
         check_equal(await offset(dut, addr, 0), addr, f"address {addr:#x}")
     check_equal(await offset(dut, 0x23FFFFFF, 0), 0x3FFFFFF, "bits above 26")
@@ -33,7 +33,7 @@ async def test_base_zero(dut: Dut):
 
 @cocotb.test()
 async def test_base_away_from_zero(dut: Dut):
-    """Check the offset at, after and far from a base of 512 KiB."""
+    """Verifica o offset junto, após e longe da base de 512 KiB."""
     base = 512
     for addr, wanted in (
         (base * KIB, 0),
@@ -46,7 +46,7 @@ async def test_base_away_from_zero(dut: Dut):
 
 @cocotb.test()
 async def test_below_the_base(dut: Dut):
-    """Check that an address below the base wraps around in 26 bits."""
+    """Verifica que um endereço abaixo da base dá a volta em 26 bits."""
     base = 512
     for addr in (base * KIB - 4, 0):
         wanted = (addr - base * KIB) & MASK26

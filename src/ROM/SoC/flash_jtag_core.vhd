@@ -133,7 +133,7 @@ begin
     done_tog_v(0) <= i_done_tog;
 
     -- Cruza o toggle de confirmação do domínio da porta B para tck.
-    u_sync_done : entity work.synchronizer
+    inst_sync_done : entity work.synchronizer
         generic map (
             stages => 2, data_width => 1
         )
@@ -150,7 +150,7 @@ begin
     o_data    <= data_r;
     o_tdo     <= sr(0) when ir = IR_CMD or ir = IR_STREAM else bypass;
 
-    p_jtag_shift : process (i_tck) is
+    proc_jtag_shift : process (i_tck) is
 
         -- Operação do comando que acabou de ser deslocado no CMD.
         variable cmd_op : std_logic_vector(3 downto 0);
@@ -217,6 +217,6 @@ begin
             end if;
         end if;
 
-    end process p_jtag_shift;
+    end process proc_jtag_shift;
 
 end architecture rtl;

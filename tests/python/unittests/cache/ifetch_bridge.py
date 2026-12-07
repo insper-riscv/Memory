@@ -1,8 +1,9 @@
-"""ifetch_bridge.
+"""Testa o ifetch_bridge.
 
-The cacheless instruction fetch bridge alone, against a memory model
-with a variable latency. The bridge asks for the 16-byte line that holds
-the fetch address, so sequential code pays the latency once per line.
+Cobre a ponte de busca de instruções sem cache, sozinha, contra um
+modelo de memória com latência variável. A ponte pede a linha de 16
+bytes que contém o endereço de busca, então o código sequencial paga a
+latência uma vez por linha.
 
 """
 
@@ -20,15 +21,18 @@ LINE_BYTES = 16
 
 
 def word(addr: int, version: int = 0) -> int:
-    """Return the content of the memory model at a word address."""
+    """Devolve o conteúdo do modelo de memória em um endereço."""
     return ((addr * 2654435761) ^ (0xA5A50000 + version)) & 0xFFFFFFFF
 
 
 class Memory:
-    """Answers each request after a latency, and records them."""
+    """Responde a cada pedido após uma latência e os registra.
+
+    O modelo se liga ao DUT.
+    """
 
     def __init__(self, dut: Dut, latency: int = LAT):
-        """Bind the model to the DUT."""
+        """Inicializa Memory."""
         self.dut = dut
         self.latency = latency
         self.version = 0
@@ -37,7 +41,7 @@ class Memory:
         self.misses = 0
 
     async def run(self):
-        """Drive the slave side of the port, clock by clock."""
+        """Dirige o lado escravo da porta, ciclo a ciclo."""
         dut = self.dut
         dut.i_d_ready.value = 0
         while True:
@@ -50,7 +54,7 @@ class Memory:
                 self.lines.append(line)
                 for _ in range(self.latency):
                     await RisingEdge(dut.i_clk)
-                    # The request is held until it is answered.
+                    # O pedido é mantido até ser respondido.
                     check_equal(int(dut.o_d_rden.value), 1)
                     check_equal(int(dut.o_d_addr.value), addr)
                 words = [word(addr + 4 * i, self.version) for i in range(4)]
@@ -65,7 +69,7 @@ class Memory:
 
 
 async def start(dut: Dut):
-    """Start the clock and reset the DUT."""
+    """Inicia o clock e reinicia o DUT."""
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     dut.i_rst.value = 1
     dut.i_addr.value = BASE
@@ -82,9 +86,9 @@ async def start(dut: Dut):
 
 
 async def fetch(dut: Dut, addr: int, timeout: int = 200):
-    """Hold addr until ready, the way the core does.
+    """Segura o addr até o ready, como faz o núcleo.
 
-    Returns (data, clocks waited).
+    Devolve (dado, ciclos esperados).
 
     """
     dut.i_addr.value = addr
@@ -98,7 +102,7 @@ async def fetch(dut: Dut, addr: int, timeout: int = 200):
 
 
 async def pulse_invalidate(dut: Dut):
-    """Raise i_invalidate for one clock, as a fence.i does."""
+    """Levanta o i_invalidate por um ciclo, como faz um fence.i."""
     dut.i_invalidate.value = 1
     await RisingEdge(dut.i_clk)
     dut.i_invalidate.value = 0
@@ -106,7 +110,7 @@ async def pulse_invalidate(dut: Dut):
 
 @cocotb.test()
 async def test_miss_then_hits_in_the_line(dut: Dut):
-    """Check that a miss waits and the rest of the line does not."""
+    """Verifica que um erro espera e o resto da linha não."""
     mem = await start(dut)
     base = BASE + 0x1230
     data, waited = await fetch(dut, base)
@@ -123,7 +127,7 @@ async def test_miss_then_hits_in_the_line(dut: Dut):
 
 @cocotb.test()
 async def test_sequential_code_across_lines(dut: Dut):
-    """Check that sequential code asks for one line per four words."""
+    """Verifica que o código sequencial pede 1 linha por 4 palavras."""
     mem = await start(dut)
     for i in range(64):
         a = BASE + 4 * i
@@ -134,7 +138,7 @@ async def test_sequential_code_across_lines(dut: Dut):
 
 @cocotb.test()
 async def test_ready_drops_when_the_address_leaves_the_line(dut: Dut):
-    """Check that ready falls with the address, not a clock later."""
+    """Verifica que o ready cai com o endereço, não um ciclo depois."""
     await start(dut)
     base = BASE + 0x200
     await fetch(dut, base)
@@ -145,7 +149,7 @@ async def test_ready_drops_when_the_address_leaves_the_line(dut: Dut):
 
 @cocotb.test()
 async def test_a_held_address_makes_no_new_request(dut: Dut):
-    """Check that a stall of the core does not refetch."""
+    """Verifica que uma parada do núcleo não rebusca."""
     mem = await start(dut)
     a = BASE + 0x340
     await fetch(dut, a)
@@ -159,7 +163,7 @@ async def test_a_held_address_makes_no_new_request(dut: Dut):
 
 @cocotb.test()
 async def test_branches_refetch_the_target(dut: Dut):
-    """Check that a branch out of the line asks for the target line."""
+    """Verifica que um desvio para fora da linha pede a de destino."""
     mem = await start(dut)
     a, b = BASE + 0x400, BASE + 0x900
     for addr in (a, a + 4, b, b + 8, a + 4, b):
@@ -170,7 +174,7 @@ async def test_branches_refetch_the_target(dut: Dut):
 
 @cocotb.test()
 async def test_the_flash_region_keeps_its_base(dut: Dut):
-    """Check that the request carries the base of the region."""
+    """Verifica que o pedido leva a base da região."""
     mem = await start(dut)
     a = FLASH + 0x1230
     data, _ = await fetch(dut, a)
@@ -180,7 +184,7 @@ async def test_the_flash_region_keeps_its_base(dut: Dut):
 
 @cocotb.test()
 async def test_not_selected_never_ready_or_requests(dut: Dut):
-    """Check that a non selected address neither answers nor asks."""
+    """Verifica que um endereço não selecionado não responde."""
     mem = await start(dut)
     dut.i_addr.value = 0x00000100
     dut.i_sel.value = 0
@@ -195,11 +199,11 @@ async def test_not_selected_never_ready_or_requests(dut: Dut):
 
 @cocotb.test()
 async def test_invalidate_drops_the_held_line(dut: Dut):
-    """Check that fence.i makes the fetch read the memory again."""
+    """Verifica que o fence.i faz a busca ler a memória de novo."""
     mem = await start(dut)
     a = BASE + 0x100
     await fetch(dut, a)
-    mem.version = 1  # the program stored new code behind the bridge
+    mem.version = 1  # O programa gravou código novo atrás da ponte
     data, _ = await fetch(dut, a)
     check_equal(data, word(a, 0))
     await pulse_invalidate(dut)
@@ -210,12 +214,12 @@ async def test_invalidate_drops_the_held_line(dut: Dut):
 
 @cocotb.test()
 async def test_invalidate_during_a_request_drops_its_word(dut: Dut):
-    """Check that a word that arrives after fence.i is not kept."""
+    """Verifica que uma palavra após o fence.i não é guardada."""
     mem = await start(dut)
     a = BASE + 0x300
     dut.i_addr.value = a
     dut.i_sel.value = 1
-    for _ in range(4):  # the request is under way
+    for _ in range(4):  # O pedido está em andamento
         await RisingEdge(dut.i_clk)
     check_equal(len(mem.requests), 1)
     mem.version = 1
@@ -227,7 +231,7 @@ async def test_invalidate_during_a_request_drops_its_word(dut: Dut):
 
 @cocotb.test()
 async def test_address_change_during_a_request(dut: Dut):
-    """Check that a branch during a request still gets the target."""
+    """Verifica que um desvio durante um pedido recebe o destino."""
     mem = await start(dut)
     a, b = BASE + 0x500, BASE + 0x900
     dut.i_addr.value = a
@@ -240,7 +244,7 @@ async def test_address_change_during_a_request(dut: Dut):
 
 @cocotb.test()
 async def test_one_miss_pulse_per_request(dut: Dut):
-    """Check that o_miss pulses once for each request."""
+    """Verifica que o o_miss pulsa uma vez por pedido."""
     mem = await start(dut)
     for i in range(16):
         await fetch(dut, BASE + 4 * i)
@@ -251,7 +255,7 @@ async def test_one_miss_pulse_per_request(dut: Dut):
 
 @cocotb.test()
 async def test_reset_drops_the_held_line(dut: Dut):
-    """Check that the reset forgets the held line."""
+    """Verifica que o reset esquece a linha mantida."""
     mem = await start(dut)
     a = BASE + 0x700
     await fetch(dut, a)

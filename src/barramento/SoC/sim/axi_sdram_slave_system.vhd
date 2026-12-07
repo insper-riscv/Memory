@@ -123,7 +123,7 @@ architecture rtl of axi_sdram_slave_system is
 
 begin
 
-    u_slave : entity work.axi_slave_word_bridge
+    inst_slave : entity work.axi_slave_word_bridge
         port map (
             i_clk         => i_clk,
             i_rst         => i_rst,
@@ -166,7 +166,7 @@ begin
             i_rdata_x     => m_rdx
         );
 
-    u_sdram : entity work.sdram_system
+    inst_sdram : entity work.sdram_system
         generic map (
             tck_ps => tck_ps, init_cycles => init_cycles, refresh_cycles => refresh_cycles
         )

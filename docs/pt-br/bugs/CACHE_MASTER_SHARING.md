@@ -26,3 +26,7 @@ Um registrador diz se o acesso do core tem o mestre (ligado quando ele é conced
 ## 4. Como evitar
 
 Um árbitro deve decidir por quem tem um pedido em andamento, nunca por um valor que pode ficar no barramento depois de o pedido terminar. Todo sinal de resposta compartilhado por dois solicitantes precisa da mesma máscara do pedido que ele responde.
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

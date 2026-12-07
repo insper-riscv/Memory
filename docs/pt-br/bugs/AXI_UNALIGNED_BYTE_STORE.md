@@ -18,3 +18,7 @@ No barramento privado o endereço de palavra são os bits 25:2 e os bits baixos 
 ## 3. Como evitar
 
 Uma ponte entre um barramento que ignora os bits baixos do endereço e outro que os confere precisa zerá-los, e uma transferência recusada precisa ficar visível em algum lugar que o teste olha (aqui, os resultados do programa e o buffer de stdout, comparados com o Spike).
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

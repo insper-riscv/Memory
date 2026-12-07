@@ -42,7 +42,7 @@ end entity flash_store;
 architecture rtl of flash_store is
 begin
 
-	u_block_ram : entity work.block_ram
+	inst_block_ram : entity work.block_ram
 	generic map (
 		operation_mode => "SINGLE_PORT",
 		word_count => size_bytes / 4,

@@ -1,7 +1,7 @@
-"""Cocotb tests for cache_pkg.
+"""Testa o cache_pkg com o cocotb.
 
-The window test and the line index width, at the edges of the region and
-of the sizes the caches accept.
+Cobre o teste da janela e a largura do índice de linha, nas bordas da
+região e dos tamanhos que as caches aceitam.
 """
 
 import cocotb
@@ -17,7 +17,7 @@ KIB = 1024
 
 
 async def window(dut: Dut, addr: int, base_kib: int, end_kib: int) -> int:
-    """Return in_window for an address and a region."""
+    """Devolve o in_window de um endereço e de uma região."""
     dut.i_addr.value = addr
     dut.i_base_kib.value = base_kib
     dut.i_end_kib.value = end_kib
@@ -27,7 +27,7 @@ async def window(dut: Dut, addr: int, base_kib: int, end_kib: int) -> int:
 
 @cocotb.test()
 async def test_edges_of_the_region(dut: Dut):
-    """Check the addresses at the base, at the end and next to them."""
+    """Verifica os endereços na base, no fim e ao lado deles."""
     base, end = BASE_KIB * KIB, END_KIB * KIB
     for addr, wanted in (
         (base - 1, 0),
@@ -45,7 +45,7 @@ async def test_edges_of_the_region(dut: Dut):
 
 @cocotb.test()
 async def test_empty_region(dut: Dut):
-    """Check that a region with base equal to its end is empty."""
+    """Verifica que uma região com base igual ao fim é vazia."""
     for addr in (0, KIB * 7 - 1, KIB * 7, KIB * 7 + 1):
         check_equal(await window(dut, addr, 7, 7), 0, f"address {addr:#x}")
     check_equal(await window(dut, 0, 0, 0), 0, "zero region")
@@ -53,7 +53,7 @@ async def test_empty_region(dut: Dut):
 
 @cocotb.test()
 async def test_region_up_to_the_top(dut: Dut):
-    """Check a region that ends at the last KiB of the address space."""
+    """Verifica uma região que termina no último KiB do espaço."""
     top = (1 << 22) - 1
     check_equal(await window(dut, (top - 1) * KIB - 1, top - 1, top), 0)
     check_equal(await window(dut, (top - 1) * KIB, top - 1, top), 1)
@@ -64,7 +64,7 @@ async def test_region_up_to_the_top(dut: Dut):
 
 @cocotb.test()
 async def test_index_bits(dut: Dut):
-    """Check the index width for the smallest and the usual sizes."""
+    """Verifica a largura do índice nos tamanhos menor e usuais."""
     for size_log2, wanted in ((8, 1), (9, 2), (12, 5), (16, 9), (20, 13)):
         dut.i_size_log2.value = size_log2
         await Timer(1, unit="ns")

@@ -118,9 +118,9 @@ entity dcache is
         i_rst : in    std_logic;
 
         -- Endereço do acesso.
-        i_addr        : in    addr_t;
+        i_addr        : in    addr_st;
         -- Dado de escrita.
-        i_wdata       : in    word_t;
+        i_wdata       : in    word_st;
         -- Habilita de bytes da escrita, um bit por byte.
         i_byteena     : in    std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Pedido de leitura ('1' = lê).
@@ -132,7 +132,7 @@ entity dcache is
         -- Acesso concluído, o dado lido é válido ('1').
         o_ready       : out   std_logic;
         -- Dado lido.
-        o_rdata       : out   word_t;
+        o_rdata       : out   word_st;
 
         -- Pede a escrita de todas as linhas sujas na memória ('1').
         i_flush        : in    std_logic;
@@ -143,9 +143,9 @@ entity dcache is
         -- Pulso que derruba as linhas limpas da região de i_inval_first a i_inval_last.
         i_inval_region : in    std_logic                     := '0';
         -- Primeiro endereço de byte da região a derrubar.
-        i_inval_first  : in    addr_t := (others => '0');
+        i_inval_first  : in    addr_st := (others => '0');
         -- Último endereço de byte da região a derrubar (incluído).
-        i_inval_last   : in    addr_t := (others => '0');
+        i_inval_last   : in    addr_st := (others => '0');
         -- O acesso em andamento não passa pela cache ('1'): um load vai à memória como palavra, sem consultar nem
         -- trazer linha, e um store só é repassado, sem atualizar a cache. Vale para as palavras que o hospedeiro
         -- escreve por trás da cache (por exemplo o fromhost), que a cache não poderia manter atualizadas.
@@ -156,9 +156,9 @@ entity dcache is
         o_busy         : out   std_logic;
 
         -- Lado da memória: endereço do acesso.
-        o_d_addr    : out   addr_t;
+        o_d_addr    : out   addr_st;
         -- Lado da memória: dado de escrita.
-        o_d_wdata   : out   word_t;
+        o_d_wdata   : out   word_st;
         -- Lado da memória: habilita de bytes da escrita.
         o_d_byteena : out   std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Lado da memória: pedido de leitura ('1').
@@ -170,7 +170,7 @@ entity dcache is
         -- Lado da memória: acesso concluído, dado lido válido ('1').
         i_d_ready   : in    std_logic;
         -- Lado da memória: dado lido.
-        i_d_rdata   : in    word_t;
+        i_d_rdata   : in    word_st;
         -- Lado da memória: acesso de linha de quatro palavras ('1').
         o_d_line    : out   std_logic;
         -- Lado da memória: palavras 1 a 3 do dado de escrita da linha.
@@ -214,9 +214,9 @@ architecture rtl of dcache is
     constant WB_DEPTH : positive := pick(write_buffer > 0, write_buffer, 1);
 
     -- Uma fila de palavras de endereço.
-    type wb_addr_t is array(0 to WB_DEPTH - 1) of addr_t;
+    type wb_addr_t is array(0 to WB_DEPTH - 1) of addr_st;
     -- Uma fila de palavras de dado.
-    type wb_word_t is array(0 to WB_DEPTH - 1) of word_t;
+    type wb_word_t is array(0 to WB_DEPTH - 1) of word_st;
     -- Uma fila de habilita de bytes.
     type wb_be_t is array(0 to WB_DEPTH - 1) of std_logic_vector(XLEN / 8 - 1 downto 0);
 
@@ -235,13 +235,13 @@ architecture rtl of dcache is
     -- O acesso em curso cai na memória interna.
     signal is_scr   : std_logic;
     -- Palavra lida da memória interna (leitura registrada).
-    signal scr_rd   : word_t;
+    signal scr_rd   : word_st;
     -- Escrita registrada na memória interna: vale no ciclo seguinte ao S_LOOK.
     signal scr_wq   : std_logic                               := '0';
     -- Endereço de palavra da escrita registrada na memória interna.
     signal scr_wa_q : std_logic_vector(SCR_BITS - 1 downto 0) := (others => '0');
     -- Endereço de memória da palavra do store em curso.
-    signal wt_addr : addr_t;
+    signal wt_addr : addr_st;
     -- A fila está vazia e o bloco de escrita parado: um pedido de leitura à memória pode sair.
     signal wb_idle : std_logic;
 
@@ -280,9 +280,9 @@ architecture rtl of dcache is
     -- Endereço de escrita da memória de dados.
     signal ram_wa : std_logic_vector(INDEX_BITS + 1 downto 0);
     -- Palavra lida da memória de dados (leitura registrada).
-    signal ram_rd : word_t;
+    signal ram_rd : word_st;
     -- Dado de escrita da memória de dados.
-    signal ram_wd : word_t;
+    signal ram_wd : word_st;
     -- Habilita de bytes da escrita na memória de dados.
     signal ram_be : std_logic_vector(XLEN / 8 - 1 downto 0);
     -- Habilita de escrita da memória de dados.
@@ -300,7 +300,7 @@ architecture rtl of dcache is
     -- Endereço da palavra da escrita registrada.
     signal wr_a_q : std_logic_vector(INDEX_BITS + 1 downto 0) := (others => '0');
     -- Dado da escrita registrada.
-    signal wr_d_q : word_t                            := (others => '0');
+    signal wr_d_q : word_st                            := (others => '0');
     -- Habilita de bytes da escrita registrada.
     signal wr_b_q : std_logic_vector(XLEN / 8 - 1 downto 0) := (others => '0');
     -- Habilita de escrita da memória de tags.
@@ -342,9 +342,9 @@ architecture rtl of dcache is
     signal rq_q     : std_logic := '0';
 
     -- Palavra lida da cache à espera do avanço do pipeline.
-    signal pend      : word_t     := (others => '0');
+    signal pend      : word_st     := (others => '0');
     -- Palavra entregue ao core.
-    signal rdata_q   : word_t     := (others => '0');
+    signal rdata_q   : word_st     := (others => '0');
     -- Pedido de leitura ao lado da memória (registrado).
     signal d_rden_i  : std_logic                         := '0';
     -- Pedido de escrita ao lado da memória (registrado).
@@ -356,11 +356,11 @@ architecture rtl of dcache is
     -- Linha em escrita de volta à memória.
     signal wb_q      : std_logic_vector(4 * XLEN - 1 downto 0)    := (others => '0');
     -- Palavra da linha que acabou de chegar da memória.
-    signal fill_w    : word_t;
+    signal fill_w    : word_st;
     -- Endereço do pedido ao lado da memória (registrado).
-    signal d_addr_i  : addr_t     := (others => '0');
+    signal d_addr_i  : addr_st     := (others => '0');
     -- Dado do pedido ao lado da memória (registrado).
-    signal d_wdata_i : word_t     := (others => '0');
+    signal d_wdata_i : word_st     := (others => '0');
     -- Pulso de fim do flush (registrado).
     signal fd_i      : std_logic                         := '0';
     -- Há um pedido de invalidação por região a aplicar neste ciclo.
@@ -446,7 +446,7 @@ begin
     tag_wd <= req_tag;
 
     -- registra o acerto do store e o que ele escreve, no último ciclo do S_LOOK
-    p_write_hit : process (i_clk) is
+    proc_write_hit : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -467,12 +467,12 @@ begin
             end if;
         end if;
 
-    end process p_write_hit;
+    end process proc_write_hit;
 
     valid_rd <= valid_g(grp_q);
     dirty_rd <= dirty_g(grp_q);
 
-    p_tag_ram : process (i_clk) is
+    proc_tag_ram : process (i_clk) is
 
         -- Posição da linha consultada dentro do grupo.
         variable pos  : natural range 0 to GROUP_LEN - 1;
@@ -499,7 +499,7 @@ begin
             end if;
         end if;
 
-    end process p_tag_ram;
+    end process proc_tag_ram;
 
     -- Uma RAM por byte do dado, cada uma com a sua habilitação de escrita: é o que a síntese reconhece como bloco de
     -- RAM (uma RAM de 32 bits escrita byte a byte num laço viraria um vetor de registradores).
@@ -509,7 +509,7 @@ begin
         signal lane : lane_t := (others => (others => '0'));
     begin
 
-        p_lane_ram : process (i_clk) is
+        proc_lane_ram : process (i_clk) is
         begin
 
             if rising_edge(i_clk) then
@@ -519,7 +519,7 @@ begin
                 end if;
             end if;
 
-        end process p_lane_ram;
+        end process proc_lane_ram;
 
     end generate gen_lane;
 
@@ -532,7 +532,7 @@ begin
             signal scr_lane : scr_lane_t := (others => (others => '0'));
         begin
 
-            p_scr_ram : process (i_clk) is
+            proc_scr_ram : process (i_clk) is
             begin
 
                 if rising_edge(i_clk) then
@@ -542,7 +542,7 @@ begin
                     end if;
                 end if;
 
-            end process p_scr_ram;
+            end process proc_scr_ram;
 
         end generate gen_scr_lane;
 
@@ -568,7 +568,7 @@ begin
     o_d_wdata_x <= wb_q(4 * XLEN - 1 downto XLEN);
     o_d_advance <= i_d_ready;
 
-    p_cache_fsm : process (i_clk) is
+    proc_cache_fsm : process (i_clk) is
 
         -- Índice de linha usado no processo.
         variable ci      : integer range 0 to LINES - 1;
@@ -909,6 +909,6 @@ begin
             end if;
         end if;
 
-    end process p_cache_fsm;
+    end process proc_cache_fsm;
 
 end architecture rtl;

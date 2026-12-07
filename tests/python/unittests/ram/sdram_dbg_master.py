@@ -1,10 +1,10 @@
-"""The SDRAM debug master.
+"""O master de debug da SDRAM.
 
-The testbench plays the host (a command toggle with the command bus held
-until the done toggle flips) and the arbiter (it answers the master B
-request toggle from a dictionary that stands for the memory). The
-timeout of the master is a generic, set small by tests.json.
-
+O testbench faz o papel do host (um toggle de comando com o barramento
+de comando mantido até o toggle de done virar) e do árbitro (responde o
+toggle de requisição do master B a partir de um dicionário que
+representa a memória). O timeout do master é um generic, reduzido pelo
+tests.json.
 """
 
 import zlib
@@ -17,15 +17,15 @@ from tests.python.unittests.checks import Prng, check_equal, check_true
 from tests.python.unittests.dut import Dut
 
 CLK_NS = 10
-TIMEOUT = 300  # clock cycles a command may take
-ARBITER_DELAY = 3  # clock cycles the arbiter takes per request
+TIMEOUT = 300  # Ciclos de clock que um comando pode levar.
+ARBITER_DELAY = 3  # Ciclos de clock que o árbitro leva por requisição.
 OP_NOP, OP_READ, OP_WRITE, OP_FILL, OP_COUNT, OP_READ_NEXT, OP_WRITE_NEXT = (
     range(7)
 )
 OP_CONTROL = 7
-CTRL_HOLD, CTRL_CRC = 0, 1  # subcommands of op 7, in be
-CRC_WORDS = 20  # words the CRC test reads
-FILL_BASE, FILL_END = 0x100, 0x200  # words the fill of the test reaches
+CTRL_HOLD, CTRL_CRC = 0, 1  # Subcomandos do op 7, em be.
+CRC_WORDS = 20  # Palavras que o teste de CRC lê.
+FILL_BASE, FILL_END = 0x100, 0x200  # Palavras que o fill do teste alcança.
 ERROR = 0b010
 INIT = 0b100
 HOLD = 0b10000
@@ -35,7 +35,7 @@ FILL_COUNT = 5
 
 
 def merge(old: int, new: int, be: int) -> int:
-    """Merge new bytes into an old word by byte enable."""
+    """Mescla bytes novos em uma palavra antiga por byte enable."""
     out = old
     for i in range(4):
         if (be >> i) & 1:
@@ -44,17 +44,20 @@ def merge(old: int, new: int, be: int) -> int:
 
 
 class Arbiter:
-    """The arbiter side: serves master B from a dictionary."""
+    """Lado do árbitro, que serve o master B por um dicionário.
+
+    Guarda o design, uma memória vazia e o log de requisições.
+    """
 
     def __init__(self, dut: Dut, answer: bool = True) -> None:
-        """Keep the design, an empty memory and the log of requests."""
+        """Inicializa Arbiter."""
         self.dut = dut
         self.answer = answer
         self.memory: dict[int, int] = {}
         self.log: list[tuple[int, int, int, int]] = []
 
     async def run(self) -> None:
-        """Answer every request of master B, forever."""
+        """Responde a toda requisição do master B, para sempre."""
         dut = self.dut
         last = 0
         while True:
@@ -77,17 +80,20 @@ class Arbiter:
 
 
 class Host:
-    """The host side: sends commands and reads the response."""
+    """O lado do host, que envia comandos e lê a resposta.
+
+    Guarda o design e o toggle de comando.
+    """
 
     def __init__(self, dut: Dut) -> None:
-        """Keep the design and the command toggle."""
+        """Inicializa Host."""
         self.dut = dut
         self.tog = 0
 
     async def command(
         self, op: int, addr: int = 0, data: int = 0, be: int = ALL
     ) -> tuple[int, int, int]:
-        """Send one command. Returns (status, last word, read data)."""
+        """Envia um comando e devolve (status, palavra, dado lido)."""
         dut = self.dut
         dut.i_op.value = op
         dut.i_be.value = be
@@ -110,7 +116,7 @@ class Host:
 async def start(
     dut: Dut, init_done: bool = True, answer: bool = True
 ) -> tuple[Host, Arbiter]:
-    """Start the clock, reset and start the arbiter side."""
+    """Inicia o clock, reinicia e inicia o lado do árbitro."""
     for signal in (
         dut.i_cmd_tog,
         dut.i_op,
@@ -136,7 +142,7 @@ async def start(
 
 @cocotb.test()
 async def test_write_then_read(dut: Dut):
-    """A write reaches the arbiter and a read returns it."""
+    """Verifica que a escrita chega ao árbitro e a leitura a devolve."""
     host, arbiter = await start(dut)
     await host.command(OP_WRITE, 0x1234, 0xCAFEBABE)
     check_equal(arbiter.log[-1], (1, 0x1234, 0xCAFEBABE, ALL))
@@ -148,7 +154,7 @@ async def test_write_then_read(dut: Dut):
 
 @cocotb.test()
 async def test_byte_enables_reach_the_arbiter(dut: Dut):
-    """The byte enables of a write are forwarded as they came."""
+    """Verifica que os byte enables da escrita são repassados."""
     host, arbiter = await start(dut)
     for be in range(1, 16):
         await host.command(OP_WRITE, 0x40, 0x11223344)
@@ -163,7 +169,10 @@ async def test_byte_enables_reach_the_arbiter(dut: Dut):
 
 @cocotb.test()
 async def test_nop_and_unknown_ops_finish_without_a_request(dut: Dut):
-    """Op 0 and the undefined ops are acknowledged and do nothing."""
+    """Verifica que o op 0 e os ops indefinidos nada fazem.
+
+    Eles são reconhecidos.
+    """
     host, arbiter = await start(dut)
     for op in (OP_NOP, 7, 12, 15):
         await host.command(op, 0x99, 0x1)
@@ -172,7 +181,10 @@ async def test_nop_and_unknown_ops_finish_without_a_request(dut: Dut):
 
 @cocotb.test()
 async def test_fill_writes_count_words(dut: Dut):
-    """Op 4 sets the count and op 3 fills that many words from addr."""
+    """Verifica que o op 4 fixa a contagem e o op 3 preenche.
+
+    O fill escreve essas palavras a partir de addr.
+    """
     host, arbiter = await start(dut)
     await host.command(OP_COUNT, 0, FILL_COUNT)
     await host.command(OP_FILL, 0x100, FILL_VALUE)
@@ -185,7 +197,7 @@ async def test_fill_writes_count_words(dut: Dut):
 
 @cocotb.test()
 async def test_a_zero_count_fills_nothing(dut: Dut):
-    """A fill with a count of zero sends no request."""
+    """Verifica que um fill com contagem zero não envia requisição."""
     host, arbiter = await start(dut)
     await host.command(OP_COUNT, 0, 0)
     await host.command(OP_FILL, 0x200, FILL_VALUE)
@@ -194,7 +206,10 @@ async def test_a_zero_count_fills_nothing(dut: Dut):
 
 @cocotb.test()
 async def test_next_word_commands_follow_the_last_access(dut: Dut):
-    """Ops 5 and 6 act on the word after the one accessed last."""
+    """Verifica que os ops 5 e 6 agem na palavra seguinte.
+
+    É a palavra depois da última acessada.
+    """
     host, arbiter = await start(dut)
     await host.command(OP_WRITE, 0x300, 0x01010101)
     await host.command(OP_WRITE_NEXT, 0, 0x02020202)
@@ -210,7 +225,7 @@ async def test_next_word_commands_follow_the_last_access(dut: Dut):
 
 @cocotb.test()
 async def test_status_reports_the_initialization(dut: Dut):
-    """Bit 2 of the status follows the SDRAM initialization flag."""
+    """Verifica que o bit 2 do status segue a flag da SDRAM."""
     host, _ = await start(dut, init_done=False)
     status, _, _ = await host.command(OP_NOP)
     check_equal(status & INIT, 0, "not initialized")
@@ -223,7 +238,7 @@ async def test_status_reports_the_initialization(dut: Dut):
 
 @cocotb.test()
 async def test_a_silent_arbiter_times_out_with_an_error(dut: Dut):
-    """Without an answer the command is dropped and flagged."""
+    """Verifica que sem resposta o comando é descartado e sinalizado."""
     host, _ = await start(dut, answer=False)
     status, _, _ = await host.command(OP_READ, 0x10)
     check_equal(status & ERROR, ERROR, "error flag")
@@ -231,7 +246,7 @@ async def test_a_silent_arbiter_times_out_with_an_error(dut: Dut):
 
 @cocotb.test()
 async def test_the_error_clears_with_the_next_command(dut: Dut):
-    """A good command after a timeout reports no error."""
+    """Verifica que um bom comando após um timeout não reporta erro."""
     host, arbiter = await start(dut, answer=False)
     await host.command(OP_READ, 0x10)
     arbiter.answer = True
@@ -241,14 +256,14 @@ async def test_the_error_clears_with_the_next_command(dut: Dut):
 
 
 def word_crc(words: list[int]) -> int:
-    """Return the CRC-32 (zlib) of words stored little-endian."""
+    """Devolve o CRC-32 (zlib) de palavras em little-endian."""
     data = b"".join(w.to_bytes(4, "little") for w in words)
     return zlib.crc32(data)
 
 
 @cocotb.test()
 async def test_hold_follows_the_control_command(dut: Dut):
-    """Op 7 with be 0 raises and drops the hold of the core."""
+    """Verifica que o op 7 com be 0 levanta e solta o hold do core."""
     host, arbiter = await start(dut)
     check_equal(int(dut.o_core_hold.value), 0, "no hold after reset")
     status, _, _ = await host.command(OP_CONTROL, 0, 1, CTRL_HOLD)
@@ -264,7 +279,7 @@ async def test_hold_follows_the_control_command(dut: Dut):
 
 @cocotb.test()
 async def test_the_reset_drops_the_hold(dut: Dut):
-    """The reset of the module releases the core."""
+    """Verifica que o reset do módulo libera o core."""
     host, _ = await start(dut)
     await host.command(OP_CONTROL, 0, 1, CTRL_HOLD)
     check_equal(int(dut.o_core_hold.value), 1)
@@ -278,7 +293,7 @@ async def test_the_reset_drops_the_hold(dut: Dut):
 
 @cocotb.test()
 async def test_crc32_matches_zlib(dut: Dut):
-    """The CRC of a range is the zlib CRC of its little-endian bytes."""
+    """Verifica que o CRC da faixa é o zlib dos bytes little-endian."""
     host, arbiter = await start(dut)
     rng = Prng(5)
     words = [rng.getrandbits(32) for _ in range(CRC_WORDS)]
@@ -296,7 +311,7 @@ async def test_crc32_matches_zlib(dut: Dut):
 
 @cocotb.test()
 async def test_crc32_of_one_word_and_of_nothing(dut: Dut):
-    """One word gives its CRC, and a count of zero gives 0."""
+    """Verifica que uma palavra dá seu CRC e uma contagem zero dá 0."""
     host, arbiter = await start(dut)
     arbiter.memory[0x10] = 0x04030201
     _, _, crc = await host.command(OP_CONTROL, 0x10, 1, CTRL_CRC)
@@ -309,7 +324,7 @@ async def test_crc32_of_one_word_and_of_nothing(dut: Dut):
 
 @cocotb.test()
 async def test_crc32_leaves_the_fill_count_alone(dut: Dut):
-    """The count of the CRC does not touch the count of the fill."""
+    """Verifica que a contagem do CRC não toca a contagem do fill."""
     host, arbiter = await start(dut)
     await host.command(OP_COUNT, 0, FILL_COUNT)
     await host.command(OP_CONTROL, 0x20, 3, CTRL_CRC)
@@ -321,7 +336,7 @@ async def test_crc32_leaves_the_fill_count_alone(dut: Dut):
 
 @cocotb.test()
 async def test_crc32_of_a_silent_arbiter_is_an_error(dut: Dut):
-    """Without an answer the CRC command is dropped and flagged."""
+    """Verifica que sem resposta o CRC é descartado e sinalizado."""
     host, _ = await start(dut, answer=False)
     status, _, _ = await host.command(OP_CONTROL, 0x10, 4, CTRL_CRC)
     check_equal(status & ERROR, ERROR, "error flag")
@@ -329,7 +344,7 @@ async def test_crc32_of_a_silent_arbiter_is_an_error(dut: Dut):
 
 @cocotb.test()
 async def test_the_other_control_subcommands_only_answer(dut: Dut):
-    """The seek of the JTAG core and the unused ones touch nothing."""
+    """Verifica que o seek JTAG e os ops livres não fazem nada."""
     host, arbiter = await start(dut)
     for sub in range(2, 8):
         await host.command(OP_CONTROL, 0x99, 0x1, sub)

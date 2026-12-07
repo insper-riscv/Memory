@@ -1,9 +1,9 @@
-"""ram_dbg_port: the core and the host in front of a one-port RAM chip.
+"""O ram_dbg_port, com o core e o host diante de um chip de RAM.
 
-The test drives the core and the toggle of the debug master and plays
-the chip: a model of the RAM contract that answers after a few clocks
-and changes its single read register on the advance of a read.
-
+O chip tem uma só porta. O teste dirige o core e o toggle do master de
+debug e faz o papel do chip, um modelo do contrato da RAM que responde
+após alguns clocks e muda seu único registrador de leitura no advance de
+uma leitura.
 """
 
 import cocotb
@@ -37,17 +37,20 @@ LIMIT = 100
 
 
 class Chip:
-    """A RAM chip of 32-bit words that answers after DELAY clocks."""
+    """Chip de RAM de 32 bits que responde após DELAY clocks.
+
+    Começa com um armazenamento vazio.
+    """
 
     def __init__(self, dut: Dut) -> None:
-        """Start with an empty store."""
+        """Inicializa Chip."""
         self.dut = dut
         self.words: dict[int, int] = {}
         self.waited = 0
         self.ready = False
 
     def _complete(self) -> None:
-        """Consume the access on the advance of the port."""
+        """Consome o acesso no advance da porta."""
         address = int(self.dut.o_addr.value) // 4
         if int(self.dut.o_wren.value):
             old = self.words.get(address, 0)
@@ -59,7 +62,7 @@ class Chip:
             self.dut.i_rdata.value = self.words.get(address, 0)
 
     async def run(self) -> None:
-        """Serve the requests forever, driving on the falling edge."""
+        """Atende as requisições, dirigindo na borda de descida."""
         while True:
             await FallingEdge(self.dut.i_clk)
             asked = int(self.dut.o_rden.value) or int(self.dut.o_wren.value)
@@ -73,7 +76,7 @@ class Chip:
 
 
 async def start(dut: Dut) -> Chip:
-    """Start the clock and the chip and reset the port."""
+    """Inicia o clock e o chip e reinicia a porta."""
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     dut.i_rst.value = 1
     for name in INPUTS:
@@ -88,7 +91,7 @@ async def start(dut: Dut) -> Chip:
 
 
 async def core(dut: Dut, address: int, data: int | None = None) -> int:
-    """Run one access of the core and return what it reads after it."""
+    """Executa um acesso do core e devolve o que ele lê depois."""
     await FallingEdge(dut.i_clk)
     dut.i_addr.value = address
     dut.i_byteena.value = 0xF
@@ -111,7 +114,7 @@ async def core(dut: Dut, address: int, data: int | None = None) -> int:
 
 
 async def host(dut: Dut, word: int, data: int | None = None) -> int:
-    """Run one access of the debug master and return the read word."""
+    """Executa um acesso do master de debug e devolve a palavra lida."""
     await FallingEdge(dut.i_clk)
     dut.i_dbg_addr.value = word
     dut.i_dbg_we.value = int(data is not None)
@@ -128,7 +131,7 @@ async def host(dut: Dut, word: int, data: int | None = None) -> int:
 
 @cocotb.test()
 async def test_the_host_and_the_core_share_the_words(dut: Dut) -> None:
-    """What one writes, the other reads."""
+    """Verifica que o que um lado escreve o outro lê."""
     await start(dut)
     await host(dut, 4, 0x11111111)
     check_equal(await core(dut, 16), 0x11111111, "core reads the host")
@@ -140,7 +143,7 @@ async def test_the_host_and_the_core_share_the_words(dut: Dut) -> None:
 async def test_the_host_does_not_change_the_data_of_the_core(
     dut: Dut,
 ) -> None:
-    """The read register of the core is its own."""
+    """Verifica que o registrador de leitura do core é só dele."""
     await start(dut)
     await host(dut, 1, 0xAAAA5555)
     await host(dut, 2, 0x12345678)
@@ -151,7 +154,7 @@ async def test_the_host_does_not_change_the_data_of_the_core(
 
 @cocotb.test()
 async def test_both_are_served_when_they_ask_together(dut: Dut) -> None:
-    """Neither side starves the other."""
+    """Verifica que nenhum lado deixa o outro em starvation."""
     await start(dut)
     for word in range(8):
         await host(dut, 32 + word, word + 100)
@@ -169,7 +172,7 @@ async def test_both_are_served_when_they_ask_together(dut: Dut) -> None:
 
 @cocotb.test()
 async def test_the_host_works_with_the_core_in_reset(dut: Dut) -> None:
-    """The load of a program does not need the core."""
+    """Verifica que a carga de um programa não precisa do core."""
     await start(dut)
     dut.i_cpu_rst.value = 1
     dut.i_rden.value = 1
@@ -180,7 +183,7 @@ async def test_the_host_works_with_the_core_in_reset(dut: Dut) -> None:
 
 @cocotb.test()
 async def test_a_reset_in_the_middle_frees_the_chip(dut: Dut) -> None:
-    """An access the core abandons ends by itself."""
+    """Verifica que um acesso que o core abandona termina sozinho."""
     chip = await start(dut)
     await host(dut, 3, 0x0BADF00D)
     for wait in range(1, DELAY + 3):

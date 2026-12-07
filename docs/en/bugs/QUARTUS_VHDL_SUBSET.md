@@ -40,3 +40,7 @@ subset both tools accept. The practical rule for this repository: no conditional
 selected assignment inside a process, and no use of the VHDL-2008 standard
 numeric helpers such as `maximum` and `minimum`; declare the few functions needed.
 A change to a file that reaches the board is not finished until Quartus compiles it.
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

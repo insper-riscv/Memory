@@ -1,4 +1,4 @@
-"""lut_flash sem MLAB: duas ROMs em tabelas de consulta."""
+"""Testa a lut_flash sem MLAB: duas ROMs em tabelas de consulta."""
 
 import cocotb
 
@@ -11,7 +11,7 @@ from tests.python.unittests.rom.lut_flash import idle
 
 @cocotb.test()
 async def both_ports_read_the_mif(dut: Dut) -> None:
-    """Leia o conteúdo inicial nas duas portas ao mesmo tempo."""
+    """Lê o conteúdo inicial nas duas portas ao mesmo tempo."""
     idle(dut)
     dut.i_rden_a.value = 1
     dut.i_rden_b.value = 1
@@ -25,7 +25,7 @@ async def both_ports_read_the_mif(dut: Dut) -> None:
 
 @cocotb.test()
 async def the_write_of_port_b_is_ignored(dut: Dut) -> None:
-    """Conserve o conteúdo do bitstream diante da escrita da JTAG."""
+    """Verifica que o bitstream resiste à escrita da JTAG."""
     idle(dut)
     dut.i_address_b.value = 4
     dut.i_data_b.value = 0x600DF00D

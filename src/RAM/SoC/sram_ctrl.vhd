@@ -83,9 +83,9 @@ entity sram_ctrl is
         i_rst : in    std_logic;
 
         -- Endereço de byte do acesso.
-        i_addr      : in    addr_t;
+        i_addr      : in    addr_st;
         -- Dado de escrita (palavra 0 da linha).
-        i_wdata     : in    word_t;
+        i_wdata     : in    word_st;
         -- Habilita de bytes da escrita, um bit por byte (palavra 0).
         i_byteena   : in    std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Pedido de leitura ('1' = lê).
@@ -97,7 +97,7 @@ entity sram_ctrl is
         -- Acesso concluído, o dado lido é válido ('1').
         o_ready     : out   std_logic;
         -- Dado lido (palavra 0 da linha).
-        o_rdata     : out   word_t;
+        o_rdata     : out   word_st;
         -- Acesso de linha, quatro palavras seguidas ('1').
         i_line      : in    std_logic                     := '0';
         -- Palavras 1 a 3 do dado de escrita da linha.
@@ -237,7 +237,7 @@ begin
                  N_WH when st = S_WLOW else
                  N_RD;
 
-    u_latency : entity work.latency_counter
+    inst_latency : entity work.latency_counter
         generic map (
             max_count => CNT_MAX
         )
@@ -250,7 +250,7 @@ begin
             o_wait  => open
         );
 
-    p_ctrl_fsm : process (i_clk) is
+    proc_ctrl_fsm : process (i_clk) is
 
         -- Endereço de byte do acesso, alinhado a palavra ou a linha.
         variable a      : unsigned(ADDR_BITS - 1 downto 0);
@@ -395,6 +395,6 @@ begin
             end if;
         end if;
 
-    end process p_ctrl_fsm;
+    end process proc_ctrl_fsm;
 
 end architecture rtl;

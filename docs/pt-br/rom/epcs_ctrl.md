@@ -260,7 +260,7 @@ Uma página só aceita bits que vão de 1 para 0, então a região precisa ter s
 | Verificação | Cobertura |
 | :--- | :--- |
 | Entrada `EpcsCtrl` de `tests/python/tests.json`, módulo `tests.python.unittests.rom.epcs_ctrl`, sobre o banco `epcs_ctrl_tb` | Registradores constantes; RDID e RDSR; Ler e FAST_READ em várias regiões contra o padrão do modelo; Ler fora do chip ou com tamanho inválido; Gravar e Apagar sem WREN sem quadro algum; apagar de um setor e espera do chip; gravação de página como E bit a bit; página inteira; bitstream protegido contra Gravar e Apagar; Gravar que atravessa a página; comando com o controlador ocupado; interrupção. Todo teste confere que o modelo não marcou violação |
-| Prova formal `formal/epcs_ctrl/run.sh` | Ver [blocks](../formal/blocks.md): nos pinos SPI, só as sete instruções saem, PP e SE só depois de um WREN terminado, só na região de usuário, o SE alinhado ao setor e o PP sem sair da página, com mutantes |
+| Prova formal `formal/epcs_ctrl/run.py` | Ver [blocks](../formal/blocks.md): nos pinos SPI, só as sete instruções saem, PP e SE só depois de um WREN terminado, só na região de usuário, o SE alinhado ao setor e o PP sem sair da página, com mutantes |
 | Síntese no Quartus 25.1 | Controlador e invólucro, ajustados em EP4CE22F17C6 (594 elementos lógicos), EP4CE115F29C7 (580), 5CSEBA6U23I7 (244 ALMs) e 5CEBA4F23C7 (245 ALMs), 232 registradores e 2048 bits de memória em todos |
 
 ## 12. Referência

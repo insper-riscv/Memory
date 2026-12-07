@@ -229,7 +229,7 @@ begin
     rx_we      <= '1' when i_rx_valid = '1' and link_op = LINK_READ else '0';
 
     -- Escrita do buffer: um processo por faixa recebe os mesmos sinais.
-    p_wsel : process (all) is
+    proc_wsel : process (all) is
     begin
         w_addr  <= bufidx;
         lane_we <= (others => '0');
@@ -247,7 +247,7 @@ begin
                 end if;
             end loop;
         end if;
-    end process p_wsel;
+    end process proc_wsel;
 
     -- Leitura do buffer: o envio do PP escolhe a palavra do byte, e fora dele o barramento escolhe.
     r_addr <= unsigned(i_tx_idx(7 downto 2)) when (st /= S_IDLE and link_op = LINK_PP) else bufidx;
@@ -256,7 +256,7 @@ begin
         -- Memória de uma faixa de byte, de escrita única e leitura registrada.
         signal ram : lane_t := (others => (others => '0'));
     begin
-        p_lane : process (i_clk) is
+        proc_lane : process (i_clk) is
         begin
             if rising_edge(i_clk) then
                 r_data(l) <= ram(to_integer(r_addr));
@@ -264,20 +264,20 @@ begin
                     ram(to_integer(w_addr)) <= w_data(l);
                 end if;
             end if;
-        end process p_lane;
+        end process proc_lane;
     end generate gen_lanes;
 
-    p_tx_lane : process (i_clk) is
+    proc_tx_lane : process (i_clk) is
     begin
         if rising_edge(i_clk) then
             tx_lane_q <= unsigned(i_tx_idx(1 downto 0));
         end if;
-    end process p_tx_lane;
+    end process proc_tx_lane;
 
     o_tx_data <= r_data(to_integer(tx_lane_q));
 
     -- Leitura dos registradores.
-    p_read : process (all) is
+    proc_read : process (all) is
         -- Palavra do buffer lida.
         variable word : std_logic_vector(31 downto 0);
     begin
@@ -315,10 +315,10 @@ begin
             when others =>
                 null;
         end case;
-    end process p_read;
+    end process proc_read;
 
     -- Máquina de comandos.
-    p_fsm : process (i_clk) is
+    proc_fsm : process (i_clk) is
         -- Fim do intervalo coberto pelo comando, em bytes.
         variable last_byte : natural;
         -- Comando aceito.
@@ -500,6 +500,6 @@ begin
                 end case;
             end if;
         end if;
-    end process p_fsm;
+    end process proc_fsm;
 
 end architecture rtl;

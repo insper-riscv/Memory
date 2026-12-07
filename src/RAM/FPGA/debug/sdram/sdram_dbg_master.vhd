@@ -171,7 +171,7 @@ architecture rtl of sdram_dbg_master is
 begin
 
     -- Levam o toggle de comando e o init_done de outros clocks ao de i_clk.
-    u_sync_cmd : entity work.synchronizer
+    inst_sync_cmd : entity work.synchronizer
         port map (
             i_clk  => i_clk,
             i_rst  => i_rst,
@@ -179,7 +179,7 @@ begin
             o_d    => cmd_sync
         );
 
-    u_sync_init : entity work.synchronizer
+    inst_sync_init : entity work.synchronizer
         port map (
             i_clk  => i_clk,
             i_rst  => i_rst,
@@ -196,7 +196,7 @@ begin
     o_core_hold  <= hold_i;
     pending      <= '1' when cmd_sync(0) /= done_i else '0';
 
-    p_dbg_master : process (i_clk) is
+    proc_dbg_master : process (i_clk) is
 
         procedure issue (
             a  : unsigned(addr_bits - 1 downto 0);
@@ -352,6 +352,6 @@ begin
             end if;
         end if;
 
-    end process p_dbg_master;
+    end process proc_dbg_master;
 
 end architecture rtl;

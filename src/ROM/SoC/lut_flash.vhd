@@ -65,7 +65,7 @@ begin
 
     gen_writable : if ram_style /= "logic" generate
 
-        u_lut_ram : entity work.lut_ram
+        inst_lut_ram : entity work.lut_ram
             generic map (
                 operation_mode => "DUAL_PORT",
                 word_count     => size_bytes / 4,
@@ -92,7 +92,7 @@ begin
 
     gen_rom : if ram_style = "logic" generate
 
-        u_rom_a : entity work.lut_ram
+        inst_rom_a : entity work.lut_ram
             generic map (
                 operation_mode => "ROM",
                 word_count     => size_bytes / 4,
@@ -107,7 +107,7 @@ begin
                 o_q_b       => open
             );
 
-        u_rom_b : entity work.lut_ram
+        inst_rom_b : entity work.lut_ram
             generic map (
                 operation_mode => "ROM",
                 word_count     => size_bytes / 4,

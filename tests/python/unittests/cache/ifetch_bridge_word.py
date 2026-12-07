@@ -1,7 +1,7 @@
-"""ifetch_bridge with fetch_line false.
+"""Testa o ifetch_bridge com fetch_line falso.
 
-The bridge asks for the one word of the fetch address, so each new
-address pays the memory latency.
+A ponte pede só a palavra do endereço de busca, então cada endereço novo
+paga a latência da memória.
 
 """
 
@@ -19,7 +19,7 @@ from tests.python.unittests.dut import Dut
 
 @cocotb.test()
 async def test_every_word_is_a_word_request(dut: Dut):
-    """Check that each sequential word is a request of its own."""
+    """Verifica que cada palavra sequencial é um pedido próprio."""
     mem = await start(dut)
     for i in range(8):
         a = BASE + 4 * i
@@ -31,7 +31,7 @@ async def test_every_word_is_a_word_request(dut: Dut):
 
 @cocotb.test()
 async def test_a_held_word_makes_no_new_request(dut: Dut):
-    """Check that the word of the held address is served again."""
+    """Verifica que a palavra do endereço mantido é servida de novo."""
     mem = await start(dut)
     a = BASE + 0x344
     await fetch(dut, a)

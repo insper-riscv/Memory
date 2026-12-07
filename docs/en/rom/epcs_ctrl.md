@@ -260,7 +260,7 @@ A page only accepts bits that go from 1 to 0, so the region must have been erase
 | Verification | Coverage |
 | :--- | :--- |
 | `EpcsCtrl` entry of `tests/python/tests.json`, module `tests.python.unittests.rom.epcs_ctrl`, on the `epcs_ctrl_tb` bench | Constant registers; RDID and RDSR; Read and FAST_READ in several regions against the model pattern; Read outside the chip or with an invalid length; Program and Erase without WREN with no frame at all; sector erase and the wait for the chip; page program as a bitwise AND; a whole page; bitstream protected against Program and Erase; Program that crosses the page; command while busy; interrupt. Every test checks that the model raised no violation |
-| Formal proof `formal/epcs_ctrl/run.sh` | See [blocks](../formal/blocks.md): on the SPI pins, only the seven instructions leave, PP and SE only after a finished WREN, only in the user region, SE aligned to the sector and PP inside the page, with mutants |
+| Formal proof `formal/epcs_ctrl/run.py` | See [blocks](../formal/blocks.md): on the SPI pins, only the seven instructions leave, PP and SE only after a finished WREN, only in the user region, SE aligned to the sector and PP inside the page, with mutants |
 | Quartus 25.1 synthesis | Controller and shell, fitted in EP4CE22F17C6 (594 logic elements), EP4CE115F29C7 (580), 5CSEBA6U23I7 (244 ALMs) and 5CEBA4F23C7 (245 ALMs), 232 registers and 2048 memory bits in all |
 
 ## 12. Reference

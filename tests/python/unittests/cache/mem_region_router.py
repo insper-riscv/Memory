@@ -1,6 +1,7 @@
-"""mem_region_router.
+"""Testa o mem_region_router.
 
-One master steered to a SDRAM slave or a FLASH slave by address bit 29.
+Um mestre é direcionado a um escravo SDRAM ou a um escravo FLASH pelo
+bit 29 do endereço.
 
 """
 
@@ -11,7 +12,7 @@ from cocotb.triggers import RisingEdge, Timer
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut, Signal
 
-FAST_CLOCKS = 2  # clocks an absorbed store waits, at most
+FAST_CLOCKS = 2  # Ciclos que um store absorvido espera, no máximo
 
 SDRAM = 0x40000000
 FLASH = 0x20000000
@@ -19,19 +20,19 @@ LAT = 3
 
 
 def word(tag: int, addr: int) -> int:
-    """Return the data word the models hold at an address."""
+    """Devolve a palavra que os modelos guardam em um endereço."""
     return ((addr * 2654435761) ^ tag) & 0xFFFFFFFF
 
 
 class Slave:
-    """Answers a request after LAT edges, holds ready until advance.
+    """Responde a um pedido após LAT bordas e segura o ready.
 
-    Records the requests.
+    Registra os pedidos e se liga ao DUT.
 
     """
 
-    # The signals of the slave port, bound by the testbench once the
-    # model exists; the FLASH port has no write enable.
+    # Os sinais da porta escrava, ligados pelo testbench quando o modelo
+    # existe, e a porta da FLASH não tem habilitação de escrita.
     addr: Signal
     rden: Signal
     wren: Signal | None
@@ -44,13 +45,13 @@ class Slave:
     def __init__(
         self, dut: Dut, prefix: str, tag: int, writes: bool = False
     ) -> None:
-        """Bind the model to the DUT."""
+        """Inicializa Slave."""
         self.dut, self.p, self.tag, self.writes = dut, prefix, tag, writes
         self.requests: list[tuple[int, str, int]] = []
         self.count = 0
 
     def _accept(self) -> str:
-        """Record a request that arrives while idle."""
+        """Registra um pedido que chega com o modelo ocioso."""
         rd = int(self.rden.value) == 1
         wr = self.wren is not None and int(self.wren.value) == 1
         if not (rd or wr):
@@ -61,7 +62,7 @@ class Slave:
         return "wait"
 
     def _answer(self) -> str:
-        """Count the latency down and present the line when it ends."""
+        """Conta a latência e apresenta a linha quando ela termina."""
         self.count -= 1
         if self.count != 0:
             return "wait"
@@ -73,14 +74,14 @@ class Slave:
         return "done"
 
     def _release(self) -> str:
-        """Drop ready once the requester advanced."""
+        """Derruba o ready quando o solicitante avançou."""
         if int(self.advance.value) != 1:
             return "done"
         self.dut_ready.value = 0
         return "idle"
 
     async def run(self):
-        """Drive the slave side of the port, clock by clock."""
+        """Dirige o lado escravo da porta, ciclo a ciclo."""
         state = "idle"
         self.count = 0
         self.dut_ready.value = 0
@@ -95,7 +96,7 @@ class Slave:
 
 
 async def start(dut: Dut):
-    """Start the clock and reset the DUT."""
+    """Inicia o clock e reinicia o DUT."""
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     dut.i_rst.value = 1
     for n in ("i_rden", "i_wren", "i_line", "i_advance"):
@@ -138,7 +139,7 @@ async def start(dut: Dut):
     return s, f
 
 
-async def request(  # noqa: PLR0913, PLR0917
+async def request(
     dut: Dut,
     addr: int,
     rd: int = 0,
@@ -146,9 +147,9 @@ async def request(  # noqa: PLR0913, PLR0917
     line: int = 0,
     timeout: int = 100,
 ):
-    """Hold the request until ready, advance for a cycle, then drop.
+    """Segura o pedido até o ready, avança um ciclo e o solta.
 
-    It; returns (rdata, rdata_x, waited).
+    Devolve (rdata, rdata_x, ciclos esperados).
 
     """
     dut.i_addr.value = addr
@@ -172,13 +173,13 @@ async def request(  # noqa: PLR0913, PLR0917
 
 
 def line_words(tag: int, base: int) -> list[int]:
-    """Return the four words of a line."""
+    """Devolve as quatro palavras de uma linha."""
     return [word(tag, base + 4 * i) for i in range(4)]
 
 
 @cocotb.test()
 async def test_line_read_goes_to_the_sdram(dut: Dut):
-    """Check that line read goes to the sdram."""
+    """Verifica que a leitura de linha vai à sdram."""
     s, f = await start(dut)
     r, rx, _ = await request(dut, SDRAM + 0x1230, rd=1, line=1)
     got = [r, rx & 0xFFFFFFFF, (rx >> 32) & 0xFFFFFFFF, rx >> 64]
@@ -188,7 +189,7 @@ async def test_line_read_goes_to_the_sdram(dut: Dut):
 
 @cocotb.test()
 async def test_line_read_goes_to_the_flash(dut: Dut):
-    """Check that line read goes to the flash."""
+    """Verifica que a leitura de linha vai à flash."""
     s, f = await start(dut)
     r, rx, _ = await request(dut, FLASH + 0x400, rd=1, line=1)
     got = [r, rx & 0xFFFFFFFF, (rx >> 32) & 0xFFFFFFFF, rx >> 64]
@@ -198,7 +199,7 @@ async def test_line_read_goes_to_the_flash(dut: Dut):
 
 @cocotb.test()
 async def test_store_to_the_flash_is_absorbed(dut: Dut):
-    """Check that store to the flash is absorbed."""
+    """Verifica que um store na flash é absorvido."""
     s, f = await start(dut)
     _, _, waited = await request(dut, FLASH + 0x80, wr=1)
     check_true(waited <= FAST_CLOCKS, f"the absorbed store waited {waited}")
@@ -207,21 +208,21 @@ async def test_store_to_the_flash_is_absorbed(dut: Dut):
 
 @cocotb.test()
 async def test_read_outside_the_window_is_zero(dut: Dut):
-    """Check that read outside the window is zero."""
+    """Verifica que uma leitura fora da janela é zero."""
     s, f = await start(dut)
     r, rx, _ = await request(dut, FLASH + 0x100000, rd=1, line=1)
     check_true(r == 0 and rx == 0)
     r, rx, _ = await request(dut, FLASH + 0x3F00000, rd=1)
     check_equal(r, 0)
     check_true(s.requests == [] and f.requests == [])
-    # the last line inside the window still reaches the chip
+    # A última linha dentro da janela ainda chega ao chip.
     await request(dut, FLASH + 0xFFFF0, rd=1, line=1)
     check_equal(len(f.requests), 1)
 
 
 @cocotb.test()
 async def test_store_to_the_sdram_passes_through(dut: Dut):
-    """Check that store to the sdram passes through."""
+    """Verifica que um store na sdram passa."""
     s, f = await start(dut)
     await request(dut, SDRAM + 0x20, wr=1)
     check_true(s.requests == [(SDRAM + 0x20, "w", 0)] and f.requests == [])
@@ -229,7 +230,7 @@ async def test_store_to_the_sdram_passes_through(dut: Dut):
 
 @cocotb.test()
 async def test_mixed_sequence(dut: Dut):
-    """Check that mixed sequence."""
+    """Verifica uma sequência mista."""
     s, f = await start(dut)
     plan = [
         SDRAM + 0x10,

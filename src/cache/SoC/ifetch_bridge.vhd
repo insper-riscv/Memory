@@ -78,20 +78,20 @@ entity ifetch_bridge is
         i_rst : in    std_logic;
 
         -- Endereço de busca (o PC).
-        i_addr       : in    addr_t;
+        i_addr       : in    addr_st;
         -- O endereço de busca pertence à FLASH ou à SDRAM ('1').
         i_sel        : in    std_logic;
         -- A instrução em o_data é a do endereço atual ('1').
         o_ready      : out   std_logic;
         -- Instrução buscada.
-        o_data       : out   word_t;
+        o_data       : out   word_st;
         -- Pulso que descarta o registrador de busca (o fence.i).
         i_invalidate : in    std_logic := '0';
         -- Pulso de um ciclo depois do início de cada pedido à memória.
         o_miss       : out   std_logic;
 
         -- Lado da memória: endereço do acesso.
-        o_d_addr    : out   addr_t;
+        o_d_addr    : out   addr_st;
         -- Lado da memória: pedido de leitura ('1').
         o_d_rden    : out   std_logic;
         -- Lado da memória: o pipeline avançou, o acesso pode ser concluído.
@@ -99,7 +99,7 @@ entity ifetch_bridge is
         -- Lado da memória: acesso concluído, dado lido válido ('1').
         i_d_ready   : in    std_logic;
         -- Lado da memória: dado lido (a palavra 0).
-        i_d_rdata   : in    word_t;
+        i_d_rdata   : in    word_st;
         -- Lado da memória: acesso de linha de quatro palavras ('1').
         o_d_line    : out   std_logic;
         -- Lado da memória: palavras 1 a 3 do dado lido da linha.
@@ -149,11 +149,11 @@ architecture rtl of ifetch_bridge is
     -- Palavras do registrador de busca (a palavra 0 nos bits mais baixos).
     signal fetch_data : std_logic_vector(XLEN * WORDS - 1 downto 0) := (others => '0');
     -- Endereço do núcleo a que o registrador de busca pertence.
-    signal fetch_addr : addr_t             := (others => '0');
+    signal fetch_addr : addr_st             := (others => '0');
     -- O registrador de busca guarda uma instrução válida.
     signal fetch_ok   : std_logic                                 := '0';
     -- Endereço do núcleo do pedido em andamento.
-    signal pend_addr  : addr_t             := (others => '0');
+    signal pend_addr  : addr_st             := (others => '0');
     -- Um invalidate chegou durante o pedido, a palavra será descartada.
     signal drop       : std_logic                                 := '0';
     -- Pedido de leitura ao lado da memória (registrado).
@@ -161,7 +161,7 @@ architecture rtl of ifetch_bridge is
     -- Pedido de linha ao lado da memória (registrado).
     signal d_line_i   : std_logic                                 := '0';
     -- Endereço do pedido ao lado da memória (registrado).
-    signal d_addr_i   : addr_t             := (others => '0');
+    signal d_addr_i   : addr_st             := (others => '0');
     -- Pulso do início de um pedido (registrado).
     signal miss_i     : std_logic                                 := '0';
 
@@ -171,7 +171,7 @@ architecture rtl of ifetch_bridge is
     -- Endereço do pedido à memória: a base da região nos bits 31 até window_bits, os bits abaixo dele do núcleo
     -- alinhados ao que se pede.
 
-    function mem_addr_of (addr : addr_t) return std_logic_vector is
+    function mem_addr_of (addr : addr_st) return std_logic_vector is
 
         -- Bits window_bits-1:0 do endereço com os bits baixos zerados pelo alinhamento.
         variable low : std_logic_vector(window_bits - 1 downto 0) := addr(window_bits - 1 downto 0);
@@ -214,7 +214,7 @@ begin
     o_d_line    <= d_line_i;
     o_d_advance <= i_d_ready;
 
-    p_bridge_fsm : process (i_clk) is
+    proc_bridge_fsm : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -274,6 +274,6 @@ begin
             end if;
         end if;
 
-    end process p_bridge_fsm;
+    end process proc_bridge_fsm;
 
 end architecture rtl;

@@ -2,7 +2,7 @@
 
 ## 1. O caminho
 
-```
+```text
                      ┌─ dcache ─┐
 porta do core ── split ──┤          ├── axi_master_bridge ── axi_router ──┬── axi_slave_word_bridge ── sdram_cpu_bridge ── árbitro ── controlador ── chip
  (bit 31)            └─ direto ─┘                                       └── axi_slave_periph_bank ── p_* (oito slots de periférico)
@@ -74,3 +74,7 @@ Medido na simulação da plataforma da SDRAM (clock do core de 30 ns, clock da S
 Na simulação de unidade (clock do core 8 vezes mais lento que o da SDRAM), uma falha de leitura leva 24 clocks, contra 56 quando a linha se movia como quatro palavras AXI4-Lite.
 
 A SDRAM responde uma palavra em cerca do tempo de um acerto da cache neste clock do core, então a cache economiza pouco nas leituras e o barramento custa mais em toda escrita e em todo acesso que pula a cache. Os programas que leem dados que reutilizam rodam um pouco mais rápido, e os que escrevem, ou leem uma vez, rodam mais devagar (ver [dcache_axi_decisions.md](dcache_axi_decisions.md)).
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

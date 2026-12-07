@@ -46,7 +46,7 @@ entity max10_xip is
         i_rst         : in    std_logic;
 
         -- Leitura: endereço do pedido.
-        i_addr        : in    addr_t;
+        i_addr        : in    addr_st;
         -- Leitura: pedido de leitura ('1' = lê).
         i_rden        : in    std_logic;
         -- Leitura: pedido de linha de quatro palavras ('1') ou de uma palavra ('0').
@@ -58,7 +58,7 @@ entity max10_xip is
         -- Leitura: o adaptador está esperando a megafunção por um pedido ('1' em cada ciclo de espera).
         o_busy        : out   std_logic;
         -- Leitura: palavra pedida (a palavra 0 da linha).
-        o_rdata       : out   word_t;
+        o_rdata       : out   word_st;
         -- Leitura: palavras 1 a 3 da linha, a palavra 1 nos bits mais baixos.
         o_rdata_x     : out   std_logic_vector(3 * XLEN - 1 downto 0);
 
@@ -120,7 +120,7 @@ begin
     -- Um pedido de leitura está fora da janela quando os bits 25 até o fim do tamanho não são todos zero.
     rd_outw <= '1' when unsigned(i_addr(25 downto WINDOW_BITS)) /= 0 else '0';
 
-    p_xip_fsm : process (i_clk) is
+    proc_xip_fsm : process (i_clk) is
 
         -- Palavra da janela do pedido, alinhada a palavra ou a linha.
         variable win_word : unsigned(WINDOW_BITS - 3 downto 0);
@@ -196,6 +196,6 @@ begin
             end if;
         end if;
 
-    end process p_xip_fsm;
+    end process proc_xip_fsm;
 
 end architecture rtl;

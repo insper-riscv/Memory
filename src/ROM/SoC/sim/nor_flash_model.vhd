@@ -117,10 +117,10 @@ architecture sim of nor_flash_model is
     constant SECTOR_BITS : natural := log2_exact(sector_bytes);
 
     -- Um byte do chip.
-    subtype byte_t is natural range 0 to 255;
+    subtype byte_st is natural range 0 to 255;
 
     -- O conteúdo do chip.
-    type mem_t is array(0 to size_bytes - 1) of byte_t;
+    type mem_t is array(0 to size_bytes - 1) of byte_st;
 
     -- Estados do decodificador de comandos do chip.
     type cmd_state_t is (C_READ, C_U1, C_U2, C_PROG, C_E1, C_E2, C_E3);
@@ -128,7 +128,7 @@ architecture sim of nor_flash_model is
     -- Padrão determinístico do conteúdo inicial do byte de endereço a: o byte 3 da palavra de
     -- pattern_word(a).
 
-    function pattern_byte (a : natural) return byte_t is
+    function pattern_byte (a : natural) return byte_st is
 
         -- Palavra do padrão no endereço do byte.
         variable w : std_logic_vector(31 downto 0);
@@ -146,7 +146,7 @@ begin
         report "size_bytes must be between 8 KB and 8 MB"
         severity failure;
 
-    p_chip_model : process is
+    proc_chip_model : process is
 
         -- O conteúdo do chip.
         variable mem        : mem_t;
@@ -191,7 +191,7 @@ begin
         -- Endereço da operação interna (do byte gravado, ou do início do setor apagado).
         variable op_addr    : natural               := 0;
         -- Dado gravado pela operação (já combinado com o conteúdo anterior).
-        variable op_data    : byte_t                := 0;
+        variable op_data    : byte_st                := 0;
         -- RY# vai baixar no instante ry_fall_at.
         variable ry_pending : boolean               := false;
         -- Instante em que RY# baixa.
@@ -203,9 +203,9 @@ begin
         -- Tempo de acesso exigido pelo tipo de acesso.
         variable req        : time;
         -- Dado da leitura.
-        variable rd_data    : byte_t;
+        variable rd_data    : byte_st;
         -- Dado do ciclo de escrita.
-        variable wr_data    : byte_t;
+        variable wr_data    : byte_st;
         -- Endereço do ciclo de escrita, 12 bits baixos.
         variable a12        : natural;
 
@@ -516,6 +516,6 @@ begin
 
         end loop;
 
-    end process p_chip_model;
+    end process proc_chip_model;
 
 end architecture sim;

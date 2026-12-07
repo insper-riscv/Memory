@@ -1,11 +1,10 @@
-"""One SDRAM chip shared by two regions, each bridge with its window.
+"""Um chip de SDRAM em duas regiões, uma janela por bridge.
 
-The data bridge forces the most significant bit of the chip word address
-to 1 and the instruction bridge forces it to 0 (the 32 MiB and 32 MiB
-split of the DE0-CV), so that the core reaches the upper half of the
-chip only by data and the lower half only by instruction. The host, on
-the debug port, sees the whole chip.
-
+O bridge de dados força o bit mais significativo do endereço de palavra
+do chip em 1 e o bridge de instruções o força em 0 (a divisão de 32 MiB
+e 32 MiB da DE0-CV), de modo que o core alcança a metade alta do chip só
+por dados e a metade baixa só por instruções. O host, pela porta de
+debug, vê o chip inteiro.
 """
 
 import cocotb
@@ -23,12 +22,12 @@ from tests.python.unittests.ram.sdram_helpers import (
     post_edge,
 )
 
-HALF = 1 << 23  # word address of the upper half of the 16-bit chip
-TIMEOUT = 400  # core cycles an instruction fetch may take
+HALF = 1 << 23  # Endereço de palavra da metade alta do chip de 16 bits.
+TIMEOUT = 400  # Ciclos de core que uma busca de instrução pode levar.
 
 
 async def fetch(dut: Dut, addr: int) -> int:
-    """Read one word through the instruction bridge."""
+    """Lê uma palavra pelo bridge de instruções."""
     dut.i_ins_addr.value = addr
     dut.i_ins_rden.value = 1
     for _ in range(TIMEOUT):
@@ -46,9 +45,9 @@ async def fetch(dut: Dut, addr: int) -> int:
 
 @cocotb.test()
 async def test_a_data_write_lands_in_the_upper_half(dut: Dut):
-    """The data bridge puts the write in the upper half of the chip."""
+    """Verifica que o bridge de dados escreve na metade alta."""
     await start_debug(dut)
-    await write(dut, 0x001234, 0x11111111)  # the lower half, by the host
+    await write(dut, 0x001234, 0x11111111)  # A metade baixa, pelo host.
     await access(dut, True, 0x001234, 0xA5A5A5A5)
     check_equal(await model_word(dut, HALF | 0x1234), 0xA5A5A5A5, "upper")
     check_equal(await model_word(dut, 0x1234), 0x11111111, "lower alone")
@@ -59,7 +58,7 @@ async def test_a_data_write_lands_in_the_upper_half(dut: Dut):
 
 @cocotb.test()
 async def test_a_data_address_in_the_upper_half_stays_in_it(dut: Dut):
-    """An address with the top bit set reaches the same word."""
+    """Verifica que o bit mais alto ligado alcança a mesma palavra."""
     await start_debug(dut)
     await write(dut, HALF | 0x77, 0x77777777)
     got, _ = await access(dut, False, 0x77)
@@ -70,7 +69,10 @@ async def test_a_data_address_in_the_upper_half_stays_in_it(dut: Dut):
 
 @cocotb.test()
 async def test_an_instruction_fetch_reads_the_lower_half(dut: Dut):
-    """The instruction bridge reads the lower half, whatever the bit."""
+    """Verifica que o bridge de instruções lê a metade baixa.
+
+    Isso vale qualquer que seja o bit.
+    """
     await start_debug(dut)
     await write(dut, 0x000555, 0x0BADC0DE)
     await write(dut, HALF | 0x555, 0x600DF00D)

@@ -39,7 +39,7 @@ end entity boot_memory;
 architecture rtl of boot_memory is
 begin
 
-	u_block_ram : entity work.block_ram
+	inst_block_ram : entity work.block_ram
 	generic map (
 		operation_mode => "SINGLE_PORT",
 		word_count => size_bytes / 4,

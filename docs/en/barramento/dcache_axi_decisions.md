@@ -51,3 +51,7 @@ that do not depend on the burst:
 | Fewer clocks on a single access through the bus (the master takes the request in the clock it arrives, the slave takes AW and W together and answers in the clock of the memory's ready) | About 5 of the 7 extra clocks of a single access |
 | A write-back cache that flushes the dirty lines by itself when the program stores to the window it shares with the host, with a flush that visits only the dirty lines | A store to a line in the cache costs 2 to 3 clocks, and the host still sees the results |
 | A store buffer in front of the write-through | The core does not wait for the SDRAM write, but a long run of stores is limited by the memory's rate |
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

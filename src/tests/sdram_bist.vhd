@@ -352,7 +352,7 @@ begin
     o_ops_done   <= std_logic_vector(ops);
     o_c_req_tog  <= req_i;
 
-    p_bist_fsm : process (i_clk) is
+    proc_bist_fsm : process (i_clk) is
 
         -- Próximo valor do gerador de endereços aleatórios.
         variable next_lf : unsigned(31 downto 0);
@@ -477,6 +477,6 @@ begin
             end if;
         end if;
 
-    end process p_bist_fsm;
+    end process proc_bist_fsm;
 
 end architecture rtl;

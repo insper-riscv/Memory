@@ -1,6 +1,6 @@
-"""flash_arbiter: two read masters share one FLASH chip.
+"""Testa o flash_arbiter, com dois mestres de leitura na FLASH.
 
-Ties alternate, a grant is never cut.
+Os empates se alternam e uma concessão nunca é cortada.
 
 """
 
@@ -15,25 +15,25 @@ LAT = 4
 
 
 def word(addr: int):
-    """Return the data word the models hold at an address."""
+    """Devolve a palavra que os modelos guardam em um endereço."""
     return ((addr * 2654435761) ^ 0x33330000) & 0xFFFFFFFF
 
 
 class Chip:
-    """A chip with a latency; holds ready until advance.
+    """Modela um chip com latência que segura o ready até o advance.
 
-    Logs the requests it served.
+    Registra os pedidos que atendeu e se liga ao DUT.
 
     """
 
     def __init__(self, dut: Dut):
-        """Bind the model to the DUT."""
+        """Inicializa Chip."""
         self.dut = dut
         self.log: list[int] = []
         self.busy = False
 
     async def run(self):
-        """Drive the slave side of the port, clock by clock."""
+        """Dirige o lado escravo da porta, ciclo a ciclo."""
         dut = self.dut
         state, count = "idle", 0
         dut.i_ready.value = 0
@@ -55,7 +55,7 @@ class Chip:
 
 
 async def start(dut: Dut):
-    """Start the clock and reset the DUT."""
+    """Inicia o clock e reinicia o DUT."""
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     dut.i_rst.value = 1
     for n in (
@@ -80,7 +80,7 @@ async def start(dut: Dut):
     return chip
 
 
-async def master(  # noqa: PLR0913, PLR0917
+async def master(
     dut: Dut,
     who: str,
     addr: int,
@@ -88,9 +88,9 @@ async def master(  # noqa: PLR0913, PLR0917
     start_delay: int = 0,
     hold_after: int = 0,
 ):
-    """Model a cache-like master.
+    """Modela um mestre como uma cache.
 
-    Hold the request until ready, advance, drop on the same edge.
+    Segura o pedido até o ready, avança e o solta na mesma borda.
 
     """
     for _ in range(start_delay):
@@ -120,7 +120,7 @@ async def master(  # noqa: PLR0913, PLR0917
 
 @cocotb.test()
 async def test_single_requests(dut: Dut):
-    """Check that single requests."""
+    """Verifica os pedidos isolados."""
     chip = await start(dut)
     res: list[tuple[str, int, int, int]] = []
     await master(dut, "a", 0x20000010, res)
@@ -140,7 +140,7 @@ async def test_single_requests(dut: Dut):
 
 @cocotb.test()
 async def test_a_wins_a_tie_then_b_follows(dut: Dut):
-    """Check that a wins a tie then b follows."""
+    """Verifica que a vence um empate e b vem em seguida."""
     chip = await start(dut)
     res: list[tuple[str, int, int, int]] = []
     ta = cocotb.start_soon(master(dut, "a", 0x20000100, res))
@@ -153,17 +153,17 @@ async def test_a_wins_a_tie_then_b_follows(dut: Dut):
 
 @cocotb.test()
 async def test_a_grant_is_not_cut(dut: Dut):
-    """Check that a grant is not cut."""
+    """Verifica que uma concessão não é cortada."""
     chip = await start(dut)
     res: list[tuple[str, int, int, int]] = []
     tb = cocotb.start_soon(master(dut, "b", 0x20000300, res))
-    # A shows up while B is being served
+    # A aparece enquanto B está sendo atendido.
     ta = cocotb.start_soon(master(dut, "a", 0x20000400, res, start_delay=2))
     await tb
     await ta
     check_equal([w for w, _, _, _ in res], ["b", "a"])
     check_equal(chip.log, [0x20000300, 0x20000400])
-    # each master got its own word
+    # Cada mestre recebeu a sua própria palavra.
     check_equal(
         {a: d for _, a, d, _ in res},
         {
@@ -175,7 +175,7 @@ async def test_a_grant_is_not_cut(dut: Dut):
 
 @cocotb.test()
 async def test_b_is_not_starved_by_back_to_back_requests_of_a(dut: Dut):
-    """Check that b is not starved by back to back requests of a."""
+    """Verifica que b não passa fome com pedidos seguidos de a."""
     await start(dut)
     res: list[tuple[str, int, int, int]] = []
 

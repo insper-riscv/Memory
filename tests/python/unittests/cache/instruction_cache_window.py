@@ -1,8 +1,8 @@
-"""icache with window_bits equal to 27.
+"""Testa a icache com window_bits igual a 27.
 
-The 128 MiB window of the DE2-115: the tag keeps address bit 26, so two
-addresses 64 MiB apart are two lines, and the request to the memory
-carries the whole address.
+A janela de 128 MiB da DE2-115: a tag guarda o bit 26 do endereço, então
+dois endereços a 64 MiB de distância são duas linhas, e o pedido à
+memória leva o endereço inteiro.
 
 """
 
@@ -17,7 +17,7 @@ from tests.python.unittests.cache.instruction_cache import (
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
 
-HALF_WINDOW = 64 << 20  # the bit 26 that the 64 MiB window left out
+HALF_WINDOW = 64 << 20  # O bit 26 que a janela de 64 MiB deixava de fora
 WINDOW = 128 << 20
 FLASH = 0x20000000
 LINE = 0xF
@@ -25,7 +25,7 @@ LINE = 0xF
 
 @cocotb.test()
 async def test_addresses_64_mib_apart_are_not_confused(dut: Dut):
-    """Check that bit 26 is part of the tag."""
+    """Verifica que o bit 26 faz parte da tag."""
     mem = await start(dut)
     a = BASE + 0x1230
     b = a + HALF_WINDOW
@@ -38,7 +38,7 @@ async def test_addresses_64_mib_apart_are_not_confused(dut: Dut):
 
 @cocotb.test()
 async def test_the_last_line_of_the_window_is_requested_whole(dut: Dut):
-    """Check the request of the last line of the 128 MiB."""
+    """Verifica o pedido da última linha dos 128 MiB."""
     mem = await start(dut)
     top = BASE + WINDOW - 16
     for i in range(4):
@@ -49,7 +49,7 @@ async def test_the_last_line_of_the_window_is_requested_whole(dut: Dut):
 
 @cocotb.test()
 async def test_the_flash_and_the_upper_half_are_told_apart(dut: Dut):
-    """Check that the region bit still separates the FLASH."""
+    """Verifica que o bit de região ainda separa a FLASH."""
     mem = await start(dut)
     f = FLASH + 0x1230
     s = BASE + HALF_WINDOW + 0x1230

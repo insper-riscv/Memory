@@ -1,11 +1,10 @@
-"""The SDRAM arbiter: three masters, one controller port.
+"""O árbitro da SDRAM, com três masters e uma porta de controlador.
 
-The testbench plays the three masters (A, the data bridge; I, the
-instruction bridge; B, the debug master) and the controller. The
-controller keeps the order in which it saw the requests and answers each
-after a fixed delay with data derived from the address, so a master
-that gets another master's answer is caught.
-
+O testbench faz o papel dos três masters (A, o bridge de dados, I, o
+bridge de instruções, e B, o master de debug) e do controlador. O
+controlador guarda a ordem em que viu as requisições e responde cada uma
+após um atraso fixo, com dados derivados do endereço, de modo que um
+master que recebe a resposta de outro é pego.
 """
 
 import cocotb
@@ -16,12 +15,12 @@ from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
 
 CLK_NS = 10
-TIMEOUT = 400  # clock cycles a master may wait for its answer
-CONTROLLER_DELAY = 6  # clock cycles the controller takes per request
-REQUESTS = 6  # requests each master makes in the contention test
+TIMEOUT = 400  # Ciclos de clock que um master pode esperar pela resposta.
+CONTROLLER_DELAY = 6  # Ciclos de clock que o controlador leva por requisição.
+REQUESTS = 6  # Requisições que cada master faz no teste de contenção.
 MASTERS = ("A", "I", "B")
 LINE_MASTERS = ("A", "I")
-# ports of each master: (request, ack, we, addr, wdata, be)
+# Portas de cada master (request, ack, we, addr, wdata, be).
 PORTS = {
     "A": ("a_req_tog", "a_ack_tog", "a_we", "a_addr", "a_wdata", "a_be"),
     "I": (
@@ -39,28 +38,31 @@ RDATA_X = {"A": "o_a_rdata_x", "I": "o_ins_rdata_x"}
 
 
 def answer(addr: int, line: bool = False) -> int:
-    """Return the word the controller answers for an address."""
+    """Devolve a palavra que o controlador responde para um endereço."""
     return (0xA5000000 | (addr & 0xFFFFFF)) ^ (0x00FF0000 if line else 0)
 
 
 def answer_x(addr: int) -> int:
-    """Return the extra words the controller answers for a line."""
+    """Devolve as palavras extras que o controlador dá a uma linha."""
     return sum(
         (answer(addr + i + 1, True) & 0xFFFFFFFF) << (32 * i) for i in range(3)
     )
 
 
 class Controller:
-    """The controller side: records requests and answers them."""
+    """O lado do controlador, que registra requisições e as responde.
+
+    Guarda o design e o atraso da resposta.
+    """
 
     def __init__(self, dut: Dut, delay: int = CONTROLLER_DELAY) -> None:
-        """Keep the design and the answer delay."""
+        """Inicializa Controller."""
         self.dut = dut
         self.delay = delay
         self.seen: list[tuple[int, int, int, int, int, int]] = []
 
     async def run(self) -> None:
-        """Answer every request the arbiter makes, forever."""
+        """Responde a toda requisição do árbitro, para sempre."""
         dut = self.dut
         last = 0
         while True:
@@ -89,7 +91,7 @@ class Controller:
 
 
 async def start(dut: Dut) -> Controller:
-    """Start the clock, reset and start the controller."""
+    """Inicia o clock, reinicia e inicia o controlador."""
     quiet = {"req_tog": 0, "we": 0, "addr": 0, "wdata": 0, "be": 0}
     for master in ("a", "b", "ins"):
         for field, value in quiet.items():
@@ -114,9 +116,9 @@ async def start(dut: Dut) -> Controller:
 def drive(
     dut: Dut, master: str, addr: int, we: bool = False, line: bool = False
 ) -> int:
-    """Put a request on a master's bus and flip its toggle.
+    """Põe uma requisição no bus de um master e inverte o toggle.
 
-    Returns the toggle value the answer must reach.
+    Devolve o valor do toggle que a resposta deve alcançar.
     """
     req, _, w, a, d, b = PORTS[master]
     getattr(dut, f"i_{w}").value = int(we)
@@ -134,7 +136,7 @@ def drive(
 
 
 async def wait_ack(dut: Dut, master: str, toggle: int) -> int:
-    """Wait for a master's acknowledge. Returns the cycles waited."""
+    """Espera o acknowledge de um master e devolve os ciclos."""
     ack = getattr(dut, f"o_{PORTS[master][1]}")
     for cycles in range(TIMEOUT):
         if int(ack.value) == toggle:
@@ -147,7 +149,7 @@ async def wait_ack(dut: Dut, master: str, toggle: int) -> int:
 async def one_request(
     dut: Dut, master: str, addr: int, we: bool = False, line: bool = False
 ) -> None:
-    """Make one request and check the answer and the forwarded bus."""
+    """Faz uma requisição e confere a resposta e o barramento."""
     toggle = drive(dut, master, addr, we, line)
     await wait_ack(dut, master, toggle)
     got = int(getattr(dut, RDATA[master]).value)
@@ -159,7 +161,7 @@ async def one_request(
 
 @cocotb.test()
 async def test_each_master_alone(dut: Dut):
-    """A lone master gets its request forwarded and its own answer."""
+    """Verifica que o master sozinho tem pedido e resposta certos."""
     controller = await start(dut)
     for master, addr in (("A", 0x100), ("I", 0x200), ("B", 0x300)):
         await one_request(dut, master, addr, we=True)
@@ -174,7 +176,7 @@ async def test_each_master_alone(dut: Dut):
 
 @cocotb.test()
 async def test_reads_are_forwarded_as_reads(dut: Dut):
-    """A read request reaches the controller with the write flag low."""
+    """Verifica que uma leitura chega ao controlador com we baixo."""
     controller = await start(dut)
     for master in MASTERS:
         await one_request(dut, master, 0x40)
@@ -183,7 +185,7 @@ async def test_reads_are_forwarded_as_reads(dut: Dut):
 
 @cocotb.test()
 async def test_line_requests_carry_four_words(dut: Dut):
-    """Masters A and I move a line, with the extra words both ways."""
+    """Verifica que A e I movem linhas com palavras extras."""
     controller = await start(dut)
     for master in LINE_MASTERS:
         await one_request(dut, master, 0x80, we=True, line=True)
@@ -195,7 +197,7 @@ async def test_line_requests_carry_four_words(dut: Dut):
 
 @cocotb.test()
 async def test_the_debug_master_never_asks_for_a_line(dut: Dut):
-    """Master B has no line port, so its requests are single words."""
+    """Verifica que o master B, sem porta de linha, faz só palavras."""
     controller = await start(dut)
     await one_request(dut, "B", 0x55)
     check_equal(controller.seen[-1][4], 0)
@@ -203,10 +205,10 @@ async def test_the_debug_master_never_asks_for_a_line(dut: Dut):
 
 @cocotb.test()
 async def test_contention_serves_every_master_in_turn(dut: Dut):
-    """Three masters asking over and over each get every request served.
+    """Verifica que três masters insistentes são todos atendidos.
 
-    No master is served twice in a row while the others wait, so the
-    order is a rotation and nobody starves.
+    Nenhum master é atendido duas vezes seguidas enquanto os outros
+    esperam, então a ordem é um rodízio e ninguém sofre starvation.
     """
     controller = await start(dut)
     owner: dict[int, str] = {}
@@ -233,7 +235,7 @@ async def test_contention_serves_every_master_in_turn(dut: Dut):
 
 @cocotb.test()
 async def test_a_waiting_master_waits_for_one_access(dut: Dut):
-    """A master that asks during another's access waits only for it."""
+    """Verifica que quem pede durante outro acesso espera só por ele."""
     controller = await start(dut)
     toggle_a = drive(dut, "A", 0x10)
     for _ in range(2 * CONTROLLER_DELAY // 3):
@@ -247,7 +249,7 @@ async def test_a_waiting_master_waits_for_one_access(dut: Dut):
 
 @cocotb.test()
 async def test_reset_clears_the_acknowledges(dut: Dut):
-    """After a reset no master sees an old acknowledge."""
+    """Verifica que após um reset nenhum master vê ack antigo."""
     await start(dut)
     for master in MASTERS:
         await one_request(dut, master, 0x77)

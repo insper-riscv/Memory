@@ -1,4 +1,4 @@
-"""lut_flash com MLAB: duas leituras e a escrita pela porta B."""
+"""Testa a lut_flash com MLAB: duas leituras e escrita pela porta B."""
 
 import cocotb
 
@@ -9,7 +9,7 @@ from tests.python.unittests.dut import Dut
 
 
 def idle(dut: Dut) -> None:
-    """Desligue leitura e escrita; a porta A da flash só lê."""
+    """Desliga leitura e escrita, pois a porta A da flash só lê."""
     for port in ("a", "b"):
         getattr(dut, f"i_rden_{port}").value = 0
         getattr(dut, f"i_address_{port}").value = 0
@@ -18,7 +18,7 @@ def idle(dut: Dut) -> None:
 
 
 async def read_b(dut: Dut, address: int) -> int:
-    """Leia uma palavra pela porta B."""
+    """Lê uma palavra pela porta B."""
     idle(dut)
     dut.i_address_b.value = address
     dut.i_rden_b.value = 1
@@ -28,7 +28,7 @@ async def read_b(dut: Dut, address: int) -> int:
 
 @cocotb.test()
 async def both_ports_start_with_the_mif(dut: Dut) -> None:
-    """Leia o conteúdo inicial nas duas portas ao mesmo tempo."""
+    """Lê o conteúdo inicial nas duas portas ao mesmo tempo."""
     idle(dut)
     dut.i_rden_a.value = 1
     dut.i_rden_b.value = 1
@@ -42,7 +42,7 @@ async def both_ports_start_with_the_mif(dut: Dut) -> None:
 
 @cocotb.test()
 async def the_loader_write_reaches_the_fetch_port(dut: Dut) -> None:
-    """Leia na porta A o que a porta B escreveu, como o carregador."""
+    """Lê na porta A o que a porta B escreveu, como o carregador."""
     idle(dut)
     dut.i_address_b.value = 9
     dut.i_data_b.value = 0x600DF00D

@@ -1,11 +1,11 @@
-"""The bridge between the core clock and the SDRAM controller clock.
+"""O bridge entre o clock do core e o clock do controlador da SDRAM.
 
-The testbench plays the core (an access held until the pipeline
-advances) and the controller (it answers a request toggle with an
-acknowledge toggle after some memory clocks, with data derived from the
-address). The two clock ratios of the platform are run: a 50 MHz core
-and a 100 MHz core, both against the 142.857 MHz memory clock.
-
+O testbench faz o papel do core (um acesso mantido até o pipeline
+avançar) e do controlador (responde um toggle de requisição com um
+toggle de acknowledge após alguns clocks de memória, com dados derivados
+do endereço). As duas razões de clock da plataforma são executadas, um
+core de 50 MHz e um de 100 MHz, ambos contra o clock de memória de
+142,857 MHz.
 """
 
 import cocotb
@@ -15,29 +15,32 @@ from cocotb.triggers import RisingEdge, Timer
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
 
-MEM_PS = 7000  # 142.857 MHz
-CPU_50_PS = 20000  # a 50 MHz core
-CPU_100_PS = 10000  # a 100 MHz core
-CONTROLLER_DELAY = 5  # memory clocks the controller takes per request
-TIMEOUT = 200  # core cycles ready may take
-SETTLE_CYCLES = 6  # core cycles for a level to cross the clocks
+MEM_PS = 7000  # 142,857 MHz.
+CPU_50_PS = 20000  # Um core de 50 MHz.
+CPU_100_PS = 10000  # Um core de 100 MHz.
+CONTROLLER_DELAY = 5  # Clocks de memória do controlador por requisição.
+TIMEOUT = 200  # Ciclos de core que o ready pode levar.
+SETTLE_CYCLES = 6  # Ciclos de core para um nível cruzar os clocks.
 
 
 def word_of(addr: int) -> int:
-    """Return the word the controller answers for a word address."""
+    """Devolve a palavra que o controlador dá a um endereço."""
     return 0x5A000000 | addr
 
 
 class Controller:
-    """The controller side: answers the request toggle."""
+    """O lado do controlador, que responde ao toggle de requisição.
+
+    Guarda o design e um log vazio de requisições.
+    """
 
     def __init__(self, dut: Dut) -> None:
-        """Keep the design and an empty log of requests."""
+        """Inicializa Controller."""
         self.dut = dut
         self.seen: list[tuple[int, int, int, int, int]] = []
 
     async def run(self) -> None:
-        """Answer every request, one memory clock a step."""
+        """Responde a toda requisição, um clock de memória por passo."""
         dut = self.dut
         last = 0
         while True:
@@ -68,13 +71,13 @@ class Controller:
 
 
 def _set(dut: Dut, **values: int) -> None:
-    """Drive the named inputs of the design."""
+    """Dirige as entradas nomeadas do design."""
     for name, value in values.items():
         getattr(dut, name).value = value
 
 
 async def start(dut: Dut, cpu_ps: int, init_done: bool = True) -> Controller:
-    """Start the core clock, reset and release init_done."""
+    """Inicia o clock do core, reinicia e libera init_done."""
     _set(dut, i_addr=0, i_wdata=0, i_byteena=0, i_rden=0, i_wren=0)
     _set(dut, i_mem_advance=0, i_line=0, i_wdata_x=0, i_byteena_x=0)
     _set(dut, i_ack_tog=0, i_c_rdata=0, i_c_rdata_x=0, i_init_done=0)
@@ -92,13 +95,13 @@ async def start(dut: Dut, cpu_ps: int, init_done: bool = True) -> Controller:
 
 
 async def settle(dut: Dut) -> None:
-    """Wait for a level to cross to the core clock."""
+    """Espera um nível cruzar para o clock do core."""
     for _ in range(SETTLE_CYCLES):
         await RisingEdge(dut.i_clk_cpu)
     await Timer(1, unit="ns")
 
 
-async def access(  # noqa: PLR0913, PLR0917
+async def access(
     dut: Dut,
     we: bool,
     word: int,
@@ -106,7 +109,7 @@ async def access(  # noqa: PLR0913, PLR0917
     be: int = 0xF,
     line: bool = False,
 ) -> tuple[int, int]:
-    """Make one access. Returns (read data, core cycles until ready)."""
+    """Faz um acesso e devolve (dado, ciclos de core até o ready)."""
     _set(dut, i_addr=0x40000000 | (word << 2), i_wdata=wdata, i_byteena=be)
     _set(dut, i_line=int(line), i_wren=int(we), i_rden=int(not we))
     cycles = 0
@@ -123,7 +126,7 @@ async def access(  # noqa: PLR0913, PLR0917
 
 
 async def advance(dut: Dut) -> None:
-    """Let the pipeline advance for one core cycle."""
+    """Deixa o pipeline avançar por um ciclo de core."""
     dut.i_mem_advance.value = 1
     await RisingEdge(dut.i_clk_cpu)
     await Timer(1, unit="ns")
@@ -131,14 +134,14 @@ async def advance(dut: Dut) -> None:
 
 
 async def read_word(dut: Dut, word: int) -> int:
-    """Read one word through the bridge and advance the pipeline."""
+    """Lê uma palavra pelo bridge e avança o pipeline."""
     _, _ = await access(dut, False, word)
     await advance(dut)
     return int(dut.o_rdata.value)
 
 
 async def run_read_write(dut: Dut, cpu_ps: int) -> None:
-    """Write a word, read it back and check the requests."""
+    """Escreve uma palavra, a lê de volta e confere as requisições."""
     controller = await start(dut, cpu_ps)
     await access(dut, True, 0x1234, 0xCAFEBABE, 0x5)
     await advance(dut)
@@ -152,7 +155,7 @@ async def run_read_write(dut: Dut, cpu_ps: int) -> None:
 
 
 async def run_line(dut: Dut, cpu_ps: int) -> None:
-    """Read a line and check the four words reach the core."""
+    """Lê uma linha e confere que as quatro palavras chegam ao core."""
     controller = await start(dut, cpu_ps)
     await access(dut, False, 0x2000, line=True)
     await advance(dut)
@@ -164,7 +167,7 @@ async def run_line(dut: Dut, cpu_ps: int) -> None:
 
 
 async def run_hold(dut: Dut, cpu_ps: int) -> None:
-    """Ready and the read data hold until the pipeline advances."""
+    """Verifica que ready e dado se mantêm até o pipeline avançar."""
     await start(dut, cpu_ps)
     await access(dut, False, 0x777)
     before = int(dut.o_rdata.value)
@@ -180,43 +183,43 @@ async def run_hold(dut: Dut, cpu_ps: int) -> None:
 
 @cocotb.test()
 async def test_read_and_write_at_50_mhz(dut: Dut):
-    """A write and a read cross the clocks with a 50 MHz core."""
+    """Verifica escrita e leitura entre clocks, core de 50 MHz."""
     await run_read_write(dut, CPU_50_PS)
 
 
 @cocotb.test()
 async def test_read_and_write_at_100_mhz(dut: Dut):
-    """A write and a read cross the clocks with a 100 MHz core."""
+    """Verifica escrita e leitura entre clocks, core de 100 MHz."""
     await run_read_write(dut, CPU_100_PS)
 
 
 @cocotb.test()
 async def test_line_access_at_50_mhz(dut: Dut):
-    """A line read returns four words with a 50 MHz core."""
+    """Verifica a leitura de linha com um core de 50 MHz."""
     await run_line(dut, CPU_50_PS)
 
 
 @cocotb.test()
 async def test_line_access_at_100_mhz(dut: Dut):
-    """A line read returns four words with a 100 MHz core."""
+    """Verifica a leitura de linha com um core de 100 MHz."""
     await run_line(dut, CPU_100_PS)
 
 
 @cocotb.test()
 async def test_ready_and_data_hold_until_the_pipeline_advances(dut: Dut):
-    """The bridge keeps ready and data steady at both ratios."""
+    """Verifica que o bridge mantém ready e dado nas duas razões."""
     await run_hold(dut, CPU_50_PS)
 
 
 @cocotb.test()
 async def test_ready_and_data_hold_at_100_mhz(dut: Dut):
-    """The same holds with a 100 MHz core."""
+    """Verifica que o mesmo vale com um core de 100 MHz."""
     await run_hold(dut, CPU_100_PS)
 
 
 @cocotb.test()
 async def test_a_write_leaves_the_read_data_alone(dut: Dut):
-    """Only reads change the data the core sees."""
+    """Verifica que só as leituras mudam o dado que o core vê."""
     await start(dut, CPU_50_PS)
     got = await read_word(dut, 0x10)
     await access(dut, True, 0x11, 0x12345678)
@@ -227,7 +230,7 @@ async def test_a_write_leaves_the_read_data_alone(dut: Dut):
 
 @cocotb.test()
 async def test_no_request_before_the_sdram_is_initialized(dut: Dut):
-    """The bridge holds an access until init_done is seen."""
+    """Verifica que o bridge segura um acesso até ver o init_done."""
     controller = await start(dut, CPU_50_PS, init_done=False)
     dut.i_addr.value = 0x40000040
     dut.i_rden.value = 1

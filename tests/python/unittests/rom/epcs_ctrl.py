@@ -1,11 +1,12 @@
 """epcs_ctrl.
 
-The user access controller of the serial configuration flash against the
-SPI chip model: identification, status, read and fast read, page program
-and sector erase, and the guard that keeps the configuration bitstream
-(everything below user_base) from ever being programmed or erased. The
-chip model flags a violation when the controller does what a real chip
-would only ignore, so every test also checks that flag.
+O controlador de acesso do usuário da flash de configuração serial
+contra o modelo de chip SPI: identificação, status, leitura e leitura
+rápida, programação de página e apagamento de setor, e a guarda que
+impede programar ou apagar o bitstream de configuração (tudo abaixo de
+user_base). O modelo do chip sinaliza uma violação quando o controlador
+faz o que um chip real apenas ignoraria, por isso todo teste também
+confere esse sinal.
 
 """
 
@@ -44,12 +45,12 @@ CHIP_SIZE = 524288
 
 
 def pattern(addr: int) -> int:
-    """Return the initial byte of the chip model at an address."""
+    """Retorna o byte inicial do modelo do chip em um endereço."""
     return (addr * 37 + addr // 256 * 11 + 5) % 251
 
 
 async def command(dut: Dut, code: int, addr: int = 0, length: int = 0) -> int:
-    """Issue a command and return the status when it ends."""
+    """Envia um comando e retorna o status quando ele termina."""
     await reg_write(dut, ADDRESS, addr)
     await reg_write(dut, LENGTH, length)
     await reg_write(dut, COMMAND, code)
@@ -59,7 +60,7 @@ async def command(dut: Dut, code: int, addr: int = 0, length: int = 0) -> int:
 async def read_bytes(
     dut: Dut, addr: int, length: int, fast: bool = False
 ) -> bytes:
-    """Read bytes of the chip through the page buffer."""
+    """Lê bytes do chip pelo buffer de página."""
     await reg_write(dut, CONTROL, 2 if fast else 0)
     status = await command(dut, READ, addr, length)
     check_equal(status & ERR, 0, f"read {addr:#x}+{length}")
@@ -76,7 +77,7 @@ async def read_bytes(
 
 
 async def load_buffer(dut: Dut, data: bytes):
-    """Fill the page buffer, padding to a whole word."""
+    """Enche o buffer de página, completando até uma palavra inteira."""
     padded = data + b"\xff" * (-len(data) % 4)
     await reg_write(dut, BUFIDX, 0)
     for i in range(0, len(padded), 4):
@@ -85,20 +86,20 @@ async def load_buffer(dut: Dut, data: bytes):
 
 
 async def enable_write(dut: Dut) -> int:
-    """Run WREN and return the status."""
+    """Executa WREN e retorna o status."""
     status = await command(dut, WREN)
     await clear_flags(dut)
     return status
 
 
 def check_clean(dut: Dut, message: str) -> None:
-    """Check that the chip model saw no violation."""
+    """Verifica que o modelo do chip não viu violação."""
     check_equal(int(dut.o_violation.value), 0, f"violation: {message}")
 
 
 @cocotb.test()
 async def test_registers_after_reset(dut: Dut):
-    """Check the constant registers and the status after the reset."""
+    """Verifica os registradores constantes e o status após o reset."""
     await start(dut)
     check_equal(await reg_read(dut, STATUS), 0, "status")
     check_equal(await reg_read(dut, USER_BASE), USER, "user base")
@@ -108,7 +109,7 @@ async def test_registers_after_reset(dut: Dut):
 
 @cocotb.test()
 async def test_read_id_and_status(dut: Dut):
-    """Check RDID and RDSR against the chip model."""
+    """Verifica RDID e RDSR contra o modelo do chip."""
     await start(dut)
     status = await command(dut, RDID)
     check_equal(status, DONE, "rdid done")
@@ -122,7 +123,7 @@ async def test_read_id_and_status(dut: Dut):
 
 @cocotb.test()
 async def test_read_matches_the_pattern(dut: Dut):
-    """Check READ and FAST_READ in the bitstream and user regions."""
+    """Verifica READ e FAST_READ nas regiões do bitstream e do user."""
     await start(dut)
     for addr, length, fast in (
         (0, 16, False),
@@ -139,7 +140,7 @@ async def test_read_matches_the_pattern(dut: Dut):
 
 @cocotb.test()
 async def test_read_out_of_range_is_refused(dut: Dut):
-    """Check that a bad read length or past the chip is an error."""
+    """Verifica que tamanho inválido ou além do chip é erro."""
     await start(dut)
     for addr, length in ((0, 0), (0, 257), (CHIP_SIZE - 4, 8)):
         status = await command(dut, READ, addr, length)
@@ -150,7 +151,7 @@ async def test_read_out_of_range_is_refused(dut: Dut):
 
 @cocotb.test()
 async def test_erase_and_program_need_write_enable(dut: Dut):
-    """Check that PP and SE without WREN make no frame at all."""
+    """Verifica que PP e SE sem WREN não geram quadro algum."""
     await start(dut)
     before = await read_bytes(dut, USER, 32)
     await load_buffer(dut, bytes(range(32)))
@@ -166,7 +167,7 @@ async def test_erase_and_program_need_write_enable(dut: Dut):
 
 @cocotb.test()
 async def test_sector_erase(dut: Dut):
-    """Check that SE with WREN erases a sector and locks again."""
+    """Verifica que SE com WREN apaga um setor e trava de novo."""
     await start(dut)
     status = await enable_write(dut)
     check_equal(status & WEL, WEL, "write enabled after WREN")
@@ -192,7 +193,7 @@ async def test_sector_erase(dut: Dut):
 
 @cocotb.test()
 async def test_page_program_is_an_and(dut: Dut):
-    """Check PP: the page lands, and a second PP ANDs into it."""
+    """Verifica PP: a página é gravada e um segundo PP faz AND nela."""
     await start(dut)
     await enable_write(dut)
     await command(dut, SE, USER, 0)
@@ -219,7 +220,7 @@ async def test_page_program_is_an_and(dut: Dut):
 
 @cocotb.test()
 async def test_full_page_program(dut: Dut):
-    """Check a program of the whole 256-byte page."""
+    """Verifica a programação da página inteira de 256 bytes."""
     await start(dut)
     await enable_write(dut)
     await command(dut, SE, USER + SECTOR, 0)
@@ -237,7 +238,7 @@ async def test_full_page_program(dut: Dut):
 
 @cocotb.test()
 async def test_bitstream_region_is_protected(dut: Dut):
-    """Check that PP and SE below user_base never reach the chip."""
+    """Verifica que PP e SE abaixo de user_base nunca chegam ao chip."""
     await start(dut)
     cases = ((PP, 0, 16), (PP, USER - 16, 16), (SE, 0, 0), (SE, USER - 1, 0))
     for code, addr, length in cases:
@@ -255,7 +256,7 @@ async def test_bitstream_region_is_protected(dut: Dut):
 
 @cocotb.test()
 async def test_program_that_crosses_a_page_is_refused(dut: Dut):
-    """Check the page bounds of PP and the end of the chip."""
+    """Verifica os limites de página do PP e o fim do chip."""
     await start(dut)
     cases = (
         (USER + 250, 10),
@@ -274,7 +275,7 @@ async def test_program_that_crosses_a_page_is_refused(dut: Dut):
 
 @cocotb.test()
 async def test_command_while_busy_is_an_error(dut: Dut):
-    """Check that a command issued during a frame raises the error."""
+    """Verifica que um comando emitido durante um quadro gera o erro."""
     await start(dut)
     await reg_write(dut, ADDRESS, 0)
     await reg_write(dut, LENGTH, 64)
@@ -288,7 +289,7 @@ async def test_command_while_busy_is_an_error(dut: Dut):
 
 @cocotb.test()
 async def test_interrupt(dut: Dut):
-    """Check that the interrupt follows done and its enable."""
+    """Verifica que a interrupção segue o done e a sua habilitação."""
     await start(dut)
     await command(dut, RDSR)
     check_equal(int(dut.o_irq.value), 0, "masked")

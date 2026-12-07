@@ -31,3 +31,7 @@ A primeira varredura depois de um comando ainda pode mostrar busy. A documentaç
 ## 4. Como evitar
 
 Uma leitura de status que precisa estar livre de efeitos colaterais não pode ser um comando comum. Qualquer valor que cruza de um clock rápido para um lento só vale depois de o clock lento rodar algumas bordas, então uma captura feita bem no início de um acesso está velha por construção, e o protocolo precisa prever uma segunda leitura.
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

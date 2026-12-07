@@ -1,12 +1,11 @@
-"""Three RAM chips behind the data and instruction RAM ports of the SoC.
+"""Três chips de RAM atrás das portas de RAM do SoC.
 
-The system joins an SRAM, an emulated block RAM and an SDRAM bridge pair
-in contiguous ranges of 4 KiB. Each port follows the data contract of
-the
-RAM chip: ready is a level until the advance, and the read data only
-changes on the advance of a read. Every transaction is checked against a
-reference memory, and the read data is checked on every clock.
-
+As portas são a de dados e a de instruções. O sistema junta uma SRAM,
+uma block RAM emulada e um par de bridges de SDRAM em faixas contíguas
+de 4 KiB. Cada porta segue o contrato de dados do chip de RAM, em que o
+ready é um nível até o advance e o dado de leitura só muda no advance de
+uma leitura. Cada transação é conferida contra uma memória de
+referência, e o dado de leitura é conferido a cada clock.
 """
 
 from dataclasses import dataclass
@@ -26,14 +25,14 @@ MASK32 = 0xFFFFFFFF
 RANGE = 4096
 RANGES = 3
 END = RANGES * RANGE
-# The data cache reaches the RAM through this alias of the window.
+# A cache de dados alcança a RAM por este alias da janela.
 BASE = 0x40000000
-# The instruction side only reads the upper half of each range while the
-# data side writes the lower half, so both have one expected value.
+# O lado de instruções só lê a metade alta de cada faixa enquanto o lado
+# de dados escreve a metade baixa, então ambos têm um valor esperado.
 HALF = RANGE // 2
-# Requests of each port in the concurrent test.
+# Requisições de cada porta no teste concorrente.
 REQUESTS = 600
-# No wait reaches this: its own access and one of the other port.
+# Nenhuma espera chega a isso, só o acesso próprio e um da outra porta.
 LONGEST_WAIT = 120
 DATA_INPUTS = (
     "i_ramd_addr",
@@ -55,23 +54,24 @@ INSTRUCTION_INPUTS = (
 
 @dataclass
 class Access:
-    """One request of a port.
+    """Uma requisição de uma porta.
 
     Attributes
     ----------
     offset : int
-        Byte offset from the start of the RAM.
+        Offset em bytes a partir do início da RAM.
     line : bool
-        A line of four words.
+        Uma linha de quatro palavras.
     write : bool
-        A write instead of a read.
+        Uma escrita em vez de uma leitura.
     data : int
-        Words to write, word 0 in the low bits.
+        Palavras a escrever, palavra 0 nos bits baixos.
     byteena : int
-        Byte enables of a word write; a line writes every byte.
+        Byte enables de uma escrita de palavra, e uma linha escreve
+        todos os bytes.
     hold : int
-        Clocks between ready and the advance; negative keeps the advance
-        high during the whole request, as a cache does.
+        Clocks entre o ready e o advance. Um valor negativo mantém o
+        advance alto durante a requisição inteira, como uma cache faz.
     """
 
     offset: int
@@ -83,14 +83,17 @@ class Access:
 
 
 class Reference:
-    """The expected content of the RAM, one word per entry."""
+    """O conteúdo esperado da RAM, uma palavra por entrada.
+
+    Começa com toda palavra em zero.
+    """
 
     def __init__(self) -> None:
-        """Start with every word at zero."""
+        """Inicializa Reference."""
         self.words = [0] * (END // 4)
 
     def read(self, offset: int, count: int) -> list[int]:
-        """Return the words from offset; outside every range is zero."""
+        """Devolve as palavras de offset, e zero fora de toda faixa."""
         if offset >= END:
             return [0] * count
         first = offset // 4
@@ -98,7 +101,7 @@ class Reference:
         return self.words[first:end]
 
     def write(self, access: Access) -> None:
-        """Apply a write; outside every range it is dropped."""
+        """Aplica uma escrita, que fora de toda faixa é descartada."""
         if access.offset >= END:
             return
         count = 4 if access.line else 1
@@ -111,10 +114,13 @@ class Reference:
 
 
 class Port:
-    """One RAM port of the SoC, driving requests and checking them."""
+    """Uma porta de RAM do SoC, que dirige requisições e as confere.
+
+    Liga a porta com o prefixo `name` (ramd ou rami).
+    """
 
     def __init__(self, dut: Dut, name: str, reference: Reference):
-        """Bind the port with prefix `name` (ramd or rami)."""
+        """Inicializa Port."""
         self.dut = dut
         self.name = name
         self.reference = reference
@@ -130,7 +136,7 @@ class Port:
         return int(getattr(self.dut, f"o_{self.name}_{signal}").value)
 
     def check_held(self, where: str) -> None:
-        """Check the data of the last read is still on the port."""
+        """Confere que o dado da última leitura continua na porta."""
         if self.word is not None:
             check_equal(self._out("rdata"), self.word, f"{self.name} {where}")
         if self.upper is not None:
@@ -166,7 +172,7 @@ class Port:
         raise AssertionError(f"{self.name}: no ready")
 
     async def run(self, access: Access) -> int:
-        """Run one transaction and return the clocks until ready."""
+        """Executa uma transação e devolve os clocks até o ready."""
         self._drive(access)
         await Timer(1, unit="ns")
         check_equal(self._out("ready"), 0, "no ready at the request")
@@ -194,7 +200,8 @@ class Port:
         count = 4 if access.line else 1
         words = self.reference.read(access.offset, count)
         self.word = words[0]
-        # The words 1 to 3 of a word read are not part of the contract.
+        # As palavras 1 a 3 de uma leitura de palavra não fazem parte do
+        # contrato.
         self.upper = None
         if access.line:
             self.upper = sum(w << (32 * i) for i, w in enumerate(words[1:]))
@@ -202,7 +209,7 @@ class Port:
 
 
 async def start(dut: Dut) -> tuple[Port, Port]:
-    """Start the clock, reset, and return the data and fetch ports."""
+    """Inicia o clock, reinicia e devolve as portas de dados e busca."""
     cocotb.start_soon(Clock(dut.i_clk, 20, unit="ns").start())
     dut.i_rst.value = 1
     for name in (*DATA_INPUTS, *INSTRUCTION_INPUTS):
@@ -219,7 +226,7 @@ async def start(dut: Dut) -> tuple[Port, Port]:
 
 
 def pattern(offset: int, count: int = 4) -> int:
-    """Return distinct words for an offset, word 0 in the low bits."""
+    """Devolve palavras distintas por offset, a palavra 0 embaixo."""
     return sum(
         ((0xA5000000 + offset + 4 * i) & MASK32) << (32 * i)
         for i in range(count)
@@ -227,7 +234,7 @@ def pattern(offset: int, count: int = 4) -> int:
 
 
 async def fill(data: Port, offsets: list[int]) -> None:
-    """Write one line with its pattern at each offset."""
+    """Escreve uma linha com seu padrão em cada offset."""
     for offset in offsets:
         await data.run(
             Access(offset, line=True, write=True, data=pattern(offset))
@@ -236,7 +243,7 @@ async def fill(data: Port, offsets: list[int]) -> None:
 
 @cocotb.test()
 async def test_write_and_read_every_chip(dut: Dut):
-    """Write each chip and read it back from both ports."""
+    """Escreve cada chip e o lê de volta pelas duas portas."""
     data, fetch = await start(dut)
     for chip in range(RANGES):
         base = chip * RANGE
@@ -252,7 +259,7 @@ async def test_write_and_read_every_chip(dut: Dut):
 
 @cocotb.test()
 async def test_every_byte_enable(dut: Dut):
-    """Each byte enable pattern changes only its bytes."""
+    """Verifica que cada padrão de byte enable muda só os seus bytes."""
     data, _ = await start(dut)
     for chip in range(RANGES):
         offset = chip * RANGE + 32
@@ -266,7 +273,7 @@ async def test_every_byte_enable(dut: Dut):
 
 @cocotb.test()
 async def test_boundaries(dut: Dut):
-    """The two lines around each boundary are distinct."""
+    """Verifica que as duas linhas de cada fronteira são distintas."""
     data, fetch = await start(dut)
     edges = [RANGE * i for i in range(1, RANGES)]
     offsets = [0, END - 16]
@@ -286,7 +293,7 @@ async def test_boundaries(dut: Dut):
 
 @cocotb.test()
 async def test_outside_every_range(dut: Dut):
-    """Outside every range, reads are zero and writes are dropped."""
+    """Verifica leitura zero e escrita descartada fora das faixas."""
     data, fetch = await start(dut)
     await fill(data, [0, END - 16])
     for offset in (END, END + RANGE, 0x03FFFFF0):
@@ -301,7 +308,7 @@ async def test_outside_every_range(dut: Dut):
 
 @cocotb.test()
 async def test_each_chip_keeps_its_latency(dut: Dut):
-    """The three chips answer after different numbers of clocks."""
+    """Verifica que os três chips respondem em clocks diferentes."""
     data, _ = await start(dut)
     await fill(data, [chip * RANGE for chip in range(RANGES)])
     clocks = [
@@ -313,7 +320,7 @@ async def test_each_chip_keeps_its_latency(dut: Dut):
 
 @cocotb.test()
 async def test_each_port_keeps_its_data(dut: Dut):
-    """The reads of one port never change what the other port sees."""
+    """Verifica que leituras de uma porta não mudam o da outra."""
     data, fetch = await start(dut)
     for chip in range(RANGES):
         base = chip * RANGE
@@ -328,7 +335,7 @@ async def test_each_port_keeps_its_data(dut: Dut):
 
 @cocotb.test()
 async def test_a_fetch_sees_the_store(dut: Dut):
-    """A fetch started after a store reads the new word."""
+    """Verifica que uma busca após um store lê a palavra nova."""
     data, fetch = await start(dut)
     for chip in range(RANGES):
         offset = chip * RANGE + 256
@@ -338,7 +345,7 @@ async def test_a_fetch_sees_the_store(dut: Dut):
 
 
 async def data_traffic(data: Port, rng: Prng, count: int) -> None:
-    """Random loads and stores in the lower half of every range."""
+    """Faz loads e stores aleatórios na metade baixa de cada faixa."""
     for _ in range(count):
         chip = rng.randrange(RANGES + 1)
         line = rng.randrange(3) == 0
@@ -362,7 +369,7 @@ async def data_traffic(data: Port, rng: Prng, count: int) -> None:
 
 
 async def fetch_traffic(fetch: Port, rng: Prng, count: int) -> None:
-    """Random fetches in the upper half of every range."""
+    """Faz buscas aleatórias na metade alta de cada faixa."""
     for _ in range(count):
         chip = rng.randrange(RANGES)
         line = rng.randrange(2) == 0
@@ -377,7 +384,7 @@ async def fetch_traffic(fetch: Port, rng: Prng, count: int) -> None:
 
 @cocotb.test()
 async def test_data_and_instruction_together(dut: Dut):
-    """Both ports run at once, on the same and on other chips."""
+    """Verifica as duas portas juntas, no mesmo chip e em outros."""
     data, fetch = await start(dut)
     for chip in range(RANGES):
         base = chip * RANGE
