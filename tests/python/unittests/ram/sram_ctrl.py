@@ -1,12 +1,11 @@
-"""sram_ctrl.
+"""O sram_ctrl.
 
-The asynchronous SRAM controller against the chip model: the contract of
-the RAM chip (word and line accesses, byte enables, the window, ready
-held until advance and the data changing on advance) and the clocks per
-access that follow from the timing generics. The chip model fails the
-simulation when the controller breaks a chip timing, so a test that
-finishes also proved the timing.
-
+O controlador de SRAM assíncrona contra o modelo do chip. Cobre o
+contrato do chip de RAM (acessos de palavra e de linha, byte enables, a
+janela, o ready mantido até o advance e o dado mudando no advance) e os
+clocks por acesso que decorrem dos generics de tempo. O modelo do chip
+falha a simulação quando o controlador quebra um tempo do chip, então um
+teste que termina também provou o tempo.
 """
 
 import math
@@ -24,46 +23,49 @@ MASK32 = 0xFFFFFFFF
 
 
 class Chip:
-    """The reference content of the chip, in bytes."""
+    """O conteúdo de referência do chip, em bytes.
+
+    Começa com zeros, como o modelo faz.
+    """
 
     def __init__(self) -> None:
-        """Start with zeros, as the model does."""
+        """Inicializa Chip."""
         self.mem = bytearray(SIZE)
 
     def write(self, off: int, value: int, be: int) -> None:
-        """Write the enabled bytes of a word at an aligned offset."""
+        """Escreve os bytes habilitados de uma palavra alinhada."""
         for b in range(4):
             if (be >> b) & 1:
                 self.mem[off + b] = (value >> (8 * b)) & 0xFF
 
     def word(self, off: int) -> int:
-        """Return the word at a word-aligned offset."""
+        """Devolve a palavra em um offset alinhado à palavra."""
         end = off + 4
         return int.from_bytes(self.mem[off:end], "little")
 
     def line(self, off: int) -> list[int]:
-        """Return the four words of the line that holds the offset."""
+        """Devolve as quatro palavras da linha que contém o offset."""
         base = off & ~15
         return [self.word(base + 4 * i) for i in range(4)]
 
 
-# The chip keeps its content from one test to the next, so the reference
-# does too.
+# O chip mantém seu conteúdo de um teste para o seguinte, então a
+# referência também.
 CHIP = Chip()
 
 
 def generic(dut: Dut, name: str) -> int:
-    """Return an integer generic of the design."""
+    """Devolve um generic inteiro do design."""
     return int(getattr(dut, name).value)
 
 
 def window_base(dut: Dut) -> int:
-    """Return the address of the first byte of the chip."""
+    """Devolve o endereço do primeiro byte do chip."""
     return REGION + generic(dut, "base_kib") * 1024
 
 
 async def start(dut: Dut):
-    """Start the clock and reset the DUT."""
+    """Inicia o clock e reinicia o DUT."""
     cocotb.start_soon(
         Clock(dut.i_clk, generic(dut, "clk_period_ns"), unit="ns").start()
     )
@@ -83,9 +85,9 @@ async def start(dut: Dut):
 
 
 async def access(dut: Dut, addr: int, timeout: int = 400):
-    """Hold the access until ready, then advance.
+    """Segura o acesso até o ready e então avança.
 
-    Return word 0, words 1 to 3 and the clocks until ready.
+    Devolve a palavra 0, as palavras 1 a 3 e os clocks até o ready.
     """
     dut.i_addr.value = addr
     for n in range(1, timeout):
@@ -93,8 +95,7 @@ async def access(dut: Dut, addr: int, timeout: int = 400):
         await Timer(1, unit="ns")
         if int(dut.o_ready.value) == 1:
             before = (int(dut.o_rdata.value), int(dut.o_rdata_x.value))
-            # Ready holds, and the data stays until the pipeline
-            # advances.
+            # O ready se mantém e o dado fica até o pipeline avançar.
             await RisingEdge(dut.i_clk)
             await Timer(1, unit="ns")
             check_equal(int(dut.o_ready.value), 1, "ready has to hold")
@@ -117,13 +118,13 @@ async def access(dut: Dut, addr: int, timeout: int = 400):
 
 
 async def load(dut: Dut, addr: int, line: bool = False):
-    """Read a word, or a line."""
+    """Lê uma palavra, ou uma linha."""
     dut.i_line.value = int(line)
     dut.i_rden.value = 1
     return await access(dut, addr)
 
 
-async def store(  # noqa: PLR0913, PLR0917
+async def store(
     dut: Dut,
     addr: int,
     value: int,
@@ -131,7 +132,10 @@ async def store(  # noqa: PLR0913, PLR0917
     words_x: int | None = None,
     be_x: int = 0xFFF,
 ):
-    """Write a word, or a line when words_x holds words 1 to 3."""
+    """Escreve uma palavra, ou uma linha com words_x preenchido.
+
+    O words_x guarda as palavras 1 a 3 da linha.
+    """
     dut.i_line.value = int(words_x is not None)
     dut.i_wdata.value = value
     dut.i_byteena.value = be
@@ -142,13 +146,13 @@ async def store(  # noqa: PLR0913, PLR0917
 
 
 def split_x(x: int) -> list[int]:
-    """Split the 96 bits of words 1 to 3 into words."""
+    """Separa os 96 bits das palavras 1 a 3 em palavras."""
     return [(x >> (32 * i)) & MASK32 for i in range(3)]
 
 
 @cocotb.test()
 async def test_read_clocks_follow_the_timing_generics(dut: Dut):
-    """Check the clocks until ready against the formula."""
+    """Confere os clocks até o ready contra a fórmula."""
     await start(dut)
     period = generic(dut, "clk_period_ns")
     margin = generic(dut, "margin_ns")
@@ -168,7 +172,7 @@ async def test_read_clocks_follow_the_timing_generics(dut: Dut):
 
 @cocotb.test()
 async def test_words_with_byte_enables(dut: Dut):
-    """Check word stores with every byte mask and the loads."""
+    """Verifica stores de palavra com toda máscara e os loads."""
     await start(dut)
     base = window_base(dut)
     prng = Prng(0x5352)
@@ -179,7 +183,7 @@ async def test_words_with_byte_enables(dut: Dut):
         CHIP.write(off, value, mask)
         word, _, _ = await load(dut, base + off)
         check_equal(hex(word), hex(CHIP.word(off)), f"mask {mask:#x}")
-    # Stores in sequence at the same word accumulate the bytes.
+    # Stores em sequência na mesma palavra acumulam os bytes.
     for byte in range(4):
         await store(dut, base + 0x300, 0x11223344, be=1 << byte)
         CHIP.write(0x300, 0x11223344, 1 << byte)
@@ -190,7 +194,7 @@ async def test_words_with_byte_enables(dut: Dut):
 async def store_line(
     dut: Dut, addr: int, words: list[int], be0: int, be_x: int
 ):
-    """Store a line on the DUT and on the reference."""
+    """Escreve uma linha no DUT e na referência."""
     off = addr - window_base(dut)
     await store(
         dut,
@@ -207,7 +211,7 @@ async def store_line(
 
 @cocotb.test()
 async def test_lines(dut: Dut):
-    """Check line stores and line loads against the reference."""
+    """Verifica stores e loads de linha contra a referência."""
     await start(dut)
     base = window_base(dut)
     prng = Prng(0x4C494E45)
@@ -228,7 +232,7 @@ async def test_lines(dut: Dut):
 
 @cocotb.test()
 async def test_random_accesses_match_the_reference(dut: Dut):
-    """Check a random mix of accesses against the reference."""
+    """Verifica uma mistura aleatória de acessos contra a referência."""
     await start(dut)
     base = window_base(dut)
     prng = Prng(0x52414E44)
@@ -253,7 +257,7 @@ async def test_random_accesses_match_the_reference(dut: Dut):
 
 @cocotb.test()
 async def test_the_window(dut: Dut):
-    """Check that accesses outside the chip read zero."""
+    """Verifica que acessos fora do chip leem zero."""
     await start(dut)
     base = window_base(dut)
     await store(dut, base + 0x40, 0xCAFEF00D)

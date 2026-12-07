@@ -1,10 +1,9 @@
-"""onchip_ram_port, alone, with a Python model of the RAM block.
+"""O onchip_ram_port sozinho, com um modelo Python do bloco de RAM.
 
-The adapter without the block RAM behind it: the testbench plays the
-block (one word port with a registered read) and checks what the
-adapter asks of it, the order of the words of a line, the byte enables,
-the window and the debug port.
-
+O adaptador sem a block RAM atrás: o testbench faz o papel do bloco (uma
+porta de palavra com leitura registrada) e confere o que o adaptador
+pede a ele, a ordem das palavras de uma linha, os byte enables, a janela
+e a porta de debug.
 """
 
 import cocotb
@@ -15,24 +14,27 @@ from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.ram.ram_chip import BASE, load, store, word
 
-WINDOW = 1 << 12  # 4 KB, the size_bytes of the entry
-IDLE_DEBUG = WINDOW // 4 - 1  # index the debug port rests on
-SETTLE_NS = 1  # time for the registered outputs to settle after an edge
-DEBUG_CLOCKS = 6  # clocks the debug port may take to show a word
+WINDOW = 1 << 12  # 4 KB, o size_bytes da entrada.
+IDLE_DEBUG = WINDOW // 4 - 1  # Índice em que a porta de debug repousa.
+SETTLE_NS = 1  # Tempo para as saídas registradas assentarem após uma borda.
+DEBUG_CLOCKS = 6  # Clocks que a porta de debug leva para mostrar a palavra.
 
 
 class Block:
-    """The RAM block: byte enables and a registered read."""
+    """O bloco de RAM, com byte enables e leitura registrada.
+
+    Começa com uma palavra por índice que depende do índice.
+    """
 
     def __init__(self, words: int) -> None:
-        """Start with a word per index that depends on the index."""
+        """Inicializa Block."""
         self.mem = [word(4 * i) for i in range(words)]
         self.writes: list[tuple[int, int, int]] = []
         self.reads: list[int] = []
         self.all_reads: list[int] = []
 
     async def run(self, dut: Dut) -> None:
-        """Sample the port at every edge, as the block does."""
+        """Amostra a porta em toda borda, como o bloco faz."""
         while True:
             await RisingEdge(dut.i_clk)
             addr = int(dut.o_mem_addr.value)
@@ -49,7 +51,7 @@ class Block:
                 dut.i_mem_q.value = self.mem[addr]
 
     def write(self, addr: int, data: int, be: int) -> None:
-        """Write the enabled bytes of a word and log the write."""
+        """Escreve os bytes habilitados e registra a escrita."""
         self.writes.append((addr, data, be))
         for b in range(4):
             if (be >> b) & 1:
@@ -58,7 +60,7 @@ class Block:
 
 
 async def start(dut: Dut, words: int = WINDOW // 4) -> Block:
-    """Start the clock and the block and reset the adapter."""
+    """Inicia o clock e o bloco e reinicia o adaptador."""
     block = Block(words)
     for name in ("i_rden", "i_wren", "i_mem_advance", "i_line"):
         getattr(dut, name).value = 0
@@ -86,7 +88,7 @@ async def start(dut: Dut, words: int = WINDOW // 4) -> Block:
 
 
 async def debug_word(dut: Dut, index: int) -> int:
-    """Read a word through the debug port and park the index again."""
+    """Lê uma palavra pelo debug e estaciona o índice de novo."""
     dut.i_dbg_word_addr.value = index
     for _ in range(DEBUG_CLOCKS):
         await RisingEdge(dut.i_clk)
@@ -98,7 +100,7 @@ async def debug_word(dut: Dut, index: int) -> int:
 
 @cocotb.test()
 async def test_a_word_goes_to_the_block_and_comes_back(dut: Dut):
-    """Check the write and the read of one word, one access each."""
+    """Verifica a escrita e a leitura de uma palavra, um acesso cada."""
     block = await start(dut)
     await store(dut, BASE + 0x40, 0xDEADBEEF)
     check_equal(block.writes, [(0x10, 0xDEADBEEF, 0xF)])
@@ -112,7 +114,7 @@ async def test_a_word_goes_to_the_block_and_comes_back(dut: Dut):
 
 @cocotb.test()
 async def test_the_byte_enables_reach_the_block(dut: Dut):
-    """Check that the mask of the write is the mask of the block."""
+    """Verifica que a máscara da escrita é a máscara do bloco."""
     block = await start(dut)
     for be in range(16):
         block.writes.clear()
@@ -122,7 +124,7 @@ async def test_the_byte_enables_reach_the_block(dut: Dut):
 
 @cocotb.test()
 async def test_a_line_is_four_words_in_order(dut: Dut):
-    """Check the four accesses of a line, with their data and masks."""
+    """Verifica os quatro acessos de uma linha, com dados e máscaras."""
     block = await start(dut)
     words_x = 0xCCCC0003_BBBB0002_AAAA0001
     dut.i_byteena_x.value = 0x9A5
@@ -153,7 +155,7 @@ async def test_a_line_is_four_words_in_order(dut: Dut):
 
 @cocotb.test()
 async def test_the_read_data_changes_only_on_advance(dut: Dut):
-    """Check that ready waits for the advance and the data with it."""
+    """Verifica que o ready espera o advance e o dado também."""
     await start(dut)
     first, _, _ = await load(dut, BASE + 0x10)
     check_equal(first, word(0x10))
@@ -175,7 +177,7 @@ async def test_the_read_data_changes_only_on_advance(dut: Dut):
 
 @cocotb.test()
 async def test_outside_the_window_the_block_is_not_touched(dut: Dut):
-    """Check that a far access reads zero and skips the block."""
+    """Verifica que um acesso distante lê zero e não toca o bloco."""
     block = await start(dut)
     value, _, _ = await load(dut, BASE + WINDOW)
     check_equal(value, 0)
@@ -188,7 +190,7 @@ async def test_outside_the_window_the_block_is_not_touched(dut: Dut):
 
 @cocotb.test()
 async def test_the_write_prevails_over_the_read(dut: Dut):
-    """Check that both requests at once make a write."""
+    """Verifica que as duas requisições juntas viram uma escrita."""
     block = await start(dut)
     dut.i_rden.value = 1
     await store(dut, BASE + 0x20, 0xA1B2C3D4)
@@ -199,7 +201,7 @@ async def test_the_write_prevails_over_the_read(dut: Dut):
 
 @cocotb.test()
 async def test_the_debug_port_reads_through_the_free_port(dut: Dut):
-    """Check the debug port: a word, the last word and the end."""
+    """Verifica a porta de debug com uma palavra, a última e o fim."""
     block = await start(dut)
     check_equal(await debug_word(dut, 5), word(20))
     check_equal(await debug_word(dut, WINDOW // 4 - 1), word(WINDOW - 4))
@@ -211,7 +213,7 @@ async def test_the_debug_port_reads_through_the_free_port(dut: Dut):
 
 @cocotb.test()
 async def test_a_reset_abandons_the_access(dut: Dut):
-    """Check that a reset in the middle of an access returns to idle."""
+    """Verifica que um reset no meio de um acesso volta ao repouso."""
     block = await start(dut)
     dut.i_addr.value = BASE + 0x30
     dut.i_wdata.value = 0x55AA55AA

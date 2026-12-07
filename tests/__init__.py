@@ -1,1 +1,1 @@
-"""Tests of the memory subsystem."""
+"""Testes do subsistema de memória."""

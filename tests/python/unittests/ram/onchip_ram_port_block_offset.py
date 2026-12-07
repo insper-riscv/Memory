@@ -1,8 +1,7 @@
-"""onchip_ram_port, alone, with the window 8 KiB into the region.
+"""O onchip_ram_port sozinho, com a janela 8 KiB dentro da região.
 
-The address the adapter gives the block is the address of the region
-minus the base, and what lies below the base is outside the window.
-
+O endereço que o adaptador dá ao bloco é o endereço da região menos a
+base, e o que fica abaixo da base está fora da janela.
 """
 
 import cocotb
@@ -21,7 +20,7 @@ OFFSET = 8 * 1024
 
 @cocotb.test()
 async def test_the_first_word_of_the_block_is_the_base(dut: Dut):
-    """Check that the base of the window is index zero of the block."""
+    """Verifica que a base da janela é o índice zero do bloco."""
     block = await start(dut)
     await store(dut, BASE + OFFSET, 0x11112222)
     await store(dut, BASE + OFFSET + 0x44, 0x33334444)
@@ -36,7 +35,7 @@ async def test_the_first_word_of_the_block_is_the_base(dut: Dut):
 
 @cocotb.test()
 async def test_below_the_base_and_past_the_end_are_outside(dut: Dut):
-    """Check both edges of the window."""
+    """Verifica as duas bordas da janela."""
     block = await start(dut)
     for addr in (BASE, BASE + OFFSET - 4, BASE + OFFSET + WINDOW):
         value, _, _ = await load(dut, addr)

@@ -1,12 +1,11 @@
-"""The window of a bridge inside the SDRAM chip.
+"""A janela de um bridge dentro do chip de SDRAM.
 
-A bridge forces the most significant bit of the chip word address
-(`fixed_msb`) and adds a constant (`word_offset`), so that one chip
-serves two regions of any sizes: 32 MiB each, 16 MiB and 48 MiB, or 48
-MiB and 16 MiB. The test reads the two generics of the design under test
-and checks the word address the controller receives against a table of
-values worked out by hand for each configuration in tests.json.
-
+Um bridge força o bit mais significativo do endereço de palavra do chip
+(`fixed_msb`) e soma uma constante (`word_offset`), para que um chip
+sirva duas regiões de tamanhos quaisquer, como 32 MiB cada, 16 MiB e 48
+MiB, ou 48 MiB e 16 MiB. O teste lê os dois generics do design sob teste
+e confere o endereço de palavra que o controlador recebe contra uma
+tabela de valores calculados à mão para cada configuração do tests.json.
 """
 
 import cocotb
@@ -20,43 +19,50 @@ from tests.python.unittests.ram.sdram_cpu_bridge import (
     start,
 )
 
-WORD_BITS = 24  # bits of the chip word address (64 MiB of 32-bit words)
-MIB_WORDS = 1 << 18  # words of 32 bits in 1 MiB
+WORD_BITS = 24  # Bits do endereço de palavra do chip (64 MiB em 32 bits).
+MIB_WORDS = 1 << 18  # Palavras de 32 bits em 1 MiB.
 
-# (fixed_msb, word_offset) -> {core word address: chip word address}
+# (fixed_msb, word_offset) -> {endereço de palavra do core: endereço de
+# palavra do chip}
 EXPECTED: dict[tuple[str, int], dict[int, int]] = {
-    # neutral defaults: the address goes through unchanged
+    # Padrões neutros, em que o endereço passa sem mudar.
     ("U", 0): {0x000000: 0x000000, 0x123456: 0x123456, 0xFFFFFF: 0xFFFFFF},
-    # the lower half of the chip: the 32 MiB FLASH
+    # A metade baixa do chip, a FLASH de 32 MiB.
     ("0", 0): {0x000000: 0x000000, 0x800000: 0x000000, 0xFFFFFF: 0x7FFFFF},
-    # the upper half of the chip: the 32 MiB RAM
+    # A metade alta do chip, a RAM de 32 MiB.
     ("1", 0): {0x000000: 0x800000, 0x000123: 0x800123, 0x7FFFFF: 0xFFFFFF},
-    # 16 MiB of FLASH below 48 MiB of RAM: RAM starts at 16 MiB
+    # 16 MiB de FLASH abaixo de 48 MiB de RAM, então a RAM começa em 16
+    # MiB.
     ("U", 16 * MIB_WORDS): {
         0x000000: 16 * MIB_WORDS,
         0x000010: 16 * MIB_WORDS + 0x10,
         48 * MIB_WORDS - 1: (1 << WORD_BITS) - 1,
         48 * MIB_WORDS: 0,
     },
-    # 48 MiB of FLASH below 16 MiB of RAM: RAM starts at 48 MiB
+    # 48 MiB de FLASH abaixo de 16 MiB de RAM, então a RAM começa em 48
+    # MiB.
     ("U", 48 * MIB_WORDS): {
         0x000000: 48 * MIB_WORDS,
         16 * MIB_WORDS - 1: (1 << WORD_BITS) - 1,
     },
-    # both at once: the forced bit first, the offset after it
+    # Os dois ao mesmo tempo, com o bit forçado primeiro e o offset
+    # depois.
     ("1", 0x000010): {0x000000: 0x800010, 0x000001: 0x800011},
 }
 
 
 def generics(dut: Dut) -> tuple[str, int]:
-    """Return the (fixed_msb, word_offset) generics of the design."""
+    """Devolve os dois generics do design.
+
+    São o fixed_msb e o word_offset.
+    """
     msb = str(dut.fixed_msb.value)
     return msb, int(dut.word_offset.value)
 
 
 @cocotb.test()
 async def test_the_chip_address_follows_the_window(dut: Dut):
-    """The controller gets the address the window gives."""
+    """Verifica que o controlador recebe o endereço que a janela dá."""
     key = generics(dut)
     table = EXPECTED[key]
     controller = await start(dut, CPU_100_PS)
@@ -74,7 +80,7 @@ async def test_the_chip_address_follows_the_window(dut: Dut):
 
 @cocotb.test()
 async def test_a_write_and_a_line_use_the_same_window(dut: Dut):
-    """A write and a line read are placed like a word read."""
+    """Verifica que escrita e leitura de linha caem como palavra."""
     key = generics(dut)
     word, chip = next(iter(EXPECTED[key].items()))
     controller = await start(dut, CPU_100_PS)

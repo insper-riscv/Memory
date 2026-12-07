@@ -1,7 +1,7 @@
-"""Helpers shared by the SDRAM system tests.
+"""Auxiliares compartilhados pelos testes de sistema da SDRAM.
 
-Clocks and reset, one core access, the stored word of the chip model.
-
+Clocks e reset, um acesso do core e a palavra guardada do modelo do
+chip.
 """
 
 import cocotb
@@ -11,22 +11,21 @@ from cocotb.triggers import RisingEdge, Timer
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
 
-TIMEOUT = 400  # cpu cycles ready may take
+TIMEOUT = 400  # Ciclos de CPU que o ready pode levar.
 
-MEM_NS = 7  # 142.857 MHz
-CPU_NS = 56  # the core clock: the memory clock divided by 8
-ADDR_BITS = 24  # 64 MB of 32-bit words, for the 16-bit chip of the DE0-CV
+MEM_NS = 7  # 142,857 MHz.
+CPU_NS = 56  # O clock do core, o clock de memória dividido por 8.
+ADDR_BITS = 24  # 64 MB de palavras de 32 bits, no chip de 16 bits da DE0-CV.
 PS_PER_NS = 1000
 
 
 def mem_ns(dut: Dut) -> float:
-    """Return the period of the memory clock, in ns.
+    """Devolve o período do clock de memória, em ns.
 
-    The design takes it from its `tck_ps` generic (7000 for the 142.857
-    MHz controller, 10000 for the controller on a 100 MHz core clock); a
-    design that does not expose the generic runs at `MEM_NS`. The period
-    may have a fraction of ns (7500 ps).
-
+    O design o toma do generic `tck_ps` (7000 para o controlador de
+    142,857 MHz, 10000 para o controlador com clock de core de 100 MHz).
+    Um design que não expõe o generic roda em `MEM_NS`. O período pode
+    ter fração de ns (7500 ps).
     """
     try:
         return int(dut.tck_ps.value) / PS_PER_NS
@@ -35,12 +34,11 @@ def mem_ns(dut: Dut) -> float:
 
 
 def addr_bits(dut: Dut) -> int:
-    """Return the bits of the word address of the chip under test.
+    """Devolve os bits do endereço de palavra do chip sob teste.
 
-    The design takes it from its `dq_width` generic (24 for the 16-bit
-    chip, 25 for the 32-bit chip with the same rows, banks and columns);
-    a design that does not expose the generic uses the 16-bit chip.
-
+    O design os toma do generic `dq_width` (24 para o chip de 16 bits,
+    25 para o chip de 32 bits com as mesmas linhas, bancos e colunas).
+    Um design que não expõe o generic usa o chip de 16 bits.
     """
     try:
         return ADDR_BITS + int(dut.dq_width.value) // 32
@@ -49,18 +47,18 @@ def addr_bits(dut: Dut) -> int:
 
 
 def last_word(dut: Dut) -> int:
-    """Return the last word address of the chip under test."""
+    """Devolve o último endereço de palavra do chip sob teste."""
     return (1 << addr_bits(dut)) - 1
 
 
 async def post_edge(dut: Dut):
-    """Wait for a CPU clock edge and let the signals settle."""
+    """Espera uma borda do clock da CPU e deixa os sinais assentarem."""
     await RisingEdge(dut.i_clk_cpu)
     await Timer(1, unit="ns")
 
 
 async def start(dut: Dut, cpu_ns: int = CPU_NS, cpu_offset_ns: int = 0):
-    """Start the clocks, reset, and wait for the power-up sequence."""
+    """Inicia os clocks, reinicia e espera a energização."""
     for sig in (dut.i_rden, dut.i_wren, dut.i_mem_advance, dut.i_dbg_flip):
         sig.value = 0
     if hasattr(dut, "i_line"):
@@ -83,7 +81,7 @@ async def start(dut: Dut, cpu_ns: int = CPU_NS, cpu_offset_ns: int = 0):
         await RisingEdge(dut.i_clk_cpu)
     dut.i_rst_mem.value = 0
     dut.i_rst_cpu.value = 0
-    # 200 us of power-up wait, with a margin
+    # 200 us de espera da energização, com margem.
     for _ in range(int(2 * 200_000 / cpu_ns)):
         await post_edge(dut)
         if int(dut.o_init_done.value) and int(dut.o_dbg_init_ok.value):
@@ -91,15 +89,14 @@ async def start(dut: Dut, cpu_ns: int = CPU_NS, cpu_offset_ns: int = 0):
     raise AssertionError("the controller never finished its power-up sequence")
 
 
-async def access(  # noqa: PLR0913, PLR0917
+async def access(
     dut: Dut, we: bool, word: int, wdata: int = 0, be: int = 0xF, hold: int = 0
 ):
-    """One core access. Returns (read data, cpu cycles until ready).
+    """Faz um acesso do core e devolve (dado, ciclos até o ready).
 
-    Hold: extra cpu cycles the pipeline stays stopped after ready (e.g.
-    a muldiv), during which ready must stay high and the read data must
-    not change.
-
+    O parâmetro hold dá ciclos extras de CPU em que o pipeline fica
+    parado depois do ready (por exemplo um muldiv). Nesse tempo o ready
+    deve ficar alto e o dado de leitura não pode mudar.
     """
     dut.i_addr.value = 0x40000000 | (word << 2)
     dut.i_wdata.value = wdata
@@ -127,7 +124,7 @@ async def access(  # noqa: PLR0913, PLR0917
         )
         await post_edge(dut)
     check_equal(int(dut.o_ready.value), 1)
-    dut.i_mem_advance.value = 1  # the pipeline advances on the next edge
+    dut.i_mem_advance.value = 1  # O pipeline avança na próxima borda.
     await post_edge(dut)
     dut.i_mem_advance.value = 0
     dut.i_rden.value = 0
@@ -136,7 +133,7 @@ async def access(  # noqa: PLR0913, PLR0917
 
 
 def merge(old: int, new: int, be: int):
-    """Merge new bytes into an old word by byte enable."""
+    """Mescla bytes novos em uma palavra antiga por byte enable."""
     out = old
     for i in range(4):
         if (be >> i) & 1:
@@ -145,7 +142,7 @@ def merge(old: int, new: int, be: int):
 
 
 async def model_word(dut: Dut, word: int):
-    """Return the word as stored in the chip model."""
+    """Devolve a palavra como guardada no modelo do chip."""
     dut.i_dbg_word_addr.value = word
     for _ in range(3):
         await RisingEdge(dut.i_clk_mem)
@@ -153,7 +150,7 @@ async def model_word(dut: Dut, word: int):
     return int(dut.o_dbg_word_data.value)
 
 
-async def line_access(  # noqa: PLR0913, PLR0917
+async def line_access(
     dut: Dut,
     we: bool,
     word: int,
@@ -161,14 +158,12 @@ async def line_access(  # noqa: PLR0913, PLR0917
     bes: list[int] | None = None,
     hold: int = 0,
 ):
-    """One access of a line (four words from the word address `word`.
+    """Faz um acesso de linha, de quatro palavras.
 
-    Aligned down to 4).
-
-    words/bes: the four words and their byte enables for a write.
-    Returns (the four words read, cpu cycles until ready). The extra
-    words travel on wdata_x/byteena_x/rdata_x.
-
+    O endereço de palavra `word` é alinhado para baixo em 4. Os
+    parâmetros words e bes são as quatro palavras e seus byte enables em
+    uma escrita. Devolve (as quatro palavras lidas, ciclos de CPU até o
+    ready). As palavras extras viajam em wdata_x, byteena_x e rdata_x.
     """
     word &= ~3
     words = words or [0, 0, 0, 0]

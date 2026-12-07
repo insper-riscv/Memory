@@ -1,12 +1,12 @@
 """epcs_xip.
 
-The direct read adapter of the serial configuration flash against
-the SPI chip model: word and line reads with the contract of the flash
-chip, the window that starts at the user region, the zero of a read
-outside the window, and the clocks of a frame, which grow with the SPI
-clock divider and with the bytes read. The chip model flags a violation
-when the adapter sends an instruction a read has no use for, so every
-test checks that flag too.
+Adaptador de leitura direta da flash de configuração serial contra o
+modelo de chip SPI: leituras de palavra e de linha com o contrato do
+chip de flash, a janela que começa na região do usuário, o zero de uma
+leitura fora da janela e os clocks de um quadro, que crescem com o
+divisor do clock SPI e com os bytes lidos. O modelo do chip sinaliza
+uma violação quando o adaptador envia uma instrução inútil para uma
+leitura, por isso todo teste confere esse sinal também.
 
 """
 
@@ -23,17 +23,17 @@ WORD, LINE = 0, 1
 
 
 def pattern(addr: int) -> int:
-    """Return the initial byte of the chip model at an address."""
+    """Retorna o byte inicial do modelo do chip em um endereço."""
     return (addr * 37 + addr // 256 * 11 + 5) % 251
 
 
 def generic(dut: Dut, name: str) -> int:
-    """Return an integer generic of the design."""
+    """Retorna um generic inteiro do projeto."""
     return int(getattr(dut, name).value)
 
 
 def expected(dut: Dut, addr: int, line: int) -> list[int]:
-    """Return the words the chip holds for a request in the window."""
+    """Retorna as palavras do chip para um pedido dentro da janela."""
     window = generic(dut, "window_bytes")
     offset = generic(dut, "chip_offset")
     size = 16 if line else 4
@@ -44,11 +44,11 @@ def expected(dut: Dut, addr: int, line: int) -> list[int]:
 
 
 def frame_clocks(dut: Dut, line: int) -> int:
-    """Return the clocks from the request to ready.
+    """Retorna os clocks do pedido até o ready.
 
-    A byte takes eight bits of 2 x clk_div clocks and one clock to
-    load; the frame ends with one more half period and the gap of CS#
-    high, and the request, the capture and the ready take three clocks.
+    Um byte leva oito bits de 2 x clk_div clocks e um clock para
+    carregar. O quadro termina com mais meio período e o intervalo de
+    CS# alto, e o pedido, a captura e o ready levam três clocks.
     """
     div = generic(dut, "clk_div")
     header = 5 if generic(dut, "fast_read") else 4
@@ -58,14 +58,14 @@ def frame_clocks(dut: Dut, line: int) -> int:
 
 
 async def check_chip(dut: Dut) -> None:
-    """Check that the chip model saw no instruction outside the list."""
+    """Verifica que o modelo do chip não viu instrução fora da lista."""
     await Timer(1, unit="ns")
     check_equal(int(dut.o_violation.value), 0, "chip model violation")
 
 
 @cocotb.test()
 async def test_word_reads_the_window_from_the_chip_offset(dut: Dut):
-    """Check that a word read returns the chip bytes at the offset."""
+    """Verifica que ler uma palavra devolve os bytes do chip."""
     await start(dut)
     window = generic(dut, "window_bytes")
     for addr in (0, 4, 0x40, window - 4, 0x1234 & ~3):
@@ -76,7 +76,7 @@ async def test_word_reads_the_window_from_the_chip_offset(dut: Dut):
 
 @cocotb.test()
 async def test_line_reads_four_words_aligned_to_the_line(dut: Dut):
-    """Check that a line starts at the 16-byte aligned address."""
+    """Verifica que a linha começa no endereço alinhado a 16 bytes."""
     await start(dut)
     window = generic(dut, "window_bytes")
     for addr in (0, 0x10, 0x20, window - 16, 0x30):
@@ -91,7 +91,7 @@ async def test_line_reads_four_words_aligned_to_the_line(dut: Dut):
 
 @cocotb.test()
 async def test_read_outside_the_window_is_zero_without_the_chip(dut: Dut):
-    """Check that a read past the window is zero and leaves CS# high."""
+    """Verifica que ler além da janela dá zero e mantém CS# alto."""
     await start(dut)
     window = generic(dut, "window_bytes")
     for line in (WORD, LINE):
@@ -120,7 +120,7 @@ async def test_read_outside_the_window_is_zero_without_the_chip(dut: Dut):
 
 @cocotb.test()
 async def test_latency_follows_the_frame(dut: Dut):
-    """Check the clocks of a frame against divider, gap and bytes."""
+    """Verifica os clocks de um quadro: divisor, intervalo e bytes."""
     await start(dut)
     _, word = await read(dut, 0x100, WORD)
     _, line = await read(dut, 0x100, LINE)
@@ -131,7 +131,7 @@ async def test_latency_follows_the_frame(dut: Dut):
 
 @cocotb.test()
 async def test_random_requests(dut: Dut):
-    """Check a sequence of word and line reads against the chip."""
+    """Verifica uma sequência de leituras de palavra e linha no chip."""
     await start(dut)
     rng = Prng(0x5EED)
     window = generic(dut, "window_bytes")

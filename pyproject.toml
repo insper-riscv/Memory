@@ -1,6 +1,6 @@
 [project]
 name = "riscv-memory"
-version = "0.13.0"
+version = "0.13.1"
 description = "Memories of the RV32 SoC: simulation models, Quartus IPs of the board, and (future) external memory controllers."
 license = "Apache-2.0"
 # Same Python as the ci-vhdl image of Infra, which also carries riscv-tools.
@@ -64,9 +64,8 @@ select = [
     "ARG",  # flake8-arg-names (unused-arguments)
 ]
 
-# PEP 257 rules the numpy convention turns off.
+# Regra do PEP 257 que a convenção numpy desliga.
 extend-select = [
-    "D107",  # docstring in __init__
     "D402",  # summary line must not repeat the signature
 ]
 
@@ -81,7 +80,8 @@ max-doc-length = 72
 convention = "numpy"
 
 [tool.ruff.lint.pylint]
-max-args = 5
+max-args = 9
+max-positional-args = 8
 max-statements = 50
 max-returns = 6
 max-branches = 12

@@ -1,8 +1,7 @@
-"""ram_chip with size_bytes equal to 4096.
+"""O ram_chip com size_bytes igual a 4096.
 
-The size of the chip is a generic, a power of two: with 4096 bytes the
-window is 4 KB, so the word at 4 KB is already outside it.
-
+O tamanho do chip é um generic, potência de dois. Com 4096 bytes a
+janela tem 4 KB, então a palavra em 4 KB já está fora dela.
 """
 
 import cocotb
@@ -17,12 +16,12 @@ from tests.python.unittests.ram.ram_chip import (
     store,
 )
 
-WINDOW = 1 << 12  # 4 KB
+WINDOW = 1 << 12  # 4 KB.
 
 
 @cocotb.test()
 async def test_the_window_follows_the_generic(dut: Dut):
-    """Check that the last word of 4 KB is kept and the next is not."""
+    """Verifica que a última palavra de 4 KB fica e a seguinte não."""
     await start(dut)
     await store(dut, BASE + WINDOW - 4, 0xAAAA5555)
     await store(dut, BASE + WINDOW, 0x12345678)
@@ -36,7 +35,7 @@ async def test_the_window_follows_the_generic(dut: Dut):
 
 @cocotb.test()
 async def test_the_debug_port_ends_with_the_window(dut: Dut):
-    """Check that the debug port reads zero past the end of the chip."""
+    """Verifica que a porta de debug lê zero depois do fim do chip."""
     await start(dut)
     await store(dut, BASE + WINDOW - 4, 0xCAFE0001)
     check_equal(await debug_word(dut, WINDOW // 4 - 1), 0xCAFE0001)

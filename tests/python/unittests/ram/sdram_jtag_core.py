@@ -1,11 +1,10 @@
-"""The JTAG port of the SDRAM debug.
+"""A porta JTAG do debug da SDRAM.
 
-The testbench plays the Virtual JTAG instance (it drives the scan
-states) and the debug master (it answers a command toggle with a done
-toggle and a response after a few clocks). The 64-bit DEBUG register is
-selected by instruction 1: a command goes in, the status, the last word
-and the data read of the previous command come out.
-
+O testbench faz o papel da instância Virtual JTAG (dirige os estados de
+varredura) e do master de debug (responde um toggle de comando com um
+toggle de done e uma resposta após alguns clocks). O registrador DEBUG
+de 64 bits é selecionado pela instrução 1. Um comando entra e saem o
+status, a última palavra e o dado lido do comando anterior.
 """
 
 import cocotb
@@ -16,24 +15,29 @@ from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
 
 MASTER_CLK_NS = 10
-MASTER_DELAY = 6  # clocks the master takes to finish a command
-SLOW_DELAY = 4000  # clocks of a master that is busy across a few scans
+MASTER_DELAY = 6  # Clocks que o master leva para terminar um comando.
+SLOW_DELAY = 4000  # Clocks de um master ocupado por algumas varreduras.
 REGISTER_BITS = 64
 BUSY, ERROR, INIT, OVERRUN = 1, 2, 4, 8
 OP_NOP, OP_READ, OP_WRITE = 0, 1, 2
 OP_CONTROL = 7
-CTRL_SEEK = 2  # subcommand of op 7 (in be) that moves the stream pointer
-STREAM_ERROR, HOLD = 0x10, 0x20  # status bits above the overrun
+CTRL_SEEK = 2  # Subcomando do op 7 (em be) que move o ponteiro do stream.
+STREAM_ERROR, HOLD = 0x10, 0x20  # Bits de status acima do overrun.
 IR_DEBUG, IR_STREAM_WRITE, IR_STREAM_READ = 1, 2, 3
-STREAM_WORDS = 128  # words a stream shift moves, at most
-FRAME_BITS = 64  # bits of the status frame that open a stream shift
+STREAM_WORDS = 128  # Palavras que um shift de stream move, no máximo.
+FRAME_BITS = 64  # Bits do frame de status que abrem um shift de stream.
 RESPONSE_ADDR = 0xABCDEF
 RESPONSE_DATA = 0x600DF00D
-RESPONSE_STATUS = 0b110  # error and initialized, as the master reports
+RESPONSE_STATUS = 0b110  # Erro e inicializado, como o master reporta.
 
 
 class Master:
-    """The debug master side: finishes every command it is sent."""
+    """O lado do master de debug, que termina todo comando enviado.
+
+    Guarda o design, o atraso, o log e uma memória opcional. Com memória
+    o master lê e escreve nela como o real e responde com a última
+    palavra acessada, e sem memória a resposta é fixa.
+    """
 
     def __init__(
         self,
@@ -41,19 +45,14 @@ class Master:
         delay: int = MASTER_DELAY,
         memory: dict[int, int] | None = None,
     ) -> None:
-        """Keep the design, the delay, the log and an optional memory.
-
-        With a memory the master reads and writes it like the real one
-        and answers with the last word accessed; without it the answer
-        is a fixed one.
-        """
+        """Inicializa Master."""
         self.dut = dut
         self.delay = delay
         self.memory = memory
         self.commands: list[tuple[int, int, int, int]] = []
 
     def _respond(self) -> None:
-        """Set the response data for the command just received."""
+        """Define o dado de resposta para o comando recém-recebido."""
         dut = self.dut
         op, _be, addr, data = self.commands[-1]
         if self.memory is None:
@@ -68,7 +67,7 @@ class Master:
             dut.i_rsp_data.value = self.memory.get(word, 0)
 
     async def run(self) -> None:
-        """Answer every command, one master clock a step."""
+        """Responde a todo comando, um clock de master por passo."""
         dut = self.dut
         last = int(dut.o_cmd_tog.value)
         while True:
@@ -93,33 +92,36 @@ class Master:
 
 
 async def tck(dut: Dut) -> None:
-    """Give one idle TCK pulse."""
+    """Dá um pulso de TCK ocioso."""
     await jtag.tck(dut, "")
 
 
 async def load_ir(dut: Dut, value: int) -> None:
-    """Load a value into the instruction register."""
+    """Carrega um valor no registrador de instrução."""
     await jtag.load_ir(dut, value, "")
 
 
 async def scan(dut: Dut, length: int, value: int) -> int:
-    """Capture, shift `length` bits and update; returns the bits out."""
+    """Captura, desloca `length` bits e atualiza; devolve os bits."""
     return await jtag.shift_dr(dut, length, value, "")
 
 
 def command_word(op: int, addr: int = 0, data: int = 0, be: int = 0xF) -> int:
-    """Pack a command into the DEBUG register."""
+    """Empacota um comando no registrador DEBUG."""
     return (op << 60) | (be << 56) | (addr << 32) | data
 
 
 async def debug(dut: Dut, word: int) -> tuple[int, int, int]:
-    """Shift a command in. Returns (status, word, data) of the last."""
+    """Desloca um comando e devolve (status, palavra, dado).
+
+    Os valores devolvidos são os do último comando.
+    """
     out = await scan(dut, REGISTER_BITS, word)
     return out >> 56, (out >> 32) & 0xFFFFFF, out & 0xFFFFFFFF
 
 
 async def settle(dut: Dut) -> tuple[int, int, int]:
-    """Shift NOPs until the previous command is not busy any more."""
+    """Desloca NOPs até o comando anterior não estar mais ocupado."""
     for _ in range(50):
         status, addr, data = await debug(dut, command_word(OP_NOP))
         if not status & BUSY:
@@ -132,10 +134,10 @@ async def start(
     delay: int = MASTER_DELAY,
     memory: dict[int, int] | None = None,
 ) -> Master:
-    """Start the master side and select the register.
+    """Inicia o lado do master e seleciona o registrador.
 
-    The design has no reset, so the master first reports done for the
-    commands an earlier test left pending.
+    O design não tem reset, então o master primeiro reporta done pelos
+    comandos que um teste anterior deixou pendentes.
     """
     for name in ("cdr", "sdr", "udr", "uir"):
         getattr(dut, f"i_state_{name}").value = 0
@@ -157,7 +159,7 @@ async def start(
 
 @cocotb.test()
 async def test_a_command_reaches_the_master(dut: Dut):
-    """The fields of the DEBUG register come out on the command bus."""
+    """Verifica que os campos do DEBUG saem no barramento de comando."""
     master = await start(dut)
     await debug(dut, command_word(OP_WRITE, 0x123456, 0xCAFEBABE, 0x9))
     await settle(dut)
@@ -166,7 +168,10 @@ async def test_a_command_reaches_the_master(dut: Dut):
 
 @cocotb.test()
 async def test_the_response_comes_out_of_the_next_scan(dut: Dut):
-    """The scan after a command shows the status, word and data."""
+    """Verifica que a varredura seguinte mostra o resultado.
+
+    O resultado é o status, a palavra e o dado.
+    """
     await start(dut)
     await debug(dut, command_word(OP_READ, 0x42))
     status, addr, data = await settle(dut)
@@ -177,7 +182,7 @@ async def test_the_response_comes_out_of_the_next_scan(dut: Dut):
 
 @cocotb.test()
 async def test_a_nop_only_reads_the_status(dut: Dut):
-    """A scan with op 0 sends nothing to the master."""
+    """Verifica que uma varredura com op 0 não envia nada ao master."""
     master = await start(dut)
     for _ in range(3):
         await debug(dut, command_word(OP_NOP, 0x77, 0x88))
@@ -186,7 +191,10 @@ async def test_a_nop_only_reads_the_status(dut: Dut):
 
 @cocotb.test()
 async def test_a_command_during_a_busy_master_is_dropped(dut: Dut):
-    """A command that finds the master busy sets overrun and is lost."""
+    """Verifica que o comando com master ocupado liga o overrun.
+
+    O comando se perde.
+    """
     master = await start(dut, SLOW_DELAY)
     await debug(dut, command_word(OP_WRITE, 0x1, 0x11))
     status, _, _ = await debug(dut, command_word(OP_WRITE, 0x2, 0x22))
@@ -199,7 +207,7 @@ async def test_a_command_during_a_busy_master_is_dropped(dut: Dut):
 
 @cocotb.test()
 async def test_the_overrun_clears_with_an_accepted_command(dut: Dut):
-    """The next accepted command takes the overrun flag away."""
+    """Verifica que o próximo comando aceito tira a flag de overrun."""
     master = await start(dut, SLOW_DELAY)
     await debug(dut, command_word(OP_WRITE, 0x1, 0x11))
     await debug(dut, command_word(OP_WRITE, 0x2, 0x22))
@@ -213,7 +221,7 @@ async def test_the_overrun_clears_with_an_accepted_command(dut: Dut):
 
 @cocotb.test()
 async def test_other_instructions_select_the_bypass(dut: Dut):
-    """With another instruction the data register is a single bit."""
+    """Verifica que com outra instrução o registrador é de 1 bit."""
     master = await start(dut)
     await load_ir(dut, 0)
     out = await scan(dut, 8, 0b10110010)
@@ -226,7 +234,7 @@ async def test_other_instructions_select_the_bypass(dut: Dut):
 
 
 async def stream_write(dut: Dut, words: list[int]) -> int:
-    """Shift the words into the stream register; return the frame."""
+    """Desloca as palavras ao stream e devolve o frame."""
     await load_ir(dut, IR_STREAM_WRITE)
     value = sum(w << (32 * i) for i, w in enumerate(words))
     out = await scan(dut, 32 * len(words), value)
@@ -235,9 +243,9 @@ async def stream_write(dut: Dut, words: list[int]) -> int:
 
 
 async def stream_read(dut: Dut, count: int) -> tuple[int, list[int]]:
-    """Shift `count` words out of the stream register.
+    """Tira `count` palavras do registrador de stream.
 
-    Returns the status frame and the words.
+    Devolve o frame de status e as palavras.
     """
     await load_ir(dut, IR_STREAM_READ)
     out = await scan(dut, FRAME_BITS + 32 * count, 0)
@@ -248,7 +256,7 @@ async def stream_read(dut: Dut, count: int) -> tuple[int, list[int]]:
 
 
 async def seek(dut: Dut, addr: int) -> None:
-    """Point the stream at a word, 25 bits of address."""
+    """Aponta o stream para uma palavra, com 25 bits de endereço."""
     await debug(
         dut,
         command_word(
@@ -258,13 +266,16 @@ async def seek(dut: Dut, addr: int) -> None:
 
 
 async def read_status(dut: Dut) -> int:
-    """Return the status byte of the DEBUG register."""
+    """Devolve o byte de status do registrador DEBUG."""
     return (await debug(dut, command_word(OP_NOP)))[0]
 
 
 @cocotb.test()
 async def test_seek_only_moves_the_pointer(dut: Dut):
-    """A seek is not forwarded and the stream starts at its address."""
+    """Verifica que o seek não é repassado e inicia o stream.
+
+    O stream começa no endereço do seek.
+    """
     master = await start(dut, memory={})
     await seek(dut, 0x123456)
     check_equal(len(master.commands), 0, "the master saw the seek")
@@ -281,7 +292,7 @@ async def test_seek_only_moves_the_pointer(dut: Dut):
 
 @cocotb.test()
 async def test_a_stream_write_moves_the_pointer_between_shifts(dut: Dut):
-    """Two shifts in a row write consecutive words."""
+    """Verifica que dois shifts seguidos escrevem palavras seguidas."""
     memory: dict[int, int] = {}
     await start(dut, memory=memory)
     await seek(dut, 0x40)
@@ -301,7 +312,7 @@ async def test_a_stream_write_moves_the_pointer_between_shifts(dut: Dut):
 
 @cocotb.test()
 async def test_a_stream_write_of_the_largest_burst(dut: Dut):
-    """4096 bits are 128 words, and what comes after is ignored."""
+    """Verifica que 4096 bits são 128 palavras e o resto é ignorado."""
     memory: dict[int, int] = {}
     master = await start(dut, memory=memory)
     await seek(dut, 0)
@@ -315,7 +326,7 @@ async def test_a_stream_write_of_the_largest_burst(dut: Dut):
 
 @cocotb.test()
 async def test_a_partial_word_is_not_written(dut: Dut):
-    """Bits that do not make a whole word send nothing."""
+    """Verifica que bits que não fecham uma palavra não enviam nada."""
     master = await start(dut, memory={})
     await seek(dut, 8)
     await load_ir(dut, IR_STREAM_WRITE)
@@ -327,7 +338,10 @@ async def test_a_partial_word_is_not_written(dut: Dut):
 
 @cocotb.test()
 async def test_a_stream_read_returns_the_words_in_order(dut: Dut):
-    """Words come out after the status frame, from the pointer on."""
+    """Verifica que as palavras saem após o frame de status.
+
+    Elas vêm a partir do ponteiro.
+    """
     memory = {0x80 + i: 0xBEEF0000 + i for i in range(3 * STREAM_WORDS)}
     await start(dut, memory=memory)
     await seek(dut, 0x80)
@@ -345,7 +359,10 @@ async def test_a_stream_read_returns_the_words_in_order(dut: Dut):
 
 @cocotb.test()
 async def test_a_seek_reaches_the_upper_half_of_a_128_mb_sdram(dut: Dut):
-    """Bit 24 of the pointer comes with the seek, goes to the read."""
+    """Verifica que o bit 24 do ponteiro vem com o seek.
+
+    Ele vai para a leitura.
+    """
     memory = {(1 << 24) + 7: 0x13572468, 7: 0x0}
     master = await start(dut, memory=memory)
     await seek(dut, (1 << 24) + 7)
@@ -356,7 +373,10 @@ async def test_a_seek_reaches_the_upper_half_of_a_128_mb_sdram(dut: Dut):
 
 @cocotb.test()
 async def test_a_slow_master_flags_the_stream_error(dut: Dut):
-    """A word that finds the master busy is lost and flagged."""
+    """Verifica que a palavra com o master ocupado é perdida.
+
+    Ela é sinalizada.
+    """
     master = await start(dut, SLOW_DELAY, memory={})
     await seek(dut, 0)
     await stream_write(dut, [1, 2, 3])
@@ -376,7 +396,7 @@ async def test_a_slow_master_flags_the_stream_error(dut: Dut):
 
 @cocotb.test()
 async def test_a_late_read_word_is_flagged(dut: Dut):
-    """A stream read whose first word is not there yet is flagged."""
+    """Verifica que uma leitura sem a primeira palavra é sinalizada."""
     await start(dut, SLOW_DELAY, memory={0: 5})
     await seek(dut, 0)
     await stream_read(dut, 2)
@@ -388,8 +408,8 @@ async def test_a_late_read_word_is_flagged(dut: Dut):
 
 @cocotb.test()
 async def test_a_wrong_word_in_a_stream_read_is_flagged(dut: Dut):
-    """The master answers a word other than the one asked for."""
-    await start(dut)  # the fixed answer is never the word at the pointer
+    """Verifica que o master responde palavra diferente da pedida."""
+    await start(dut)  # A resposta fixa nunca é a palavra do ponteiro.
     await seek(dut, 0x10)
     await stream_read(dut, 2)
     await settle(dut)
@@ -400,7 +420,10 @@ async def test_a_wrong_word_in_a_stream_read_is_flagged(dut: Dut):
 
 @cocotb.test()
 async def test_the_stream_error_clears_when_a_stream_starts(dut: Dut):
-    """The frame of a new stream shows the old error, then drops it."""
+    """Verifica que o frame de um novo stream mostra o erro antigo.
+
+    Depois ele o descarta.
+    """
     master = await start(dut, SLOW_DELAY, memory={})
     await seek(dut, 0)
     await stream_write(dut, [1, 2])
@@ -416,7 +439,7 @@ async def test_the_stream_error_clears_when_a_stream_starts(dut: Dut):
 
 @cocotb.test()
 async def test_the_status_reports_the_hold_of_the_master(dut: Dut):
-    """Bit 4 of the master status is bit 5 of the frame."""
+    """Verifica que o bit 4 do status do master é o bit 5 do frame."""
     await start(dut)
     dut.i_rsp_status.value = RESPONSE_STATUS | 0x10
     got = await read_status(dut)
@@ -427,7 +450,7 @@ async def test_the_status_reports_the_hold_of_the_master(dut: Dut):
 async def test_the_control_commands_other_than_seek_reach_the_master(
     dut: Dut,
 ):
-    """Hold and CRC go to the master like any command."""
+    """Verifica que hold e CRC vão ao master como qualquer comando."""
     master = await start(dut)
     await debug(dut, command_word(OP_CONTROL, 0, 1, 0))
     await settle(dut)

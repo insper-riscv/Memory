@@ -1,10 +1,10 @@
 """nor_flash_model.
 
-The NOR FLASH chip model driven pin by pin: the valid cycles pass
-without a violation, and each timing or usage rule it checks pulses
-o_violation when it is broken (the model runs with abort_on_violation
-false here, so the test can see the pulse; with the default it ends the
-simulation).
+O modelo do chip NOR FLASH acionado pino a pino: os ciclos válidos
+passam sem violação, e cada regra de tempo ou de uso que ele confere
+pulsa o_violation quando é quebrada (aqui o modelo roda com
+abort_on_violation falso, para o teste ver o pulso; com o padrão ele
+encerra a simulação).
 
 """
 
@@ -23,7 +23,7 @@ SECTOR = 4096
 
 
 def pattern(addr: int) -> int:
-    """Return the initial byte of the chip at a byte address."""
+    """Retorna o byte inicial do chip em um endereço de byte."""
     return ((((addr * 0x9E3779B1) & MASK32) ^ 0x5A5A1234) >> 24) & 0xFF
 
 
@@ -32,22 +32,22 @@ MIN_PULSES = 2
 
 
 class Counter:
-    """Count the pulses of o_violation."""
+    """Conta os pulsos de o_violation, observando-os desde a criação."""
 
     def __init__(self, dut: Dut) -> None:
-        """Start watching the pulses."""
+        """Inicializa Counter."""
         self.count = 0
         cocotb.start_soon(self._watch(dut))
 
     async def _watch(self, dut: Dut) -> None:
-        """Count each rising edge."""
+        """Conta cada borda de subida."""
         while True:
             await RisingEdge(dut.o_violation)
             self.count += 1
 
 
 async def idle(dut: Dut):
-    """Drive the pins to the idle state and finish a clean reset."""
+    """Leva os pinos ao estado ocioso e termina um reset limpo."""
     dut.i_fl_ce_n.value = 1
     dut.i_fl_oe_n.value = 1
     dut.i_fl_we_n.value = 1
@@ -61,14 +61,14 @@ async def idle(dut: Dut):
 
 
 async def reset_pulse(dut: Dut, width: int, after: int = T_RH + 10):
-    """Pulse RESET# low for a width, then wait the time after."""
+    """Pulsa RESET# em nível baixo por uma largura e espera depois."""
     dut.i_fl_rst_n.value = 0
     await Timer(width, unit="ns")
     dut.i_fl_rst_n.value = 1
     await Timer(after, unit="ns")
 
 
-async def write_cycle(  # noqa: PLR0913, PLR0917
+async def write_cycle(
     dut: Dut,
     addr: int,
     data: int,
@@ -77,7 +77,7 @@ async def write_cycle(  # noqa: PLR0913, PLR0917
     wph: int = T_WPH,
     gap: int = 0,
 ):
-    """One write cycle with WE# low for wp and high for wph."""
+    """Faz um ciclo de escrita com WE# baixo por wp e alto por wph."""
     dut.i_fl_ce_n.value = 0
     dut.i_fl_oe_n.value = 1
     dut.i_fl_addr.value = addr
@@ -90,7 +90,7 @@ async def write_cycle(  # noqa: PLR0913, PLR0917
 
 
 async def command(dut: Dut, steps: list[tuple[int, int]]):
-    """Write a sequence of (address, data) cycles."""
+    """Escreve uma sequência de ciclos (endereço, dado)."""
     for addr, data in steps:
         await write_cycle(
             dut, addr, data, wp=T_AH, wph=max(T_WC - T_AH, T_WPH)
@@ -110,7 +110,7 @@ ERASE = [
 
 
 async def read_byte(dut: Dut, addr: int, wait: int = T_ACC) -> str:
-    """Read one byte with CE# and OE# low for the wait; return text."""
+    """Lê um byte com CE# e OE# baixos na espera e retorna texto."""
     dut.i_fl_addr.value = addr
     dut.i_fl_ce_n.value = 0
     dut.i_fl_oe_n.value = 0
@@ -123,20 +123,20 @@ async def read_byte(dut: Dut, addr: int, wait: int = T_ACC) -> str:
 
 
 def as_int(text: str) -> int:
-    """Return a byte read as text, failing when it has unknown bits."""
+    """Retorna o byte lido como texto, falhando se houver bits X."""
     check_true(set(text) <= {"0", "1"}, f"the byte has unknown bits: {text}")
     return int(text, 2)
 
 
 @cocotb.test()
 async def test_a_valid_read_has_no_violation(dut: Dut):
-    """Check random and page reads at exactly the access times."""
+    """Verifica leituras aleatórias e de página nos tempos de acesso."""
     counter = Counter(dut)
     await idle(dut)
     check_equal(
         as_int(await read_byte(dut, 0x123)), pattern(0x123), "random access"
     )
-    # Inside the page the next byte comes at the page time.
+    # Dentro da página o próximo byte vem no tempo de página.
     dut.i_fl_addr.value = 0x2000
     dut.i_fl_ce_n.value = 0
     dut.i_fl_oe_n.value = 0
@@ -164,7 +164,7 @@ async def test_a_valid_read_has_no_violation(dut: Dut):
 
 @cocotb.test()
 async def test_a_read_ended_too_early_is_a_violation(dut: Dut):
-    """Check the random access time, the page time and CE# release."""
+    """Verifica o tempo de acesso, o de página e a soltura de CE#."""
     counter = Counter(dut)
     await idle(dut)
     await read_byte(dut, 0x300, wait=T_ACC - 10)
@@ -187,7 +187,7 @@ async def test_a_read_ended_too_early_is_a_violation(dut: Dut):
 
 @cocotb.test()
 async def test_program_and_erase_sequences(dut: Dut):
-    """Check a byte program, RY#, the status and an erase."""
+    """Verifica a programação de um byte, RY#, o status e o apagar."""
     counter = Counter(dut)
     await idle(dut)
     addr = 0x1000 + 5
@@ -195,14 +195,14 @@ async def test_program_and_erase_sequences(dut: Dut):
     await command(dut, [*PROGRAM, (addr, 0x3C)])
     await Timer(T_BUSY + 5, unit="ns")
     check_equal(int(dut.o_fl_ry.value), 0, "RY# low after t_busy")
-    # The status read: bit 7 is the complement of the bit 7 of the data.
+    # Na leitura de status, o bit 7 é o complemento do bit 7 do dado.
     status = as_int(await read_byte(dut, addr))
     want = 0x3C & old
     check_equal(status, (~want) & 0x80, "status")
     await Timer(T_PROG, unit="ns")
     check_equal(int(dut.o_fl_ry.value), 1, "RY# high at the end")
     check_equal(as_int(await read_byte(dut, addr)), want, "programmed byte")
-    # An erase of the sector of the byte.
+    # Apaga o setor do byte.
     await command(dut, [*ERASE, (0x1000, 0x30)])
     await Timer(T_BUSY + 5, unit="ns")
     check_equal(int(dut.o_fl_ry.value), 0, "RY# low in the erase")
@@ -222,7 +222,7 @@ async def test_program_and_erase_sequences(dut: Dut):
 
 @cocotb.test()
 async def test_write_timing_violations(dut: Dut):
-    """Check the pulse width, high time, data setup and cycle time."""
+    """Verifica a largura do pulso, o tempo alto, o setup e o ciclo."""
     counter = Counter(dut)
     await idle(dut)
     await write_cycle(dut, 0xAAA, 0xAA, wp=T_WP - 10)
@@ -242,7 +242,7 @@ async def test_write_timing_violations(dut: Dut):
 
 @cocotb.test()
 async def test_usage_violations(dut: Dut):
-    """Check the sequence, the operation in progress and the reset."""
+    """Verifica a sequência, a operação em andamento e o reset."""
     counter = Counter(dut)
     await idle(dut)
     n = counter.count

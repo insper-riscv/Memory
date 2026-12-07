@@ -1,9 +1,9 @@
 """flash_jtag_core.
 
-The JTAG port of the FLASH loader, alone: the testbench plays the
-Virtual JTAG instance (the clock, the data in and the scan states) and
-the loader behind the port, which answers each command by echoing the
-toggle and a configurable response.
+A porta JTAG do carregador da FLASH, isolada: o testbench faz o papel
+da instância Virtual JTAG (o clock, o dado de entrada e os estados de
+varredura) e do carregador atrás da porta, que responde a cada comando
+ecoando o toggle e uma resposta configurável.
 
 """
 
@@ -18,22 +18,25 @@ IR_CMD, IR_STREAM = 1, 2
 OP_NOP, OP_HALT, OP_WRITE, OP_READ, OP_SUMMARY, OP_CURSOR = 0, 1, 3, 4, 5, 6
 BUSY, STOPPED, REFUSED, OVERRUN = 1, 2, 4, 8
 WORD_MASK = 0xFFFFFFFF
-PORT = ""  # the signals are i_tck, i_tdi and so on, with no prefix
+PORT = ""  # Os sinais são i_tck, i_tdi e assim por diante, sem prefixo.
 SETTLE_NS = 1
 
 
 class Loader:
-    """The loader behind the port: it records and answers commands."""
+    """Carregador atrás da porta: registra e responde aos comandos.
+
+    O parâmetro `answers` falso deixa a porta ocupada.
+    """
 
     def __init__(self, dut: Dut, answers: bool = True) -> None:
-        """Start the model; `answers` False leaves the port busy."""
+        """Inicializa Loader."""
         self.dut = dut
         self.answers = answers
         self.commands: list[tuple[int, int, int]] = []
         self.rsp: tuple[int, int, int] = (0, 0, 0)
 
     async def run(self) -> None:
-        """Record every command and, if asked to, confirm it."""
+        """Registra cada comando e, se pedido, o confirma."""
         while True:
             await self.dut.o_cmd_tog.value_change
             await Timer(SETTLE_NS, unit="ns")
@@ -48,7 +51,7 @@ class Loader:
                 self.respond()
 
     def respond(self) -> None:
-        """Answer the last command with the configured response."""
+        """Responde ao último comando com a resposta configurada."""
         addr, data, status = self.rsp
         self.dut.i_rsp_addr.value = addr
         self.dut.i_rsp_data.value = data
@@ -57,15 +60,15 @@ class Loader:
 
 
 async def start(dut: Dut, answers: bool = True) -> Loader:
-    """Park the inputs, start the loader model and select CMD."""
+    """Estaciona as entradas, inicia o carregador e seleciona CMD."""
     started = dut.o_cmd_tog.value.is_resolvable
     dut.i_tck.value = 0
     dut.i_tdi.value = 0
     dut.i_ir_in.value = 0
     for name in ("cdr", "sdr", "udr", "uir"):
         getattr(dut, f"i_state_{name}").value = 0
-    # The core keeps its state from the previous test: take the toggle
-    # the loader would have answered to, so that the port is not busy.
+    # O core mantém o estado do teste anterior, então toma o toggle que
+    # o carregador teria respondido, para a porta não ficar ocupada.
     dut.i_done_tog.value = int(dut.o_cmd_tog.value) if started else 0
     dut.i_rsp_addr.value = 0
     dut.i_rsp_data.value = 0
@@ -79,14 +82,14 @@ async def start(dut: Dut, answers: bool = True) -> Loader:
 
 
 async def command(dut: Dut, op: int, addr: int = 0, data: int = 0):
-    """Shift a command into CMD; return (status, address, data) out."""
+    """Desloca um comando para CMD e devolve (status, end., dado)."""
     value = (op << 60) | ((addr & 0xFFFFFF) << 32) | (data & WORD_MASK)
     out = await shift_dr(dut, 64, value, PORT)
     return out >> 56, (out >> 32) & 0xFFFFFF, out & WORD_MASK
 
 
 async def settle(dut: Dut):
-    """Read the status until the port is not busy any more."""
+    """Lê o status até a porta deixar de estar ocupada."""
     for _ in range(10):
         status, addr, data = await command(dut, OP_NOP)
         if not status & BUSY:
@@ -95,7 +98,7 @@ async def settle(dut: Dut):
 
 
 async def stream(dut: Dut, words: list[int], lead: int = 0):
-    """Shift a frame of words after `lead` zero bits and a start bit."""
+    """Desloca palavras após `lead` zeros e um bit de início."""
     await load_ir(dut, IR_STREAM, PORT)
     bits = 1 | sum(w << (1 + 32 * i) for i, w in enumerate(words))
     await shift_dr(dut, lead + 1 + 32 * len(words), bits << lead, PORT)
@@ -104,7 +107,7 @@ async def stream(dut: Dut, words: list[int], lead: int = 0):
 
 @cocotb.test()
 async def test_a_command_reaches_the_loader(dut: Dut):
-    """Check that the fields of a shifted command are delivered."""
+    """Verifica que os campos de um comando deslocado são entregues."""
     loader = await start(dut)
     await command(dut, OP_WRITE, 0x123456, 0xCAFEBABE)
     check_equal(loader.commands, [(OP_WRITE, 0x123456, 0xCAFEBABE)])
@@ -115,7 +118,7 @@ async def test_a_command_reaches_the_loader(dut: Dut):
 
 @cocotb.test()
 async def test_a_nop_only_reads_the_status(dut: Dut):
-    """Check that op 0 sends nothing and shows the last response."""
+    """Verifica que o op 0 não envia nada e mostra a última resposta."""
     loader = await start(dut)
     loader.rsp = (0xABCDEF, 0x0BADF00D, 0x03)
     await command(dut, OP_SUMMARY)
@@ -127,7 +130,7 @@ async def test_a_nop_only_reads_the_status(dut: Dut):
 
 @cocotb.test()
 async def test_the_port_is_busy_until_the_loader_answers(dut: Dut):
-    """Check that busy rises with a command and falls with the reply."""
+    """Verifica que busy sobe com o comando e cai com a resposta."""
     loader = await start(dut, answers=False)
     await command(dut, OP_HALT)
     status, _, _ = await command(dut, OP_NOP)
@@ -139,7 +142,7 @@ async def test_the_port_is_busy_until_the_loader_answers(dut: Dut):
 
 @cocotb.test()
 async def test_a_command_while_busy_is_dropped_and_flagged(dut: Dut):
-    """Check the overrun: the second command is lost and reported."""
+    """Verifica o overrun: o segundo comando é perdido e sinalizado."""
     loader = await start(dut, answers=False)
     await command(dut, OP_WRITE, 1, 0x11)
     await command(dut, OP_WRITE, 2, 0x22)
@@ -157,7 +160,7 @@ async def test_a_command_while_busy_is_dropped_and_flagged(dut: Dut):
 
 @cocotb.test()
 async def test_the_stream_writes_from_the_cursor(dut: Dut):
-    """Check that the cursor command places the words of the stream."""
+    """Verifica que o comando de cursor posiciona as palavras."""
     loader = await start(dut)
     await command(dut, OP_CURSOR, 0x000040)
     check_equal(loader.commands, [], "the cursor is resolved here")
@@ -174,7 +177,7 @@ async def test_the_stream_writes_from_the_cursor(dut: Dut):
 
 @cocotb.test()
 async def test_bits_before_the_start_and_a_short_word_are_dropped(dut: Dut):
-    """Check the framing: leading zeros and an incomplete tail."""
+    """Verifica o enquadramento: zeros iniciais e cauda incompleta."""
     loader = await start(dut)
     await command(dut, OP_CURSOR, 7)
     await stream(dut, [0x600DF00D], lead=5)
@@ -185,7 +188,7 @@ async def test_bits_before_the_start_and_a_short_word_are_dropped(dut: Dut):
 
 @cocotb.test()
 async def test_a_write_or_read_command_moves_the_cursor(dut: Dut):
-    """Check that CMD writes and reads move the cursor."""
+    """Verifica que escritas e leituras de CMD movem o cursor."""
     loader = await start(dut)
     await command(dut, OP_WRITE, 0x10, 0x1)
     await settle(dut)
@@ -206,7 +209,7 @@ async def test_a_write_or_read_command_moves_the_cursor(dut: Dut):
 
 @cocotb.test()
 async def test_other_instructions_are_a_one_bit_bypass(dut: Dut):
-    """Check that an unused instruction delays the data by one bit."""
+    """Verifica que uma instrução não usada atrasa o dado em um bit."""
     await start(dut)
     await load_ir(dut, 3, PORT)
     pattern = 0b1011001110001

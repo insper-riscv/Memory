@@ -1,4 +1,4 @@
-"""The JTAG port of the debug registers, driven by the cocotb tests."""
+"""Porta JTAG dos registradores de depuração, acionada nos testes."""
 
 from cocotb.triggers import Timer
 
@@ -8,10 +8,10 @@ HALF_TCK_NS: int = 40
 
 
 async def tck(dut: Dut, port: str = "jtag_", **states: bool) -> None:
-    """Give one TCK pulse with the given scan states.
+    """Dá um pulso de TCK com os estados de varredura dados.
 
-    `port` is the prefix between `i_` and the signal name: `jtag_` in
-    the SDRAM system, empty on the JTAG core itself.
+    O `port` é o prefixo entre `i_` e o nome do sinal. No sistema SDRAM
+    vale `jtag_` e no próprio núcleo JTAG fica vazio.
     """
     for name in ("cdr", "sdr", "udr", "uir"):
         getattr(dut, f"i_{port}state_{name}").value = (
@@ -27,7 +27,7 @@ async def tck(dut: Dut, port: str = "jtag_", **states: bool) -> None:
 
 
 async def load_ir(dut: Dut, value: int, port: str = "jtag_") -> None:
-    """Load a value into the instruction register."""
+    """Carrega um valor no registrador de instrução."""
     getattr(dut, f"i_{port}ir_in").value = value
     await tck(dut, port, uir=True)
 
@@ -35,10 +35,9 @@ async def load_ir(dut: Dut, value: int, port: str = "jtag_") -> None:
 async def shift_dr(
     dut: Dut, length: int, value: int, port: str = "jtag_"
 ) -> int:
-    """Capture, shift `length` bits (LSB first) and update.
+    """Captura, desloca `length` bits (LSB primeiro) e atualiza.
 
-    Returns the bits shifted out.
-
+    Devolve os bits deslocados para fora.
     """
     await tck(dut, port, cdr=True)
     out = 0

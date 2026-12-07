@@ -1,11 +1,10 @@
-"""The data cache in front of the onchip_ram_port.
+"""A cache de dados na frente do onchip_ram_port.
 
-The same traffic runs in front of the adapter and in front of the
-ram_chip (generic USE_CHIP), and every read is compared with a Python
-copy of the memory, so the two memories are interchangeable behind the
-cache. The window is 4 KB and the cache 4 kbit (512 bytes), so words
-512 bytes apart conflict in the cache.
-
+O mesmo tráfego roda na frente do adaptador e na frente do ram_chip
+(generic USE_CHIP), e toda leitura é comparada com uma cópia da memória
+em Python, de modo que as duas memórias são intercambiáveis atrás da
+cache. A janela tem 4 KB e a cache 4 kbit (512 bytes), então palavras
+separadas por 512 bytes conflitam na cache.
 """
 
 import cocotb
@@ -26,17 +25,17 @@ from tests.python.unittests.ram.onchip_ram_port import (
 from tests.python.unittests.ram.ram_chip import BASE
 from tests.python.unittests.ram.sdram_helpers import merge
 
-CAPACITY = 512  # bytes the 4 kbit cache holds
-WORDS = 1024  # words of the 4 KB window
-HALF = 0.5  # probability of the random choices
-TIMEOUT = 100  # clocks ready may take
-FLUSH_LIMIT = 2000  # clocks a flush may take
+CAPACITY = 512  # Bytes que a cache de 4 kbit guarda.
+WORDS = 1024  # Palavras da janela de 4 KB.
+HALF = 0.5  # Probabilidade das escolhas aleatórias.
+TIMEOUT = 100  # Clocks que o ready pode levar.
+FLUSH_LIMIT = 2000  # Clocks que um flush pode levar.
 
 
-async def access(  # noqa: PLR0913, PLR0917
+async def access(
     dut: Dut, we: bool, w: int, data: int = 0, be: int = 0xF, hold: int = 0
 ):
-    """One core access of word w; returns (read data, clocks)."""
+    """Faz um acesso do core à palavra w e devolve (dado, clocks)."""
     drive(
         dut,
         i_addr=BASE + 4 * w,
@@ -61,7 +60,7 @@ async def access(  # noqa: PLR0913, PLR0917
 
 
 async def flush(dut: Dut):
-    """Write back every dirty line."""
+    """Escreve de volta toda linha suja."""
     drive(dut, i_flush=1)
     await clock_edges(dut)
     drive(dut, i_flush=0)
@@ -73,26 +72,29 @@ async def flush(dut: Dut):
 
 
 class Mirror:
-    """The expected content of the memory, zero at the start."""
+    """O conteúdo esperado da memória, zero no início.
+
+    Liga a cópia ao DUT.
+    """
 
     def __init__(self, dut: Dut):
-        """Bind the copy to the DUT."""
+        """Inicializa Mirror."""
         self.dut = dut
         self.mem: dict[int, int] = {}
 
     async def write(self, w: int, data: int, be: int = 0xF):
-        """Write one word through the cache."""
+        """Escreve uma palavra através da cache."""
         self.mem[w] = merge(self.mem.get(w, 0), data, be)
         await access(self.dut, True, w, data, be)
 
     async def read(self, w: int, hold: int = 0):
-        """Read one word through the cache and compare it."""
+        """Lê uma palavra através da cache e a compara."""
         got, _ = await access(self.dut, False, w, hold=hold)
         want = self.mem.get(w, 0)
         check_equal(got, want, f"word {w:#x}: {got:#010x} != {want:#010x}")
 
     async def check_memory(self):
-        """Check the memory behind the cache against the copy."""
+        """Confere a memória atrás da cache com a cópia."""
         for w, v in self.mem.items():
             got = await debug_word(self.dut, w)
             check_equal(got, v, f"word {w:#x} in the memory")
@@ -100,7 +102,7 @@ class Mirror:
 
 @cocotb.test()
 async def test_write_then_read(dut: Dut):
-    """Check a word through the cache, and in the memory after flush."""
+    """Verifica uma palavra pela cache e, após o flush, na memória."""
     await start(dut)
     m = Mirror(dut)
     await m.write(0x123, 0xCAFEBABE)
@@ -111,7 +113,7 @@ async def test_write_then_read(dut: Dut):
 
 @cocotb.test()
 async def test_byte_enables(dut: Dut):
-    """Check that every mask writes exactly the enabled bytes."""
+    """Verifica que cada máscara escreve só os bytes habilitados."""
     await start(dut)
     m = Mirror(dut)
     for be in range(16):
@@ -125,7 +127,7 @@ async def test_byte_enables(dut: Dut):
 
 @cocotb.test()
 async def test_eviction_writes_back(dut: Dut):
-    """Check that words that share a line keep their own content."""
+    """Verifica que palavras da mesma linha guardam o seu valor."""
     await start(dut)
     m = Mirror(dut)
     stride = CAPACITY // 4
@@ -140,7 +142,7 @@ async def test_eviction_writes_back(dut: Dut):
 
 @cocotb.test()
 async def test_random_traffic(dut: Dut):
-    """Check random reads and writes over conflicting lines."""
+    """Verifica acessos aleatórios sobre linhas conflitantes."""
     await start(dut)
     m = Mirror(dut)
     rng = Prng(11)

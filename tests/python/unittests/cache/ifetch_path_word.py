@@ -1,7 +1,7 @@
-"""The cacheless FLASH fetch path with fetch_line false.
+"""Testa o caminho de busca da FLASH sem cache, com fetch_line falso.
 
-Every instruction is a word request, so each one pays the first-word
-latency of the chip.
+Toda instrução é um pedido de palavra, então cada uma paga a latência
+da primeira palavra do chip.
 
 """
 
@@ -20,7 +20,7 @@ from tests.python.unittests.dut import Dut
 
 @cocotb.test()
 async def test_every_instruction_pays_the_first_word_latency(dut: Dut):
-    """Check the clocks of a sequential run of 16 instructions."""
+    """Verifica os ciclos de uma sequência de 16 instruções."""
     await start(dut)
     base = FLASH + 0x400
     total = await run_trace(dut, [base + 4 * i for i in range(16)])

@@ -1,8 +1,7 @@
-"""onchip_ram_port with base_kib equal to 8.
+"""O onchip_ram_port com base_kib igual a 8.
 
-The RAM starts 8 KiB into its 64 MB region, so the address of the RAM
-is the address of the region minus its base.
-
+A RAM começa 8 KiB dentro da região de 64 MB, então o endereço da RAM é
+o endereço da região menos a base.
 """
 
 import cocotb
@@ -21,7 +20,7 @@ OFFSET = 8 * 1024
 
 @cocotb.test()
 async def test_the_ram_starts_at_the_base(dut: Dut):
-    """Check that the first word is the word at the base."""
+    """Verifica que a primeira palavra é a palavra da base."""
     await start(dut)
     await store(dut, BASE + OFFSET, 0x11112222)
     value, _, _ = await load(dut, BASE + OFFSET)
@@ -31,7 +30,7 @@ async def test_the_ram_starts_at_the_base(dut: Dut):
 
 @cocotb.test()
 async def test_outside_the_ram_is_zero(dut: Dut):
-    """Check the word before the base and the one after the end."""
+    """Verifica a palavra antes da base e a seguinte ao fim."""
     await start(dut)
     first = BASE + OFFSET
     stores = [(first, 0xAAAA0001), (first - 4, 0xBBBB0002)]
