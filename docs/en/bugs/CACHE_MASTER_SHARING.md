@@ -36,3 +36,7 @@ answers one of them is never taken as the answer to the other.
 An arbiter must decide by who has a request under way, never by a value that can rest on the bus
 after the request ends. Every answer signal shared by two requesters needs the same mask as the
 request it answers.
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

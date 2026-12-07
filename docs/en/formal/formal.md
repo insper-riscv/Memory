@@ -149,3 +149,7 @@ Three rules keep the netlists free of warnings.
 3. A mutant whose failure depends on a signal observed by the properties keeps that signal read. The `inv_inverted` mutant of the `dcache` inverts the condition of the invalidation instead of removing its reader.
 
 The tests of the guard are in `formal/test-aggregate.sh`.
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

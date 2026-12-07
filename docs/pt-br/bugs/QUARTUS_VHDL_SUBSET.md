@@ -32,3 +32,7 @@ Nenhuma das mudanças altera o comportamento: os 18 testes de entidade do contro
 ## 4. Como evitar
 
 Tudo que vai para a placa é compilado pelo Quartus, então um arquivo de projeto precisa ficar no subconjunto que as duas ferramentas aceitam. A regra prática deste repositório é não usar atribuição condicional ou selecionada dentro de um process, e não usar os auxiliares numéricos padrão do VHDL-2008, como `maximum` e `minimum`, declarando as poucas funções necessárias. Uma mudança num arquivo que chega à placa só está terminada quando o Quartus a compila.
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

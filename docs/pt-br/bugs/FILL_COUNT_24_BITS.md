@@ -30,3 +30,7 @@ Todo preenchimento em simulação usava alguns milhares de palavras. Preencher $
 ## 4. Como evitar
 
 Uma contagem que pode ser igual ao tamanho do que ela conta precisa de um bit a mais do que um índice nesse conjunto. O mesmo erro se esconde em qualquer pedido de "tudo", e um comando que não faz nada para um valor ruim deve informar um erro, e não sucesso.
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

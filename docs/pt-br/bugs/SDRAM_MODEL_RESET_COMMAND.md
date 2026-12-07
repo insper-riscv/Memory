@@ -20,3 +20,7 @@ Quais testes falhavam dependia de quanto tempo o teste anterior rodava, então o
 ## 3. Como evitar
 
 Um modelo de uma peça que está sendo reiniciada não deve julgar os pinos na borda do reset. Um testbench que reinicia um projeto entre testes não deve contar com o projeto ocioso nessa borda.
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

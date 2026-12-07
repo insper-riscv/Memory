@@ -149,3 +149,7 @@ Três regras mantêm as netlists sem aviso.
 3. Um mutante cuja falha depende de um sinal observado pelas propriedades mantém esse sinal lido. O `inv_inverted` do `dcache` inverte a condição da invalidação, em vez de remover o seu leitor.
 
 Os testes da guarda estão em `formal/test-aggregate.sh`.
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

@@ -27,3 +27,7 @@ The four words of a line are in the same row and bank because a line is aligned 
 The arbiter carries a line request from master A (the core's bridge) with the extra words and answers with the extra words; master B (the debug port) moves one word at a time. The bridge of the core (`sdram_cpu_bridge`) takes `line` with `rden` or `wren` and keeps the contract that `rdata` and `rdata_x` change only on `mem_advance`.
 
 A line read takes 7 clocks of the core against 20 for four word reads in the system test (core clock 8 times slower than the SDRAM clock).
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

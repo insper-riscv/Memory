@@ -88,3 +88,7 @@ Todo backend de RAM e de FLASH oferece uma porta de depuração ao hospedeiro, e
 | SDRAM e SRAM | Mestre de depuração que é o segundo mestre do controlador | O cruzamento de domínio é por inversão de sinal, como na ponte da SDRAM |
 | FLASH emulada | Porta B do armazenamento, dona do carregador com o núcleo parado | Escrita só com o núcleo em reset |
 | FLASH de dispositivo | Controlador de FLASH usando os comandos de [flash_cmd_port](../rom/flash_cmd_port.md) | O carregador de JTAG usa os mesmos comandos |
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

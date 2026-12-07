@@ -29,3 +29,7 @@ O mesmo problema de coerência existe no sentido contrário: o hospedeiro escrev
 ## 4. Como evitar
 
 Todo mestre que lê ou escreve uma memória atrás de uma cache é um problema de coerência. Uma porta de depuração que não é coerente precisa de uma cache que mantém a memória atualizada, de uma invalidação antes de o hospedeiro escrever e de endereços sem cache para o que os dois lados usam.
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).
