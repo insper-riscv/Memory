@@ -1,21 +1,19 @@
-# Carregado (source) pelos scripts formal/*/run.sh, nunca executado.
-# Roda as provas lado a lado, no máximo FORMAL_JOBS por vez (por padrão o
-# número de núcleos, até 8), com o engine de FORMAL_ENGINE. Os slots e os
-# mutantes ficam aqui; prove, expect, expose, formal_vhdl e ghdl_run são
-# do formal/common.py. O script que o carrega define block, out, props,
-# src e fail, e a função netlist <vhdl> <nome>.
+# shellcheck shell=bash
+# Carregado (source) pelos scripts formal/*/run.sh, nunca executado. Roda
+# as provas lado a lado, no máximo FORMAL_JOBS por vez (padrão: os núcleos,
+# até 8), com o engine de FORMAL_ENGINE. Quem o carrega define BLOCK, SRC,
+# PROPS, OUT, fail e a função netlist <vhdl> <nome>.
 
-common_py="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.py"
-
-formal_jobs="${FORMAL_JOBS:-$(nproc)}"
-[[ "${formal_jobs}" -gt 8 ]] && formal_jobs=8
-
-engine="${FORMAL_ENGINE:-bitwuzla}"
-case "${engine}" in
+COMMON_PY="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.py"
+JOBS="${FORMAL_JOBS:-$(nproc)}"
+if [[ "${JOBS}" -gt 8 ]]; then JOBS=8; fi
+ENGINE="${FORMAL_ENGINE:-bitwuzla}"
+readonly COMMON_PY JOBS ENGINE
+case "${ENGINE}" in
   yices | bitwuzla | abc-bmc3) ;;
   *)
     echo "FORMAL_ENGINE must be yices, bitwuzla or abc-bmc3," \
-      "not '${engine}'" >&2
+      "not '${ENGINE}'" >&2
     exit 2
     ;;
 esac
@@ -29,18 +27,18 @@ fi
 
 # Chama um subcomando do common.py com o contexto do script.
 common() {
-  FORMAL_ENGINE="${engine}" FORMAL_OUT="${out:-.}" \
-    FORMAL_BLOCK="${block:-}" FORMAL_PROPS="${props:-}" \
-    FORMAL_BITWUZLA_SLOW="${bitwuzla_slow:-}" \
-    FORMAL_LONG_TAGS="${long_tags:-}" \
-    uv run --script --quiet "${common_py}" "$@"
+  FORMAL_ENGINE="${ENGINE}" FORMAL_OUT="${OUT:-.}" \
+    FORMAL_BLOCK="${BLOCK:-}" FORMAL_PROPS="${PROPS:-}" \
+    FORMAL_BITWUZLA_SLOW="${BITWUZLA_SLOW:-}" \
+    FORMAL_LONG_TAGS="${LONG_TAGS:-}" \
+    uv run --script --quiet "${COMMON_PY}" "$@"
 }
 
 # Espera um slot livre (um diretório; o mkdir é atômico) e o põe em slot.
 acquire() {
   local i
   while :; do
-    for i in $(seq 1 "${formal_jobs}"); do
+    for i in $(seq 1 "${JOBS}"); do
       if mkdir "${FORMAL_SLOTS}/${i}" 2>/dev/null; then
         slot="${i}"
         return
@@ -76,19 +74,27 @@ formal_vhdl() { common formal-vhdl "$@"; }
 # ghdl_run <argumentos do ghdl>: falha se o ghdl avisar.
 ghdl_run() { common ghdl-run "$@"; }
 
-# mutant_run <nome> <expressão do sed>: o netlist do VHDL com um defeito e
-# a prova limitada de segurança sobre ele.
+# mutant_run <nome> <sed>: prova de segurança do VHDL com um defeito.
 mutant_run() {
-  sed "$2" "${src}" > "${out}/mut_$1.vhd"
-  if cmp -s "${src}" "${out}/mut_$1.vhd"; then
+  sed "$2" "${SRC}" >"${OUT}/mut_$1.vhd"
+  if cmp -s "${SRC}" "${OUT}/mut_$1.vhd"; then
     echo "ERROR the edit of the mutant did not change the file" \
-      > "${out}/mut_$1.res"
+      >"${OUT}/mut_$1.res"
     return
   fi
-  netlist "${out}/mut_$1.vhd" "mut_$1"
+  netlist "${OUT}/mut_$1.vhd" "mut_$1"
   prove "mut_$1_dbg.v" bmc "${MUT_DEPTH:-30}" "${MUT_DEFS:-}" "mut_$1"
 }
 
-# start_mutant <nome> <expressão do sed>: cada defeito tem de fazer a
-# prova de segurança falhar.
+# start_mutant <nome> <sed>: cada defeito tem de fazer a prova falhar.
 start_mutant() { start mutant_run "$@"; }
+
+# finish <rótulo> <pasta dos logs>: imprime o resumo e sai com 1 se fail=1.
+finish() {
+  if [[ "${fail}" -eq 0 ]]; then
+    echo "$1: all expectations met"
+  else
+    echo "$1: FAILED (logs in $2)"
+    exit 1
+  fi
+}
