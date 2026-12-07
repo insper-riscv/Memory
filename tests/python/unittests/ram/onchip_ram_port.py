@@ -1,12 +1,11 @@
-"""onchip_ram_port, and the ram_chip as its reference.
+"""O onchip_ram_port e o ram_chip como sua referência.
 
-The adapter that puts the block RAM of the FPGA behind the line
-contract of the memory side: bytes, lines, the window and the debug
-port. The same tests run on the ram_chip (generic USE_CHIP), which is
-the reference of the contract, so a difference between the two entries
-is a difference of behaviour. The latency is the one thing that is not
-shared, and onchip_ram_latency has it.
-
+O adaptador que põe a block RAM da FPGA atrás do contrato de linha do
+lado da memória, com bytes, linhas, a janela e a porta de debug. Os
+mesmos testes rodam no ram_chip (generic USE_CHIP), que é a referência
+do contrato, então uma diferença entre as duas entradas é uma diferença
+de comportamento. A latência é a única coisa não compartilhada e fica no
+onchip_ram_latency.
 """
 
 import cocotb
@@ -22,35 +21,34 @@ from tests.python.unittests.ram.ram_chip import (
     word,
 )
 
-WINDOW = 1 << 12  # 4 KB, the SIZE_BYTES of the entries
-DEBUG_CLOCKS = 6  # clocks the debug port may take to show a word
+WINDOW = 1 << 12  # 4 KB, o SIZE_BYTES das entradas.
+DEBUG_CLOCKS = 6  # Clocks que a porta de debug leva para mostrar a palavra.
 
 
 def drive(dut: Dut, **values: int) -> None:
-    """Drive the input ports named by the keywords."""
+    """Dirige as portas de entrada nomeadas pelos argumentos."""
     for name, value in values.items():
         getattr(dut, name).value = value
 
 
 async def clock_edges(dut: Dut, count: int = 1) -> None:
-    """Wait for count clock edges and let the signals settle."""
+    """Espera count bordas de clock e deixa os sinais assentarem."""
     for _ in range(count):
         await RisingEdge(dut.i_clk)
         await Timer(1, unit="ns")
 
 
 async def advance(dut: Dut) -> None:
-    """Let the pipeline advance for one edge and drop the request."""
+    """Deixa o pipeline avançar por uma borda e retira a requisição."""
     drive(dut, i_mem_advance=1)
     await clock_edges(dut)
     drive(dut, i_mem_advance=0, i_rden=0)
 
 
 async def stall_then_advance(dut: Dut, addr: int, clocks: int):
-    """Hold a read for some clocks, then advance.
+    """Segura uma leitura por alguns clocks e então avança.
 
-    Returns (ready, data while held, data after the advance).
-
+    Devolve (ready, dado durante a espera, dado depois do advance).
     """
     drive(dut, i_addr=addr, i_rden=1)
     await clock_edges(dut, clocks)
@@ -60,7 +58,7 @@ async def stall_then_advance(dut: Dut, addr: int, clocks: int):
 
 
 async def start(dut: Dut):
-    """Start the clock and reset the DUT."""
+    """Inicia o clock e reinicia o DUT."""
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     drive(
         dut,
@@ -83,7 +81,7 @@ async def start(dut: Dut):
 
 
 async def debug_word(dut: Dut, index: int) -> int:
-    """Read a word of the memory through the debug port."""
+    """Lê uma palavra da memória pela porta de debug."""
     drive(dut, i_dbg_word_addr=index)
     await clock_edges(dut, DEBUG_CLOCKS)
     return int(dut.o_dbg_word_data.value)
@@ -91,7 +89,7 @@ async def debug_word(dut: Dut, index: int) -> int:
 
 @cocotb.test()
 async def test_a_word_is_written_and_read_back(dut: Dut):
-    """Check that a stored word comes back, also by the debug port."""
+    """Verifica que a palavra guardada volta, inclusive pelo debug."""
     await start(dut)
     await store(dut, BASE + 0x100, 0xDEADBEEF)
     value, _, _ = await load(dut, BASE + 0x100)
@@ -101,7 +99,7 @@ async def test_a_word_is_written_and_read_back(dut: Dut):
 
 @cocotb.test()
 async def test_byte_enables_keep_the_other_bytes(dut: Dut):
-    """Check that only the enabled bytes change, for every mask."""
+    """Verifica que só os bytes habilitados mudam, para cada máscara."""
     await start(dut)
     a = BASE + 0x40
     for be in range(16):
@@ -118,7 +116,7 @@ async def test_byte_enables_keep_the_other_bytes(dut: Dut):
 
 @cocotb.test()
 async def test_a_line_is_written_and_read_back(dut: Dut):
-    """Check that a line write and a line read move four words."""
+    """Verifica que uma linha escrita e lida move quatro palavras."""
     await start(dut)
     a = BASE + 0x200
     words = [word(a + 4 * i) for i in range(4)]
@@ -137,7 +135,7 @@ async def test_a_line_is_written_and_read_back(dut: Dut):
 
 @cocotb.test()
 async def test_a_line_write_keeps_the_masked_bytes(dut: Dut):
-    """Check the byte enables of words 1 to 3 of a line write."""
+    """Verifica os byte enables das palavras 1 a 3 de uma linha."""
     await start(dut)
     a = BASE + 0x300
     for i in range(4):
@@ -152,7 +150,7 @@ async def test_a_line_write_keeps_the_masked_bytes(dut: Dut):
 
 @cocotb.test()
 async def test_the_read_data_changes_on_advance(dut: Dut):
-    """Check that ready holds, and the data changes only on advance."""
+    """Verifica que o ready se mantém e o dado só muda no advance."""
     await start(dut)
     await store(dut, BASE + 0x10, 0x1111)
     await store(dut, BASE + 0x14, 0x2222)
@@ -166,15 +164,15 @@ async def test_the_read_data_changes_on_advance(dut: Dut):
 
 @cocotb.test()
 async def test_outside_the_window_reads_zero_and_drops_stores(dut: Dut):
-    """Check that the window ends where it should."""
+    """Verifica que a janela termina onde deveria."""
     await start(dut)
     writes = {BASE + WINDOW - 4: 0xAAAA5555, BASE + WINDOW: 0x12345678}
     for addr, value in writes.items():
         await store(dut, addr, value)
     expected = {
-        BASE + WINDOW: 0,  # a read outside the window is zero
-        BASE + WINDOW - 4: 0xAAAA5555,  # the last word is kept
-        BASE: 0,  # the store outside did not wrap around
+        BASE + WINDOW: 0,  # Uma leitura fora da janela dá zero.
+        BASE + WINDOW - 4: 0xAAAA5555,  # A última palavra é mantida.
+        BASE: 0,  # A escrita fora da janela não deu a volta.
     }
     for addr, want in expected.items():
         value, _, _ = await load(dut, addr)
@@ -183,7 +181,7 @@ async def test_outside_the_window_reads_zero_and_drops_stores(dut: Dut):
 
 @cocotb.test()
 async def test_the_debug_port_ends_with_the_window(dut: Dut):
-    """Check that the debug port reads zero beyond the last word."""
+    """Verifica que a porta de debug lê zero além da última palavra."""
     await start(dut)
     await store(dut, BASE + WINDOW - 4, 0xCAFE0001)
     check_equal(await debug_word(dut, WINDOW // 4 - 1), 0xCAFE0001)

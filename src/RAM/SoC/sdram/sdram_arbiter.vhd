@@ -41,11 +41,11 @@ entity sdram_arbiter is
         -- Porta do mestre A (ponte de dados do core): endereço de palavra.
         i_a_addr    : in    std_logic_vector(addr_bits - 1 downto 0);
         -- Porta do mestre A (ponte de dados do core): dado de escrita.
-        i_a_wdata   : in    word_t;
+        i_a_wdata   : in    word_st;
         -- Porta do mestre A (ponte de dados do core): habilita de bytes da escrita.
         i_a_be      : in    std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Porta do mestre A (ponte de dados do core): dado lido.
-        o_a_rdata   : out   word_t;
+        o_a_rdata   : out   word_st;
         -- Porta do mestre A (ponte de dados do core): acesso de linha de quatro palavras ('1').
         i_a_line    : in    std_logic                     := '0';
         -- Porta do mestre A (ponte de dados do core): palavras 1 a 3 do dado de escrita da linha.
@@ -66,11 +66,11 @@ entity sdram_arbiter is
         -- Porta do mestre I (ponte de instruções do core): endereço de palavra.
         i_ins_addr    : in    std_logic_vector(addr_bits - 1 downto 0) := (others => '0');
         -- Porta do mestre I (ponte de instruções do core): dado de escrita.
-        i_ins_wdata   : in    word_t            := (others => '0');
+        i_ins_wdata   : in    word_st            := (others => '0');
         -- Porta do mestre I (ponte de instruções do core): habilita de bytes da escrita.
         i_ins_be      : in    std_logic_vector(XLEN / 8 - 1 downto 0)             := (others => '0');
         -- Porta do mestre I (ponte de instruções do core): dado lido.
-        o_ins_rdata   : out   word_t;
+        o_ins_rdata   : out   word_st;
         -- Porta do mestre I (ponte de instruções do core): acesso de linha de quatro palavras ('1').
         i_ins_line    : in    std_logic                                := '0';
         -- Porta do mestre I (ponte de instruções do core): palavras 1 a 3 do dado de escrita da linha.
@@ -90,11 +90,11 @@ entity sdram_arbiter is
         -- Porta do mestre B (porta de debug): endereço de palavra.
         i_b_addr    : in    std_logic_vector(addr_bits - 1 downto 0);
         -- Porta do mestre B (porta de debug): dado de escrita.
-        i_b_wdata   : in    word_t;
+        i_b_wdata   : in    word_st;
         -- Porta do mestre B (porta de debug): habilita de bytes da escrita.
         i_b_be      : in    std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Porta do mestre B (porta de debug): dado lido.
-        o_b_rdata   : out   word_t;
+        o_b_rdata   : out   word_st;
 
         -- Porta do controlador SDRAM: alternância que pede um acesso, cada inversão é um pedido novo.
         o_c_req_tog : out   std_logic;
@@ -105,11 +105,11 @@ entity sdram_arbiter is
         -- Porta do controlador SDRAM: endereço de palavra.
         o_c_addr    : out   std_logic_vector(addr_bits - 1 downto 0);
         -- Porta do controlador SDRAM: dado de escrita.
-        o_c_wdata   : out   word_t;
+        o_c_wdata   : out   word_st;
         -- Porta do controlador SDRAM: habilita de bytes da escrita.
         o_c_be      : out   std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Porta do controlador SDRAM: dado lido.
-        i_c_rdata   : in    word_t;
+        i_c_rdata   : in    word_st;
         -- Porta do controlador SDRAM: acesso de linha de quatro palavras ('1').
         o_c_line    : out   std_logic;
         -- Porta do controlador SDRAM: palavras 1 a 3 do dado de escrita da linha.
@@ -163,13 +163,13 @@ architecture rtl of sdram_arbiter is
     -- O mestre I tem um pedido pendente.
     signal ins_pend    : std_logic;
     -- Dado lido entregue ao mestre I (registrado).
-    signal ins_rdata_i : word_t := (others => '0');
+    signal ins_rdata_i : word_st := (others => '0');
     -- Palavras 1 a 3 lidas entregues ao mestre I (registradas).
     signal ins_rdx_i   : std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
     -- Dado lido entregue ao mestre A (registrado).
-    signal a_rdata_i   : word_t := (others => '0');
+    signal a_rdata_i   : word_st := (others => '0');
     -- Dado lido entregue ao mestre B (registrado).
-    signal b_rdata_i   : word_t := (others => '0');
+    signal b_rdata_i   : word_st := (others => '0');
     -- Palavras 1 a 3 lidas entregues ao mestre A (registradas).
     signal a_rdx_i     : std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
 
@@ -195,7 +195,7 @@ begin
     ins_req_v(0) <= i_ins_req_tog;
 
     -- Cruzam os toggles de pedido dos mestres A e I para o clock do árbitro.
-    u_sync_a : entity work.synchronizer
+    inst_sync_a : entity work.synchronizer
         generic map (
             stages => 2, data_width => 1
         )
@@ -206,7 +206,7 @@ begin
             o_d   => a_s
         );
 
-    u_sync_ins : entity work.synchronizer
+    inst_sync_ins : entity work.synchronizer
         generic map (
             stages => 2, data_width => 1
         )
@@ -221,7 +221,7 @@ begin
     b_pend   <= '1' when i_b_req_tog /= b_ack_i else '0';
     ins_pend <= '1' when ins_s(0) /= ins_ack_i else '0';
 
-    p_arbiter : process (i_clk) is
+    proc_arbiter : process (i_clk) is
 
         -- Mestre escolhido: 0 = A, 1 = B, 2 = I, 3 = nenhum.
         variable pick : integer range 0 to 3;
@@ -336,6 +336,6 @@ begin
             end if;
         end if;
 
-    end process p_arbiter;
+    end process proc_arbiter;
 
 end architecture rtl;

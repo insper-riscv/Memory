@@ -1,11 +1,11 @@
-"""The data cache in write-through mode, behind the AXI4-Lite.
+"""Testa a cache de dados write-through, atrás do AXI4-Lite.
 
-Bridges and the SDRAM.
+Usa as pontes e a SDRAM.
 
-Every store reaches the chip before it completes, with no flush, and a
-store that misses does not bring the line in. The tests compare what the
-core reads with a Python copy of the memory, and the chip with the same
-copy after every group of accesses.
+Todo store chega ao chip antes de terminar, sem flush, e um store que
+erra não traz a linha para a cache. Os testes comparam o que o núcleo
+lê com uma cópia da memória em Python, e o chip com a mesma cópia após
+cada grupo de acessos.
 
 """
 
@@ -20,14 +20,14 @@ from tests.python.unittests.checks import Prng, check_equal, check_true
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.ram.sdram_helpers import model_word
 
-HIT_CLOCKS = 3  # clocks of a cache hit, at most
-HALF = 0.5  # probability of the random choices
-FLUSH_EVERY = 25  # accesses between two checks of the chip
+HIT_CLOCKS = 3  # Ciclos de um acerto da cache, no máximo
+HALF = 0.5  # Probabilidade das escolhas aleatórias
+FLUSH_EVERY = 25  # Acessos entre duas conferências do chip
 
 
 @cocotb.test()
 async def test_a_store_reaches_the_chip_at_once(dut: Dut):
-    """Check that a store reaches the chip at once."""
+    """Verifica que um store chega ao chip de imediato."""
     await begin(dut)
     m = Mirror(dut)
     await m.write(0x123456, 0xCAFEBABE)
@@ -43,13 +43,11 @@ async def test_a_store_reaches_the_chip_at_once(dut: Dut):
 
 @cocotb.test()
 async def test_a_store_that_misses_does_not_bring_the_line_in(dut: Dut):
-    """Check that a store that misses does not bring the line in."""
+    """Verifica que um store que erra não traz a linha para a cache."""
     await begin(dut)
     m = Mirror(dut)
     await m.write(0x000100, 0xAA)
-    hit_read = await m.read(
-        0x000100
-    )  # first read: the line was not brought in
+    hit_read = await m.read(0x000100)  # Primeira leitura, e a linha não entrou
     again = await m.read(0x000100)
     check_true(
         hit_read > 4 * again,
@@ -60,11 +58,11 @@ async def test_a_store_that_misses_does_not_bring_the_line_in(dut: Dut):
 
 @cocotb.test()
 async def test_a_store_that_hits_updates_the_line_and_the_chip(dut: Dut):
-    """Check that a store that hits updates the line and the chip."""
+    """Verifica que um store que acerta atualiza a linha e o chip."""
     await begin(dut)
     m = Mirror(dut)
-    await m.read(0x000200)  # the line is in
-    await m.write(0x000201, 0xBEEF)  # same line
+    await m.read(0x000200)  # A linha entrou
+    await m.write(0x000201, 0xBEEF)  # Mesma linha
     check_equal(await model_word(dut, 0x000201), 0xBEEF)
     cycles = await m.read(0x000201)
     check_true(
@@ -76,7 +74,7 @@ async def test_a_store_that_hits_updates_the_line_and_the_chip(dut: Dut):
 
 @cocotb.test()
 async def test_random_traffic_keeps_the_chip_current(dut: Dut):
-    """Check that random traffic keeps the chip current."""
+    """Verifica que o tráfego aleatório mantém o chip atualizado."""
     await begin(dut)
     m = Mirror(dut)
     rng = Prng(11)
@@ -103,5 +101,5 @@ async def test_random_traffic_keeps_the_chip_current(dut: Dut):
         else:
             await m.read(w, hold=rng.choice([0, 0, 2]))
         if i % FLUSH_EVERY == FLUSH_EVERY - 1:
-            await m.check_chip()  # no flush: the chip is already current
+            await m.check_chip()  # Sem flush, pois o chip já está atualizado
     await m.check_chip()

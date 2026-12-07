@@ -27,3 +27,7 @@ did not show it.
 
 A model of a part that is being reset must not judge the pins on the edge of the reset. A test
 bench that resets a design between tests must not rely on the design being idle at that edge.
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

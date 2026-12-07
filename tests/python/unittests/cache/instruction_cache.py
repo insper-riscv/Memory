@@ -1,7 +1,7 @@
-"""icache.
+"""Testa a icache.
 
-The instruction cache alone, against a memory model with a variable
-latency.
+Cobre a cache de instruções sozinha, contra um modelo de memória com
+latência variável.
 
 """
 
@@ -14,27 +14,30 @@ from tests.python.unittests.dut import Dut
 
 BASE = 0x40000000
 LAT = 5
-SETTLE = 6  # clocks after the pulse until the lines are gone
-SWEEP = 270  # clocks of the sweep that zeroes the validity of 256 lines
+SETTLE = 6  # Ciclos após o pulso até as linhas sumirem
+SWEEP = 270  # Ciclos da varredura que zera a validade de 256 linhas
 
 
 def word(addr: int, version: int = 0) -> int:
-    """Return the content of the memory model at a word address."""
+    """Devolve o conteúdo do modelo de memória em um endereço."""
     return ((addr * 2654435761) ^ (0xA5A50000 + version)) & 0xFFFFFFFF
 
 
 class Memory:
-    """Answers each line request after a latency, and counts them."""
+    """Responde a cada pedido de linha após uma latência e os conta.
+
+    O modelo se liga ao DUT.
+    """
 
     def __init__(self, dut: Dut, latency: int = LAT):
-        """Bind the model to the DUT."""
+        """Inicializa Memory."""
         self.dut = dut
         self.latency = latency
         self.version = 0
         self.requests: list[int] = []
 
     async def run(self):
-        """Drive the slave side of the port, clock by clock."""
+        """Dirige o lado escravo da porta, ciclo a ciclo."""
         dut = self.dut
         dut.i_d_ready.value = 0
         while True:
@@ -55,7 +58,7 @@ class Memory:
 
 
 async def start(dut: Dut):
-    """Start the clock and reset the DUT."""
+    """Inicia o clock e reinicia o DUT."""
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     # O mesmo clock nas duas entradas: o comportamento é o de um clock
     # só.
@@ -72,16 +75,18 @@ async def start(dut: Dut):
     mem = Memory(dut)
     cocotb.start_soon(mem.run())
     dut.i_sel.value = 0
-    for _ in range(SWEEP):  # the reset sweep zeroes the validity of every line
+    for _ in range(
+        SWEEP
+    ):  # A varredura do reset zera a validade de toda linha
         await RisingEdge(dut.i_clk)
     dut.i_sel.value = 1
     return mem
 
 
 async def fetch(dut: Dut, addr: int, timeout: int = 600):
-    """Hold addr until ready, the way the core does.
+    """Segura o addr até o ready, como faz o núcleo.
 
-    Returns (data, clocks waited).
+    Devolve (dado, ciclos esperados).
 
     """
     dut.i_addr.value = addr
@@ -96,7 +101,7 @@ async def fetch(dut: Dut, addr: int, timeout: int = 600):
 
 @cocotb.test()
 async def test_miss_then_hits_in_the_line(dut: Dut):
-    """Check that miss then hits in the line."""
+    """Verifica que um erro é seguido de acertos na linha."""
     mem = await start(dut)
     base = BASE + 0x1230
     data, waited = await fetch(dut, base)
@@ -114,7 +119,7 @@ async def test_miss_then_hits_in_the_line(dut: Dut):
 
 @cocotb.test()
 async def test_sequential_code_across_lines(dut: Dut):
-    """Check that sequential code across lines."""
+    """Verifica o código sequencial através das linhas."""
     mem = await start(dut)
     for i in range(64):
         a = BASE + 4 * i
@@ -126,9 +131,9 @@ async def test_sequential_code_across_lines(dut: Dut):
 
 @cocotb.test()
 async def test_conflict_evicts_the_line(dut: Dut):
-    """Check that conflict evicts the line."""
+    """Verifica que um conflito remove a linha."""
     mem = await start(dut)
-    a, b = BASE + 0x040, BASE + 0x040 + 0x1000  # same index, different tag
+    a, b = BASE + 0x040, BASE + 0x040 + 0x1000  # Mesmo índice, tag diferente
     for addr in (a, b, a):
         data, _ = await fetch(dut, addr)
         check_equal(data, word(addr))
@@ -137,7 +142,7 @@ async def test_conflict_evicts_the_line(dut: Dut):
 
 @cocotb.test()
 async def test_not_selected_never_hits_or_fills(dut: Dut):
-    """Check that not selected never hits or fills."""
+    """Verifica que um endereço não selecionado não acerta nem enche."""
     mem = await start(dut)
     dut.i_addr.value = 0x00000100
     dut.i_sel.value = 0
@@ -150,13 +155,13 @@ async def test_not_selected_never_hits_or_fills(dut: Dut):
 
 @cocotb.test()
 async def test_invalidate_drops_every_line(dut: Dut):
-    """Check that invalidate drops every line."""
+    """Verifica que o invalidate descarta toda linha."""
     mem = await start(dut)
     addrs = [BASE + 0x100, BASE + 0x2F0, BASE + 0x1008]
     for a in addrs:
         await fetch(dut, a)
-    mem.version = 1  # the program stored new code behind the cache
-    for a in addrs:  # lines still hold the old words
+    mem.version = 1  # O programa gravou código novo atrás da cache
+    for a in addrs:  # As linhas ainda guardam as palavras antigas
         data, _ = await fetch(dut, a)
         check_equal(data, word(a, 0))
     dut.i_invalidate.value = 1
@@ -171,12 +176,12 @@ async def test_invalidate_drops_every_line(dut: Dut):
 
 @cocotb.test()
 async def test_invalidate_during_a_fill_drops_that_line(dut: Dut):
-    """Check that invalidate during a fill drops that line."""
+    """Verifica que um invalidate durante um fill descarta a linha."""
     mem = await start(dut)
     a = BASE + 0x300
     dut.i_addr.value = a
     dut.i_sel.value = 1
-    for _ in range(6):  # the fill is under way
+    for _ in range(6):  # O preenchimento está em andamento
         await RisingEdge(dut.i_clk)
     check_equal(len(mem.requests), 1)
     mem.version = 1
@@ -185,14 +190,14 @@ async def test_invalidate_during_a_fill_drops_that_line(dut: Dut):
     dut.i_invalidate.value = 0
     data, _ = await fetch(
         dut, a
-    )  # the line from before the invalidate must not stay
+    )  # A linha anterior ao invalidate não pode ficar
     check_equal(data, word(a, 1))
     check_equal(len(mem.requests), 2)
 
 
 @cocotb.test()
 async def test_address_change_during_a_fill(dut: Dut):
-    """Check that address change during a fill."""
+    """Verifica a troca de endereço durante um preenchimento."""
     await start(dut)
     a, b = BASE + 0x500, BASE + 0x900
     dut.i_addr.value = a
@@ -200,11 +205,9 @@ async def test_address_change_during_a_fill(dut: Dut):
         await RisingEdge(dut.i_clk)
     data, _ = await fetch(
         dut, b
-    )  # a branch moved the PC while the line of a came in
+    )  # Um desvio moveu o PC enquanto a linha de a chegava
     check_equal(data, word(b))
-    data, waited = await fetch(
-        dut, a
-    )  # and the line of a ended up in the cache
+    data, waited = await fetch(dut, a)  # E a linha de a acabou na cache
     check_equal(data, word(a))
     check_true(waited <= 1)
 
@@ -214,17 +217,17 @@ FLASH = 0x20000000
 
 @cocotb.test()
 async def test_regions_do_not_alias(dut: Dut):
-    """Check that regions do not alias."""
+    """Verifica que as regiões não se sobrepõem."""
     mem = await start(dut)
-    # same index and same bits 25:12, different region
+    # Mesmo índice e mesmos bits 25:12, região diferente.
     s, f = BASE + 0x1230, FLASH + 0x1230
     for addr in (s, f):
         data, waited = await fetch(dut, addr)
         check_equal(data, word(addr))
         check_true(waited > LAT, f"{addr:#x} must be a miss of its own")
     check_equal(mem.requests, [s & ~0xF, f & ~0xF])
-    # the FLASH line replaced the SDRAM one, so the SDRAM line misses
-    # again
+    # A linha da FLASH substituiu a da SDRAM, então a linha da SDRAM
+    # erra de novo.
     data, waited = await fetch(dut, s)
     check_true(data == word(s) and waited > LAT)
     check_equal(mem.requests[-1], s & ~0xF)
@@ -232,7 +235,7 @@ async def test_regions_do_not_alias(dut: Dut):
 
 @cocotb.test()
 async def test_fill_addresses_carry_the_region_base(dut: Dut):
-    """Check that fill addresses carry the region base."""
+    """Verifica que os endereços do fill levam a base da região."""
     mem = await start(dut)
     for addr in (FLASH + 0x40, BASE + 0x40, FLASH + 0x7FFF0, BASE + 0x3FFFFF0):
         await fetch(dut, addr)
@@ -250,7 +253,7 @@ async def test_fill_addresses_carry_the_region_base(dut: Dut):
 
 @cocotb.test()
 async def test_flash_line_hits_in_the_line(dut: Dut):
-    """Check that flash line hits in the line."""
+    """Verifica que uma linha da flash acerta dentro da linha."""
     mem = await start(dut)
     base = FLASH + 0x2230
     await fetch(dut, base)
@@ -262,7 +265,7 @@ async def test_flash_line_hits_in_the_line(dut: Dut):
 
 @cocotb.test()
 async def test_invalidate_drops_the_lines_of_both_regions(dut: Dut):
-    """Check that invalidate drops the lines of both regions."""
+    """Verifica que o invalidate descarta as linhas das duas regiões."""
     mem = await start(dut)
     addrs = [FLASH + 0x100, BASE + 0x2F0]
     for a in addrs:
@@ -279,7 +282,7 @@ async def test_invalidate_drops_the_lines_of_both_regions(dut: Dut):
 
 
 async def count_misses(dut: Dut, cycles: int):
-    """Count the clocks with o_miss high over `cycles` clocks."""
+    """Conta os ciclos com o_miss alto em `cycles` ciclos."""
     seen = 0
     for _ in range(cycles):
         await RisingEdge(dut.i_clk)
@@ -290,23 +293,23 @@ async def count_misses(dut: Dut, cycles: int):
 
 @cocotb.test()
 async def test_one_miss_pulse_per_filled_line(dut: Dut):
-    """Check that one miss pulse per filled line."""
+    """Verifica que há um pulso de erro por linha preenchida."""
     await start(dut)
     monitor = cocotb.start_soon(count_misses(dut, 1200))
     for base in (BASE + 0x100, BASE + 0x200, BASE + 0x100, FLASH + 0x100):
         await fetch(dut, base)
-        await fetch(dut, base + 4)  # same line: a hit
+        await fetch(dut, base + 4)  # Mesma linha, um acerto
     check_equal(
         await monitor, 3, "three lines filled, the repeated one is a hit"
     )
 
 
 async def pulse_region(dut: Dut, mem: Memory, first: int, last: int):
-    """Raise the region invalidation for one clock and let it settle.
+    """Levanta a invalidação da região por um ciclo e espera assentar.
 
-    The requests of the memory are counted from the pulse on. The core
-    still holds the last address, so a line of the region may be
-    fetched again while the lines settle.
+    Os pedidos da memória são contados a partir do pulso. O núcleo
+    ainda segura o último endereço, então uma linha da região pode ser
+    buscada de novo enquanto as linhas assentam.
     """
     del mem.requests[:]
     dut.i_inval_first.value = first
@@ -319,14 +322,14 @@ async def pulse_region(dut: Dut, mem: Memory, first: int, last: int):
 
 
 async def refetch(dut: Dut, mem: Memory, addrs: list[int]):
-    """Fetch each address, return the words and the requests so far."""
+    """Busca cada endereço e devolve as palavras e os pedidos."""
     words = [(await fetch(dut, a))[0] for a in addrs]
     return words, sorted(mem.requests)
 
 
 @cocotb.test()
 async def test_region_drops_only_the_lines_of_the_region(dut: Dut):
-    """Check that a region drops its line and keeps the others."""
+    """Verifica que a região descarta sua linha e mantém as outras."""
     mem = await start(dut)
     inside, outside = BASE + 0x1230, BASE + 0x2450
     for a in (inside, outside):
@@ -340,7 +343,7 @@ async def test_region_drops_only_the_lines_of_the_region(dut: Dut):
 
 @cocotb.test()
 async def test_region_drops_every_line_it_covers(dut: Dut):
-    """Check a region of four lines, and its neighbors."""
+    """Verifica uma região de quatro linhas e as suas vizinhas."""
     mem = await start(dut)
     lines = [BASE + 0x100 + 16 * k for k in range(4)]
     near = [BASE + 0xF0, BASE + 0x140]
@@ -357,7 +360,7 @@ async def test_region_drops_every_line_it_covers(dut: Dut):
 
 @cocotb.test()
 async def test_region_wraps_around_the_index(dut: Dut):
-    """Check a region that crosses the last line of the index."""
+    """Verifica uma região que cruza a última linha do índice."""
     mem = await start(dut)
     last_idx, first_idx = BASE + 0xFF0, BASE + 0x1000
     others = [BASE + 0xFE0, BASE + 0x1010]
@@ -373,7 +376,7 @@ async def test_region_wraps_around_the_index(dut: Dut):
 
 @cocotb.test()
 async def test_a_region_as_big_as_the_cache_drops_everything(dut: Dut):
-    """Check that 4 KB of region leaves no line."""
+    """Verifica que 4 KB de região não deixam nenhuma linha."""
     mem = await start(dut)
     addrs = [BASE + 0x100, BASE + 0x6F0, BASE + 0xA08]
     for a in addrs:
@@ -387,7 +390,7 @@ async def test_a_region_as_big_as_the_cache_drops_everything(dut: Dut):
 
 @cocotb.test()
 async def test_a_backwards_region_does_nothing(dut: Dut):
-    """Check that last below first is ignored."""
+    """Verifica que um último abaixo do primeiro é ignorado."""
     mem = await start(dut)
     a = BASE + 0x700
     await fetch(dut, a)
@@ -400,7 +403,7 @@ async def test_a_backwards_region_does_nothing(dut: Dut):
 
 @cocotb.test()
 async def test_region_during_a_fill_drops_that_line(dut: Dut):
-    """Check that a fill under way inside the region is discarded."""
+    """Verifica que um preenchimento em curso na região é descartado."""
     mem = await start(dut)
     a = BASE + 0x300
     dut.i_addr.value = a
@@ -417,7 +420,7 @@ async def test_region_during_a_fill_drops_that_line(dut: Dut):
 
 @cocotb.test()
 async def test_region_during_a_fill_elsewhere_keeps_it(dut: Dut):
-    """Check that a fill outside the region still becomes valid."""
+    """Verifica que um fill fora da região ainda vira válido."""
     mem = await start(dut)
     a = BASE + 0x300
     dut.i_addr.value = a

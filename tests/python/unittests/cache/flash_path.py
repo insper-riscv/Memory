@@ -1,6 +1,6 @@
-"""The FLASH path end to end.
+"""Testa o caminho da FLASH de ponta a ponta.
 
-Icache, two region routers, the FLASH arbiter and the chip.
+Cobre a icache, dois roteadores de região, o árbitro da FLASH e o chip.
 
 """
 
@@ -11,20 +11,20 @@ from cocotb.triggers import RisingEdge, Timer
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
 
-SLOW_CLOCKS = 12  # clocks a flash line takes, at least
-FAST_CLOCKS = 2  # clocks a request that skips the chip takes, at most
+SLOW_CLOCKS = 12  # Ciclos que uma linha da flash leva, no mínimo
+FAST_CLOCKS = 2  # Ciclos de um pedido que pula o chip, no máximo
 
 FLASH = 0x20000000
 SDRAM = 0x40000000
 
 
 def word(addr: int):
-    """Return the data word the models hold at an address."""
+    """Devolve a palavra que os modelos guardam em um endereço."""
     return ((addr * 2654435761) ^ 0x5A5A1234) & 0xFFFFFFFF
 
 
 async def start(dut: Dut):
-    """Start the clock and reset the DUT."""
+    """Inicia o clock e reinicia o DUT."""
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     dut.i_rst.value = 1
     dut.i_addr.value = FLASH
@@ -37,15 +37,13 @@ async def start(dut: Dut):
         await RisingEdge(dut.i_clk)
     dut.i_rst.value = 0
     dut.i_sel.value = 0
-    for _ in range(
-        270
-    ):  # the reset sweep zeroes the validity of the 256 lines
+    for _ in range(270):  # A varredura do reset zera a validade das 256 linhas
         await RisingEdge(dut.i_clk)
     dut.i_sel.value = 1
 
 
 async def fetch(dut: Dut, addr: int, timeout: int = 400):
-    """Fetch one instruction word and return it."""
+    """Busca uma palavra de instrução e a devolve."""
     dut.i_addr.value = addr
     dut.i_sel.value = 1
     for n in range(timeout):
@@ -56,7 +54,7 @@ async def fetch(dut: Dut, addr: int, timeout: int = 400):
     raise AssertionError(f"no instruction for {addr:#x}")
 
 
-async def b_request(  # noqa: PLR0913, PLR0917
+async def b_request(
     dut: Dut,
     addr: int,
     rd: int = 0,
@@ -64,7 +62,7 @@ async def b_request(  # noqa: PLR0913, PLR0917
     line: int = 0,
     timeout: int = 400,
 ):
-    """Issue a request on port B and return the answer."""
+    """Faz um pedido na porta B e devolve a resposta."""
     dut.i_b_addr.value = addr
     dut.i_b_rden.value = rd
     dut.i_b_wren.value = wr
@@ -86,7 +84,7 @@ async def b_request(  # noqa: PLR0913, PLR0917
 
 @cocotb.test()
 async def test_instruction_fetch_from_the_flash(dut: Dut):
-    """Check that instruction fetch from the flash."""
+    """Verifica a busca de instruções na flash."""
     await start(dut)
     base = FLASH + 0x10230
     for i in range(4):
@@ -102,7 +100,7 @@ async def test_instruction_fetch_from_the_flash(dut: Dut):
 
 @cocotb.test()
 async def test_b_reads_a_line_while_the_icache_is_idle(dut: Dut):
-    """Check that b reads a line while the icache is idle."""
+    """Verifica que b lê uma linha enquanto a icache está ociosa."""
     await start(dut)
     r, rx, _ = await b_request(dut, FLASH + 0x400, rd=1, line=1)
     got = [r] + [(rx >> (32 * i)) & 0xFFFFFFFF for i in range(3)]
@@ -112,7 +110,7 @@ async def test_b_reads_a_line_while_the_icache_is_idle(dut: Dut):
 
 @cocotb.test()
 async def test_both_masters_at_once_get_their_own_data(dut: Dut):
-    """Check that both masters at once get their own data."""
+    """Verifica que os dois mestres juntos recebem o próprio dado."""
     await start(dut)
     b = cocotb.start_soon(b_request(dut, FLASH + 0x800, rd=1, line=1))
     data, _ = await fetch(dut, FLASH + 0x100)
@@ -125,7 +123,7 @@ async def test_both_masters_at_once_get_their_own_data(dut: Dut):
 
 @cocotb.test()
 async def test_a_store_to_the_flash_never_reaches_the_chip(dut: Dut):
-    """Check that a store to the flash never reaches the chip."""
+    """Verifica que um store na flash nunca chega ao chip."""
     await start(dut)
     _, _, waited = await b_request(dut, FLASH + 0x900, wr=1)
     check_true(waited <= FAST_CLOCKS)
@@ -135,7 +133,7 @@ async def test_a_store_to_the_flash_never_reaches_the_chip(dut: Dut):
 
 @cocotb.test()
 async def test_a_read_past_the_window_is_zero_and_skips_the_chip(dut: Dut):
-    """Check that a read past the window is zero and skips the chip."""
+    """Verifica que uma leitura além da janela é zero e pula o chip."""
     await start(dut)
     r, rx, _ = await b_request(dut, FLASH + 0x200000, rd=1, line=1)
     check_true(r == 0 and rx == 0)
@@ -144,7 +142,7 @@ async def test_a_read_past_the_window_is_zero_and_skips_the_chip(dut: Dut):
 
 @cocotb.test()
 async def test_sdram_requests_do_not_touch_the_flash_path(dut: Dut):
-    """Check that sdram requests do not touch the flash path."""
+    """Verifica que pedidos da sdram não tocam o caminho da flash."""
     await start(dut)
     dut.i_addr.value = SDRAM + 0x40
     dut.i_sel.value = 1

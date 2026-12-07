@@ -62,7 +62,7 @@ architecture rtl of flash is
 
 begin
 
-	u_block_ram : entity work.block_ram
+	inst_block_ram : entity work.block_ram
 	generic map (
 		operation_mode => "BIDIR_DUAL_PORT",
 		word_count => size_bytes / 4,

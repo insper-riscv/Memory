@@ -1,1 +1,1 @@
-"""Cocotb test package."""
+"""Pacote de testes do cocotb."""

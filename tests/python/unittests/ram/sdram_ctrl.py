@@ -1,13 +1,12 @@
-"""The SDRAM controller against the chip model.
+"""O controlador da SDRAM contra o modelo do chip.
 
-The testbench plays the requester: it fills the request bus, flips the
-request toggle and waits for the acknowledge toggle. The chip model
-fails the simulation on any broken chip rule (timings, command order,
-power-up sequence, refresh interval), so a passing run also proves the
-controller obeys the chip. The tests compare what the controller reads
-with a Python copy of the memory and with the content stored in the
-model.
-
+O testbench faz o papel do requisitante. Ele preenche o barramento de
+requisição, inverte o toggle de requisição e espera o toggle de
+acknowledge. O modelo do chip falha a simulação em qualquer regra de
+chip quebrada (tempos, ordem de comandos, sequência de energização,
+intervalo de refresh), então uma execução aprovada também prova que o
+controlador obedece ao chip. Os testes comparam o que o controlador lê
+com uma cópia da memória em Python e com o conteúdo guardado no modelo.
 """
 
 import cocotb
@@ -22,25 +21,25 @@ from tests.python.unittests.ram.sdram_helpers import (
     merge,
 )
 
-TIMEOUT = 200  # clock cycles an acknowledge may take
-INIT_TIMEOUT = 40_000  # clock cycles of the power-up wait, with a margin
-LINE = 4  # words in a line
+TIMEOUT = 200  # Ciclos de clock que um acknowledge pode levar.
+INIT_TIMEOUT = 40_000  # Ciclos de clock da espera da energização, com margem.
+LINE = 4  # Palavras em uma linha.
 ALL = 0xF
-MIN_REFRESHES = 8  # the power-up sequence alone issues eight
-REFRESHES_IN_TRAFFIC = 2  # refreshes during the sustained traffic
-LINE_WRITE = 2  # the choice of a line write in the random traffic
+MIN_REFRESHES = 8  # A sequência de energização sozinha emite oito.
+REFRESHES_IN_TRAFFIC = 2  # Refreshes durante o tráfego sustentado.
+LINE_WRITE = 2  # A escolha de uma escrita de linha no tráfego aleatório.
 SEED = 7
 RANDOM_ACCESSES = 60
 
 
 def _set(dut: Dut, **values: int) -> None:
-    """Drive the named inputs of the design."""
+    """Dirige as entradas nomeadas do design."""
     for name, value in values.items():
         getattr(dut, name).value = value
 
 
 async def start(dut: Dut) -> None:
-    """Start the clock, reset and wait for the power-up sequence."""
+    """Inicia o clock, reinicia e espera a sequência de energização."""
     cocotb.start_soon(Clock(dut.i_clk, mem_ns(dut), unit="ns").start())
     _set(dut, i_req_tog=0, i_we=0, i_addr=0, i_wdata=0, i_be=0, i_line=0)
     _set(dut, i_wdata_x=0, i_be_x=0, i_dbg_word_addr=0, i_rst=1)
@@ -56,9 +55,9 @@ async def start(dut: Dut) -> None:
 
 
 async def request(dut: Dut, tog: int) -> int:
-    """Flip the request toggle and wait for the acknowledge.
+    """Inverte o toggle de requisição e espera o acknowledge.
 
-    Returns the clock cycles the controller took.
+    Devolve os ciclos de clock que o controlador levou.
     """
     dut.i_req_tog.value = tog
     for cycles in range(1, TIMEOUT):
@@ -70,19 +69,21 @@ async def request(dut: Dut, tog: int) -> int:
 
 
 class Requester:
-    """The request side of the controller, with a copy of the memory."""
+    """O lado de requisição do controlador, com uma cópia da memória.
+
+    Guarda o design e o toggle de requisição.
+    """
 
     def __init__(self, dut: Dut) -> None:
-        """Keep the design and the request toggle."""
+        """Inicializa Requester."""
         self.dut = dut
         self.tog = 0
-        self.cycles = 0  # clock cycles of the last access
         self.memory: dict[int, int] = {}
 
     async def word(
         self, we: bool, addr: int, wdata: int = 0, be: int = ALL
     ) -> int:
-        """Move one word. Returns the word read."""
+        """Move uma palavra e devolve a palavra lida."""
         dut = self.dut
         dut.i_we.value = int(we)
         dut.i_addr.value = addr
@@ -90,7 +91,7 @@ class Requester:
         dut.i_be.value = be
         dut.i_line.value = 0
         self.tog ^= 1
-        self.cycles = await request(dut, self.tog)
+        await request(dut, self.tog)
         if we:
             old = self.memory.get(addr, 0)
             self.memory[addr] = merge(old, wdata, be)
@@ -99,7 +100,7 @@ class Requester:
     async def line(
         self, we: bool, addr: int, words: list[int] | None = None
     ) -> list[int]:
-        """Move a line of four words. Returns the words read."""
+        """Move uma linha de quatro palavras e devolve o que leu."""
         dut = self.dut
         words = words or [0] * LINE
         dut.i_we.value = int(we)
@@ -110,7 +111,7 @@ class Requester:
         dut.i_be_x.value = 0xFFF
         dut.i_line.value = 1
         self.tog ^= 1
-        self.cycles = await request(dut, self.tog)
+        await request(dut, self.tog)
         dut.i_line.value = 0
         if we:
             base = addr & ~3
@@ -121,12 +122,12 @@ class Requester:
 
 
 def _split(value: int) -> list[int]:
-    """Split the three extra words of a line, lowest first."""
+    """Separa as três palavras extras de uma linha, da mais baixa."""
     return [(value >> (32 * i)) & 0xFFFFFFFF for i in range(3)]
 
 
 async def model_word(dut: Dut, word: int) -> int:
-    """Return the word as stored in the chip model."""
+    """Devolve a palavra como guardada no modelo do chip."""
     dut.i_dbg_word_addr.value = word
     for _ in range(3):
         await RisingEdge(dut.i_clk)
@@ -136,7 +137,7 @@ async def model_word(dut: Dut, word: int) -> int:
 
 @cocotb.test()
 async def test_power_up(dut: Dut):
-    """The chip accepts the power-up sequence and gets its refreshes."""
+    """Verifica a energização e o recebimento dos refreshes."""
     await start(dut)
     check_equal(int(dut.o_dbg_init_ok.value), 1)
     check_true(int(dut.o_dbg_refreshes.value) >= MIN_REFRESHES)
@@ -144,7 +145,7 @@ async def test_power_up(dut: Dut):
 
 @cocotb.test()
 async def test_word_write_then_read(dut: Dut):
-    """A written word reads back and sits in the chip."""
+    """Verifica que a palavra escrita volta e fica no chip."""
     await start(dut)
     req = Requester(dut)
     await req.word(True, 0x123456, 0xCAFEBABE)
@@ -154,7 +155,7 @@ async def test_word_write_then_read(dut: Dut):
 
 @cocotb.test()
 async def test_byte_enables(dut: Dut):
-    """Every byte-enable mask writes exactly the enabled bytes."""
+    """Verifica que cada máscara escreve só os bytes habilitados."""
     await start(dut)
     req = Requester(dut)
     for be in range(16):
@@ -168,7 +169,7 @@ async def test_byte_enables(dut: Dut):
 
 @cocotb.test()
 async def test_address_decode(dut: Dut):
-    """Words in different banks, rows and columns stay apart."""
+    """Verifica que bancos, rows e colunas distintos ficam separados."""
     await start(dut)
     req = Requester(dut)
     words = [0, 1, 0x1FF, 0x200, 0x400, 0x600, 0x800, 0x7FFFF, last_word(dut)]
@@ -182,7 +183,10 @@ async def test_address_decode(dut: Dut):
 
 @cocotb.test()
 async def test_line_write_then_read(dut: Dut):
-    """A line moves four words at once, from the aligned address."""
+    """Verifica que uma linha move quatro palavras de uma vez.
+
+    O acesso parte do endereço alinhado.
+    """
     await start(dut)
     req = Requester(dut)
     words = [0x01020304, 0x05060708, 0x090A0B0C, 0x0D0E0F10]
@@ -195,7 +199,10 @@ async def test_line_write_then_read(dut: Dut):
 
 @cocotb.test()
 async def test_line_and_word_accesses_agree(dut: Dut):
-    """Words written one by one read as a line, and the other way."""
+    """Verifica a escrita por palavra e a leitura por linha.
+
+    Vale também o inverso.
+    """
     await start(dut)
     req = Requester(dut)
     for i in range(LINE):
@@ -210,7 +217,7 @@ async def test_line_and_word_accesses_agree(dut: Dut):
 
 @cocotb.test()
 async def test_refresh_runs_between_accesses(dut: Dut):
-    """Refreshes keep coming during sustained line traffic."""
+    """Verifica refreshes durante o tráfego sustentado de linhas."""
     await start(dut)
     req = Requester(dut)
     before = int(dut.o_dbg_refreshes.value)
@@ -227,7 +234,7 @@ async def test_refresh_runs_between_accesses(dut: Dut):
 
 
 async def random_access(req: Requester, rng: Prng) -> None:
-    """Make one random access and check what a read returns."""
+    """Faz um acesso aleatório e confere o que uma leitura devolve."""
     word = 0x005000 + rng.randrange(64)
     choice = rng.randrange(4)
     if choice == 0:
@@ -245,7 +252,7 @@ async def random_access(req: Requester, rng: Prng) -> None:
 
 @cocotb.test()
 async def test_random_traffic(dut: Dut):
-    """Mixed word and line traffic matches a copy of the memory."""
+    """Verifica que o tráfego misto bate com uma cópia da memória."""
     await start(dut)
     req = Requester(dut)
     rng = Prng(SEED)

@@ -64,11 +64,15 @@ select = [
     "ARG",  # flake8-arg-names (unused-arguments)
 ]
 
-# PEP 257 rules the numpy convention turns off.
+# Regra do PEP 257 que a convenção numpy desliga.
 extend-select = [
-    "D107",  # docstring in __init__
     "D402",  # summary line must not repeat the signature
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# Os scripts chamam o sby, o ghdl e o sed, achados no PATH, com
+# argumentos montados aqui.
+"formal/*.py" = ["S603", "S607"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
@@ -81,7 +85,8 @@ max-doc-length = 72
 convention = "numpy"
 
 [tool.ruff.lint.pylint]
-max-args = 5
+max-args = 9
+max-positional-args = 8
 max-statements = 50
 max-returns = 6
 max-branches = 12
@@ -94,7 +99,7 @@ indent-style = "space"
 docstring-code-line-length = 72
 
 [tool.complexipy]
-paths = ["tests"]
+paths = ["tests", "formal"]
 max-complexity-allowed = 10
 
 [tool.pyright]
@@ -102,12 +107,12 @@ venvPath = "."
 venv = ".venv"
 pythonVersion = "3.14"
 typeCheckingMode = "strict"
-include = ["tests"]
+include = ["tests", "formal"]
 exclude = ["**/.venv", "**/sim_build", "build", "src/common"]
 
 [tool.pyrefly]
 preset = "strict"
-project-includes = ["tests"]
+project-includes = ["tests", "formal"]
 search-path = ["."]
 python-version = "3.14"
 

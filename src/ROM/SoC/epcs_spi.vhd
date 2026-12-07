@@ -192,7 +192,7 @@ begin
     o_cs_n     <= cs_q;
     o_mosi     <= mosi_q;
 
-    p_spi : process (i_clk) is
+    proc_spi : process (i_clk) is
         -- Fim do meio período.
         variable tick  : boolean;
         -- O byte atual é um byte de dado a receber.
@@ -333,6 +333,6 @@ begin
                 end case;
             end if;
         end if;
-    end process p_spi;
+    end process proc_spi;
 
 end architecture rtl;

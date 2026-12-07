@@ -45,7 +45,7 @@ entity mem_range_decoder_tb is
         -- Reset, ativo em '1'.
         i_rst : in    std_logic;
         -- Mestre: endereço do pedido.
-        i_addr    : in    addr_t;
+        i_addr    : in    addr_st;
         -- Mestre: pedido de leitura.
         i_rden    : in    std_logic;
         -- Mestre: pedido de linha.
@@ -57,11 +57,11 @@ entity mem_range_decoder_tb is
         -- Mestre: algum escravo ocupado.
         o_busy    : out   std_logic;
         -- Mestre: palavra lida.
-        o_rdata   : out   word_t;
+        o_rdata   : out   word_st;
         -- Mestre: palavras 1 a 3 da linha.
         o_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
         -- Escravos: endereço do pedido.
-        o_s_addr    : out   addr_t;
+        o_s_addr    : out   addr_st;
         -- Escravos: pedido de linha.
         o_s_line    : out   std_logic;
         -- Escravos: pedido de leitura por escravo.
@@ -79,7 +79,7 @@ entity mem_range_decoder_tb is
         -- Mestre: pedido de escrita.
         i_wren : in    std_logic;
         -- Mestre: dado de escrita.
-        i_wdata : in    word_t;
+        i_wdata : in    word_st;
         -- Mestre: habilita de bytes.
         i_byteena : in    std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Mestre: palavras 1 a 3 do dado de escrita.
@@ -87,7 +87,7 @@ entity mem_range_decoder_tb is
         -- Escravos: pedido de escrita por escravo.
         o_s_wren : out   std_logic_vector(slaves - 1 downto 0);
         -- Escravos: dado de escrita.
-        o_s_wdata : out   word_t;
+        o_s_wdata : out   word_st;
         -- Escravos: habilita de bytes.
         o_s_byteena : out   std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Escravos: palavras 1 a 3 do dado de escrita.
@@ -123,7 +123,7 @@ architecture structural of mem_range_decoder_tb is
 
 begin
 
-    u_decoder : entity work.mem_range_decoder
+    inst_decoder : entity work.mem_range_decoder
         generic map (
             slaves     => slaves,
             base_kib   => base_kib,

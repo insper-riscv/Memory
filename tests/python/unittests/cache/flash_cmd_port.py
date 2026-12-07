@@ -1,7 +1,7 @@
-"""flash_cmd_port.
+"""Testa o flash_cmd_port.
 
-The command port of the FLASH chip model, against a storage model with a
-registered read and a page buffer.
+Cobre a porta de comandos do modelo do chip da FLASH, contra um modelo
+de armazenamento com leitura registrada e um buffer de página.
 
 """
 
@@ -25,10 +25,13 @@ PROGRAM_CLOCKS = PROGRAM_LATENCY + 1 + 3 * (PAGE // 4)
 
 
 class Models:
-    """The storage and the page buffer the entity is wired to."""
+    """Guarda o armazenamento e o buffer de página ligados à entidade.
+
+    Os dois começam com dados conhecidos.
+    """
 
     def __init__(self) -> None:
-        """Start with the storage and the buffer holding known data."""
+        """Inicializa Models."""
         self.mem = [self.initial(i) for i in range(SIZE // 4)]
         self.buf = [ERASED] * (PAGE // 4)
         self.writes: list[tuple[int, int]] = []
@@ -36,12 +39,12 @@ class Models:
 
     @staticmethod
     def initial(index: int) -> int:
-        """Return the content of the storage before any command."""
+        """Devolve o armazenamento antes de qualquer comando."""
         return (0xA5A50000 + index * 0x10001) & 0xFFFFFFFF
 
 
 async def run_models(dut: Dut, models: Models):
-    """Sample the entity at every edge, as the memories do."""
+    """Amostra a entidade a cada borda, como fazem as memórias."""
     while True:
         await RisingEdge(dut.i_clk)
         addr = int(dut.o_mem_addr.value) >> 2
@@ -57,7 +60,7 @@ async def run_models(dut: Dut, models: Models):
 
 
 async def start(dut: Dut) -> Models:
-    """Start the clock, the models and reset the DUT."""
+    """Inicia o clock e os modelos e reinicia o DUT."""
     models = Models()
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     dut.i_rst.value = 1
@@ -75,7 +78,7 @@ async def start(dut: Dut) -> Models:
 
 
 async def command(dut: Dut, op: int, addr: int = 0):
-    """Send one command for one clock and look at the state after it."""
+    """Envia um comando por um ciclo e olha o estado depois dele."""
     dut.i_cmd_valid.value = 1
     dut.i_cmd_op.value = op
     dut.i_cmd_addr.value = addr
@@ -85,7 +88,7 @@ async def command(dut: Dut, op: int, addr: int = 0):
 
 
 async def finish(dut: Dut, limit: int = 10000):
-    """Wait for busy to fall and return how many clocks it stayed up."""
+    """Espera o busy cair e devolve quantos ciclos ele ficou alto."""
     clocks = 0
     while int(dut.o_busy.value) == 1:
         clocks += 1
@@ -96,14 +99,14 @@ async def finish(dut: Dut, limit: int = 10000):
 
 
 async def erase(dut: Dut, addr: int):
-    """Arm the latch, erase a sector and wait."""
+    """Arma o latch, apaga um setor e espera."""
     await command(dut, WREN)
     await command(dut, ERASE, addr)
     return await finish(dut)
 
 
 async def program(dut: Dut, models: Models, addr: int, words: list[int]):
-    """Fill the page buffer, arm the latch, program a page and wait."""
+    """Enche o buffer, arma o latch, programa uma página e espera."""
     models.buf = list(words) + [ERASED] * (PAGE // 4 - len(words))
     await command(dut, WREN)
     await command(dut, PROGRAM, addr)
@@ -111,7 +114,7 @@ async def program(dut: Dut, models: Models, addr: int, words: list[int]):
 
 
 def sector_words(mem: list[int], number: int):
-    """Return the words of one sector of a storage image."""
+    """Devolve as palavras de um setor de uma imagem."""
     first = number * SECTOR // 4
     last = first + SECTOR // 4
     return mem[first:last]
@@ -119,7 +122,7 @@ def sector_words(mem: list[int], number: int):
 
 @cocotb.test()
 async def test_erase_sets_the_sector_to_ones(dut: Dut):
-    """Check that erase sets one whole sector to ones, no more."""
+    """Verifica que o apagamento põe um setor inteiro em uns."""
     models = await start(dut)
     before = list(models.mem)
     await erase(dut, BASE + SECTOR + 0x123)
@@ -132,7 +135,7 @@ async def test_erase_sets_the_sector_to_ones(dut: Dut):
 
 @cocotb.test()
 async def test_program_ands_bit_by_bit(dut: Dut):
-    """Check that a program only takes bits from one to zero."""
+    """Verifica que uma programação só leva bits de um para zero."""
     models = await start(dut)
     before = list(models.mem)
     data = [0x0F0F0F0F, 0xFFFF0000, 0x12345678]
@@ -140,7 +143,7 @@ async def test_program_ands_bit_by_bit(dut: Dut):
     for i, value in enumerate(data):
         want = before[3 * PAGE // 4 + i] & value
         check_equal(models.mem[3 * PAGE // 4 + i], want, i)
-    # the words past the data are written with ones and stay the same
+    # As palavras além dos dados são escritas com uns e não mudam.
     check_equal(models.mem[3 * PAGE // 4 + 3], before[3 * PAGE // 4 + 3])
     check_equal(models.mem[3 * PAGE // 4 - 1], before[3 * PAGE // 4 - 1])
     check_equal(models.mem[4 * PAGE // 4], before[4 * PAGE // 4])
@@ -148,7 +151,7 @@ async def test_program_ands_bit_by_bit(dut: Dut):
 
 @cocotb.test()
 async def test_program_cannot_set_a_bit_without_erase(dut: Dut):
-    """Check that a second program on the same page ANDs again."""
+    """Verifica que uma segunda programação na mesma página faz AND."""
     models = await start(dut)
     await erase(dut, 0)
     await program(dut, models, 0, [0x00FF00FF, 0xF0F0F0F0])
@@ -162,7 +165,7 @@ async def test_program_cannot_set_a_bit_without_erase(dut: Dut):
 
 @cocotb.test()
 async def test_a_command_without_the_latch_is_ignored(dut: Dut):
-    """Check that erase and program without the latch change nothing."""
+    """Verifica que apagar e programar sem o latch não muda nada."""
     models = await start(dut)
     before = list(models.mem)
     models.buf = [0] * (PAGE // 4)
@@ -180,7 +183,7 @@ async def test_a_command_without_the_latch_is_ignored(dut: Dut):
 
 @cocotb.test()
 async def test_the_latch_falls_with_the_operation(dut: Dut):
-    """Check that WREN arms the latch and one operation spends it."""
+    """Verifica que o WREN arma o latch e uma operação o gasta."""
     models = await start(dut)
     check_equal(int(dut.o_wel.value), 0)
     await command(dut, WREN)
@@ -198,7 +201,7 @@ async def test_the_latch_falls_with_the_operation(dut: Dut):
 
 @cocotb.test()
 async def test_a_protected_sector_refuses(dut: Dut):
-    """Check that a protected sector refuses erase and program."""
+    """Verifica que um setor protegido recusa apagar e programar."""
     models = await start(dut)
     before = list(models.mem)
     await command(dut, PROTECT, SECTOR + 0x40)
@@ -211,10 +214,10 @@ async def test_a_protected_sector_refuses(dut: Dut):
         check_equal(int(dut.o_wel.value), 0, op)
     check_equal(models.mem, before)
     check_equal(models.pulses, [])
-    # the other sectors are not protected
+    # Os outros setores não estão protegidos.
     await erase(dut, 0)
     check_equal(int(dut.o_refused.value), 0)
-    # unprotecting lets the sector be erased
+    # Desproteger deixa o setor ser apagado.
     await command(dut, UNPROTECT, SECTOR)
     await erase(dut, SECTOR)
     check_equal(sector_words(models.mem, 1), [ERASED] * (SECTOR // 4))
@@ -222,7 +225,7 @@ async def test_a_protected_sector_refuses(dut: Dut):
 
 @cocotb.test()
 async def test_protect_works_without_the_latch(dut: Dut):
-    """Check that protecting needs no latch and takes effect at once."""
+    """Verifica que proteger dispensa o latch e vale de imediato."""
     await start(dut)
     await command(dut, PROTECT, 0)
     await command(dut, WREN)
@@ -234,7 +237,7 @@ async def test_protect_works_without_the_latch(dut: Dut):
 
 @cocotb.test()
 async def test_an_address_outside_the_window_is_refused(dut: Dut):
-    """Check that an erase past the end of the chip is refused."""
+    """Verifica que um apagamento além do fim do chip é recusado."""
     models = await start(dut)
     before = list(models.mem)
     await command(dut, WREN)
@@ -242,7 +245,7 @@ async def test_an_address_outside_the_window_is_refused(dut: Dut):
     check_equal(int(dut.o_refused.value), 1)
     check_equal(int(dut.o_busy.value), 0)
     check_equal(models.mem, before)
-    # the last sector of the window is inside
+    # O último setor da janela está dentro.
     await erase(dut, BASE + SIZE - 4)
     check_equal(
         sector_words(models.mem, SIZE // SECTOR - 1), [ERASED] * (SECTOR // 4)
@@ -251,7 +254,7 @@ async def test_an_address_outside_the_window_is_refused(dut: Dut):
 
 @cocotb.test()
 async def test_busy_lasts_the_configured_latency(dut: Dut):
-    """Check the clocks busy stays up for an erase and a program."""
+    """Verifica os ciclos do busy ao apagar e programar."""
     models = await start(dut)
     check_equal(await erase(dut, 0), ERASE_CLOCKS)
     clocks = await program(dut, models, 0, [0x1])
@@ -261,7 +264,7 @@ async def test_busy_lasts_the_configured_latency(dut: Dut):
 
 @cocotb.test()
 async def test_commands_are_ignored_while_busy(dut: Dut):
-    """Check that nothing is accepted while an operation runs."""
+    """Verifica que nada é aceito enquanto uma operação roda."""
     models = await start(dut)
     await command(dut, WREN)
     await command(dut, ERASE, 0)
@@ -271,14 +274,14 @@ async def test_commands_are_ignored_while_busy(dut: Dut):
     clocks = await finish(dut)
     check_true(clocks <= ERASE_CLOCKS, clocks)
     check_equal(sector_words(models.mem, 0), [ERASED] * (SECTOR // 4))
-    # no second operation started, and the protect did not take effect
+    # Nenhuma segunda operação começou, e a proteção não valeu.
     check_equal(len(models.writes), SECTOR // 4)
     await erase(dut, 0)
 
 
 @cocotb.test()
 async def test_the_invalidation_pulse_ends_each_operation(dut: Dut):
-    """Check the region and the instant of the invalidation pulse."""
+    """Verifica a região e o instante do pulso de invalidação."""
     models = await start(dut)
     pulses = 0
 
@@ -305,7 +308,7 @@ async def test_the_invalidation_pulse_ends_each_operation(dut: Dut):
 
 @cocotb.test()
 async def test_the_pulse_comes_after_the_last_write(dut: Dut):
-    """Check that every write is done when the pulse comes."""
+    """Verifica que toda escrita está feita quando o pulso chega."""
     models = await start(dut)
     seen: list[int] = []
 
@@ -325,7 +328,7 @@ async def test_the_pulse_comes_after_the_last_write(dut: Dut):
 
 @cocotb.test()
 async def test_reset_clears_the_state(dut: Dut):
-    """Check that reset drops the latch and the protection."""
+    """Verifica que o reset derruba o latch e a proteção."""
     models = await start(dut)
     await command(dut, PROTECT, 0)
     await command(dut, WREN)

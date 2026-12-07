@@ -57,9 +57,9 @@ entity sdram_cpu_bridge is
         i_rst_cpu : in    std_logic;
 
         -- Endereço do acesso.
-        i_addr        : in    addr_t;
+        i_addr        : in    addr_st;
         -- Dado de escrita.
-        i_wdata       : in    word_t;
+        i_wdata       : in    word_st;
         -- Habilita de bytes da escrita, um bit por byte.
         i_byteena     : in    std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Pedido de leitura ('1' = lê).
@@ -71,7 +71,7 @@ entity sdram_cpu_bridge is
         -- Acesso concluído, o dado lido é válido ('1').
         o_ready       : out   std_logic;
         -- Dado lido.
-        o_rdata       : out   word_t;
+        o_rdata       : out   word_st;
         -- Acesso de linha, quatro palavras seguidas ('1').
         i_line        : in    std_logic                     := '0';
         -- Palavras 1 a 3 do dado de escrita da linha.
@@ -92,11 +92,11 @@ entity sdram_cpu_bridge is
         -- Porta do controlador SDRAM: endereço de palavra.
         o_c_addr    : out   std_logic_vector(addr_bits - 1 downto 0);
         -- Porta do controlador SDRAM: dado de escrita.
-        o_c_wdata   : out   word_t;
+        o_c_wdata   : out   word_st;
         -- Porta do controlador SDRAM: habilita de bytes da escrita.
         o_c_be      : out   std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Porta do controlador SDRAM: dado lido.
-        i_c_rdata   : in    word_t;
+        i_c_rdata   : in    word_st;
         -- Porta do controlador SDRAM: acesso de linha de quatro palavras ('1').
         o_c_line    : out   std_logic;
         -- Porta do controlador SDRAM: palavras 1 a 3 do dado de escrita da linha.
@@ -125,9 +125,9 @@ architecture rtl of sdram_cpu_bridge is
     -- O acesso em andamento é uma escrita.
     signal we_l      : std_logic                     := '0';
     -- Palavra 0 do dado lido, à espera do avanço do pipeline.
-    signal pending   : word_t := (others => '0');
+    signal pending   : word_st := (others => '0');
     -- Palavra 0 do dado lido entregue ao core.
-    signal rdata_q   : word_t := (others => '0');
+    signal rdata_q   : word_st := (others => '0');
     -- Palavras 1 a 3 do dado lido, à espera do avanço do pipeline.
     signal pending_x : std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
     -- Palavras 1 a 3 do dado lido entregues ao core.
@@ -171,7 +171,7 @@ begin
         severity failure;
 
     -- Leva o toggle de confirmação e o init_done do clock do controlador ao do core.
-    u_sync_ack : entity work.synchronizer
+    inst_sync_ack : entity work.synchronizer
         port map (
             i_clk  => i_clk_cpu,
             i_rst  => i_rst_cpu,
@@ -179,7 +179,7 @@ begin
             o_d    => ack_sync
         );
 
-    u_sync_init : entity work.synchronizer
+    inst_sync_init : entity work.synchronizer
         port map (
             i_clk  => i_clk_cpu,
             i_rst  => i_rst_cpu,
@@ -195,7 +195,7 @@ begin
     o_rdata_x <= pending_x when show_pend else rdx_q;
     o_c_line  <= line_l;
 
-    p_bridge_fsm : process (i_clk_cpu) is
+    proc_bridge_fsm : process (i_clk_cpu) is
     begin
 
         if rising_edge(i_clk_cpu) then
@@ -244,6 +244,6 @@ begin
             end if;
         end if;
 
-    end process p_bridge_fsm;
+    end process proc_bridge_fsm;
 
 end architecture rtl;

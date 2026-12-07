@@ -1,9 +1,9 @@
-"""Read face of the flash chips: request, handshake and clocks.
+"""Face de leitura dos chips de flash: pedido, handshake e clocks.
 
-The adapters of the serial flash and of the MAX 10 flash give the SoC
-the face of the parallel NOR controller: the request stays on the
-address, read and line inputs until ready rises, ready holds until
-advance, and the data holds with it.
+Os adaptadores da flash serial e da flash do MAX 10 dão ao SoC a face
+do controlador NOR paralelo. O pedido fica nas entradas de endereço,
+leitura e linha até o ready subir, o ready se mantém até o advance e
+o dado se mantém com ele.
 """
 
 import cocotb
@@ -17,7 +17,7 @@ MASK32 = 0xFFFFFFFF
 
 
 async def start(dut: Dut, period_ns: int = 10) -> None:
-    """Start the clock and reset a read face with no request."""
+    """Inicia o clock e reseta uma face de leitura sem pedido."""
     cocotb.start_soon(Clock(dut.i_clk, period_ns, unit="ns").start())
     dut.i_rst.value = 1
     dut.i_rden.value = 0
@@ -34,10 +34,10 @@ async def start(dut: Dut, period_ns: int = 10) -> None:
 async def read(
     dut: Dut, addr: int, line: int, timeout: int = 4000
 ) -> tuple[list[int], int]:
-    """Hold a request until ready, check the hold, then advance.
+    """Mantém um pedido até o ready, confere a retenção e avança.
 
-    Return the words read (one, or four for a line) and the clocks from
-    the request to ready.
+    Devolve as palavras lidas (uma, ou quatro para uma linha) e os
+    clocks do pedido até o ready.
     """
     dut.i_addr.value = addr
     dut.i_line.value = line
@@ -51,7 +51,7 @@ async def read(
             if line:
                 x = int(dut.o_rdata_x.value)
                 words += [(x >> (32 * i)) & MASK32 for i in range(3)]
-            # The data and the ready hold until the request advances.
+            # O dado e o ready se mantêm até o pedido avançar.
             await RisingEdge(dut.i_clk)
             await Timer(1, unit="ns")
             check_equal(int(dut.o_ready.value), 1, "ready has to hold")

@@ -1,8 +1,8 @@
-"""mem_region_router with hold_rdata.
+"""Testa o mem_region_router com hold_rdata.
 
-The master does not keep the data it read, so its address keeps changing
-after the request ends. The data read stays the one of the region of the
-last completed request until the next one completes.
+O mestre não guarda o dado que leu, então o seu endereço continua
+mudando após o fim do pedido. O dado lido continua sendo o da região do
+último pedido concluído, até que o próximo conclua.
 
 """
 
@@ -20,10 +20,11 @@ from tests.python.unittests.dut import Dut
 
 
 async def complete(dut: Dut, addr: int, rd: int = 0, wr: int = 0) -> None:
-    """Hold the request until ready, advance one cycle, then drop.
+    """Segura o pedido até o ready, avança um ciclo e o solta.
 
-    Unlike the plain request helper, it reads nothing before advance:
-    with hold_rdata the data read is only the request's own after it.
+    Ao contrário do auxiliar de pedido simples, não lê nada antes do
+    advance, pois com hold_rdata o dado lido só é o do próprio pedido
+    depois dele.
 
     """
     dut.i_addr.value = addr
@@ -45,7 +46,7 @@ async def complete(dut: Dut, addr: int, rd: int = 0, wr: int = 0) -> None:
 
 @cocotb.test()
 async def test_flash_data_survives_a_new_address(dut: Dut):
-    """Check the FLASH word stays after the address leaves it."""
+    """Verifica que a palavra da FLASH fica após o endereço sair."""
     await start(dut)
     await complete(dut, FLASH + 0x400, rd=1)
     wanted = word(0x22220000, (FLASH + 0x400) & ~0xF)
@@ -57,7 +58,7 @@ async def test_flash_data_survives_a_new_address(dut: Dut):
 
 @cocotb.test()
 async def test_sdram_data_survives_a_new_address(dut: Dut):
-    """Check the SDRAM word stays after the address enters FLASH."""
+    """Verifica a palavra da SDRAM após o endereço ir à FLASH."""
     await start(dut)
     await complete(dut, SDRAM + 0x80, rd=1)
     wanted = word(0x11110000, (SDRAM + 0x80) & ~0xF)
@@ -69,7 +70,7 @@ async def test_sdram_data_survives_a_new_address(dut: Dut):
 
 @cocotb.test()
 async def test_an_absorbed_store_leaves_zero(dut: Dut):
-    """Check that an absorbed store leaves zero as the data."""
+    """Verifica que um store absorvido deixa zero como dado."""
     await start(dut)
     await complete(dut, SDRAM + 0x80, rd=1)
     await complete(dut, FLASH + 0x20, wr=1)

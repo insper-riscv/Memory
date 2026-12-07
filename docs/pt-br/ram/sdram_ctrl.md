@@ -2,7 +2,7 @@
 
 ## 1. Função do componente no SoC
 
-Controlador da SDRAM SDR. O padrão dos generics é o chip de 32M x 16 (64 MB) da placa DE0-CV, e a largura do barramento de dados e as larguras de linha, banco e coluna são generics, o que cobre também o chip de 32 bits da DE2-115. Recebe pedidos de uma palavra de 32 bits, ou de uma linha de quatro palavras (16 bytes), por um handshake de alternância e gera a sequência de comandos do chip. A política de página é escolhida pelo generic `open_page`. Na página fechada (padrão) todo acesso ativa a sua linha e lê ou escreve com auto-precharge, de modo que nenhuma linha fica aberta e a ordem dos comandos não depende do acesso anterior. Na página aberta o controlador guarda a linha aberta de cada banco e dispensa o ACTIVE e o tRCD quando o pedido acerta a linha (seção 3.8). O controlador também executa a sequência de energização e emite os refreshes periódicos.
+Controlador da SDRAM SDR. O padrão dos generics é o chip de 32M x 16 (64 MB) da placa DE0-CV, e a largura do barramento de dados e as larguras de linha, banco e coluna são generics, o que cobre também o chip de 32 bits da DE2-115. Recebe pedidos de uma palavra de 32 bits, ou de uma linha de quatro palavras (16 bytes), por um handshake de alternância e gera a sequência de comandos do chip. A política é de página fechada. Todo acesso ativa a sua linha e lê ou escreve com auto-precharge, de modo que nenhuma linha fica aberta e a ordem dos comandos não depende do acesso anterior. O controlador também executa a sequência de energização e emite os refreshes periódicos.
 
 Os tempos do chip vêm de [sdram_pkg](sdram_pkg.md) e estão comparados com o datasheet em [sdram_timings.md](sdram_timings.md). O pedido de linha está descrito do ponto de vista do sistema em [sdram_line.md](sdram_line.md).
 
@@ -22,7 +22,6 @@ Os tempos do chip vêm de [sdram_pkg](sdram_pkg.md) e estão comparados com o da
 | `bank_bits` | natural | 2 | bits do endereço de banco do chip |
 | `col_bits` | natural | 10 | bits do endereço de coluna do chip, no máximo 10 porque o bit 10 de `o_dram_addr` é o auto-precharge |
 | `cas_ck` | natural, 2 ou 3 | `CAS_LATENCY` (3) | latência CAS em clocks, programada no registrador de modo; a 2 exige um período de pelo menos `T_CK_CL2_PS` |
-| `open_page` | boolean | falso | falso usa a página fechada (auto-precharge em todo acesso); verdadeiro usa a página aberta, com uma linha aberta por banco e sem auto-precharge |
 
 ### 2.2. Portas de pedido
 
@@ -83,7 +82,7 @@ O endereço de palavra tem $AW = \text{row\_bits} + \text{bank\_bits} + \text{co
 
 No padrão da DE0-CV $AW = 24$ e $WC = 9$, e a linha, o banco e a coluna são os bits 23 a 11, 10 a 9 e 8 a 0. Com o chip de 32 bits da DE2-115, $AW = 25$ e $WC = 10$, e são os bits 24 a 12, 11 a 10 e 9 a 0.
 
-Em READ e WRITE o bit 10 de `o_dram_addr` é o auto-precharge, que só a página fechada usa (na página aberta vale sempre `'0'`). Na página fechada, no acesso de palavra ele vale `'1'`. No acesso de linha vale `'1'` só no quarto comando, e os dois bits de `o_dram_addr` logo acima dos bits da rajada levam o índice da palavra (0 a 3) no lugar dos dois bits baixos de `i_addr`. As quatro palavras de uma linha caem na mesma linha e no mesmo banco do chip porque a linha tem 16 bytes e é alinhada.
+Em READ e WRITE o bit 10 de `o_dram_addr` é o auto-precharge. No acesso de palavra ele vale `'1'`. No acesso de linha vale `'1'` só no quarto comando, e os dois bits de `o_dram_addr` logo acima dos bits da rajada levam o índice da palavra (0 a 3) no lugar dos dois bits baixos de `i_addr`. As quatro palavras de uma linha caem na mesma linha e no mesmo banco do chip porque a linha tem 16 bytes e é alinhada.
 
 ### 3.3. Máquina de estados
 
@@ -94,8 +93,8 @@ Em READ e WRITE o bit 10 de `o_dram_addr` é o auto-precharge, que só a página
 | `ST_INIT_REF` | emite AUTO REFRESH, `INIT_REFRESHES` vezes |
 | `ST_INIT_MRS` | emite LOAD MODE REGISTER com o valor do pacote e sinaliza `o_init_done` |
 | `ST_WAIT` | conta os clocks até o próximo comando |
-| `ST_IDLE` | emite o refresh devido ou aceita um pedido; na página fechada emite o ACTIVE, e na página aberta emite o READ ou o WRITE (acerto), o PRECHARGE (erro de linha) ou o ACTIVE (banco fechado) |
-| `ST_RW` | emite o READ ou o WRITE de uma palavra, `C_RCD` clocks depois do ACTIVE |
+| `ST_IDLE` | emite o refresh devido ou aceita um pedido e emite o ACTIVE |
+| `ST_RW` | emite o READ ou o WRITE de uma palavra |
 | `ST_RDGAP` | clock de intervalo entre dois READ de uma linha |
 | `ST_WRITE2` | coloca o segundo beat de uma escrita nos pinos |
 | `ST_READ` | espera a amostragem do dado, que encerra o acesso |
@@ -116,7 +115,7 @@ $$
 
 Os valores numéricos são os de $B = 2$. Com $B = 1$ saem $N_{palavra} = 9$ e $N_{linha} = 12$.
 
-No ACTIVE, um contador é carregado com $N_{palavra}$ ou $N_{linha}$ e decrementa a cada clock. Um novo ACTIVE ou um refresh só sai quando o contador chega a zero, o que ocorre $N + 1$ clocks depois do ACTIVE. O mesmo contador protege o intervalo $C_{RFC}$ depois de um refresh e o `T_MRD_CK` depois do registrador de modo. Na página aberta os intervalos são os da seção 3.8.
+No ACTIVE, um contador é carregado com $N_{palavra}$ ou $N_{linha}$ e decrementa a cada clock. Um novo ACTIVE ou um refresh só sai quando o contador chega a zero, o que ocorre $N + 1$ clocks depois do ACTIVE. O mesmo contador protege o intervalo $C_{RFC}$ depois de um refresh e o `T_MRD_CK` depois do registrador de modo.
 
 ### 3.5. Energização
 
@@ -147,58 +146,25 @@ Na escrita, os beats de cada palavra levam as fatias de `dq_width` bits da palav
 
 Depois da energização, um contador marca um refresh como devido a cada $\text{refresh\_cycles} + 1$ clocks. No estado livre, um refresh devido tem prioridade sobre um pedido pendente, desde que o intervalo mínimo entre comandos esteja cumprido. Depois do refresh, o próximo comando espera $C_{RFC}$.
 
-Com os valores padrão o período é de 1006 clocks, cerca de 7,04 µs, e o modelo do chip reprova a simulação quando dois refreshes ficam mais de $T_{REFI} = 7{,}8125$ µs afastados. Na página aberta, um refresh devido com alguma linha aberta emite antes um PRECHARGE de todos os bancos (seção 3.8).
-
-### 3.8. Página aberta
-
-Com `open_page` verdadeiro o controlador guarda, para cada um dos $2^{\text{bank\_bits}}$ bancos, um bit de linha aberta e os `row_bits` bits da linha aberta. Um pedido decide o primeiro comando pelo estado do seu banco.
-
-| Situação do banco | Comandos do acesso | Espera até o primeiro READ ou WRITE |
-| :--- | :--- | :--- |
-| linha pedida aberta (acerto) | READ ou WRITE direto | nenhuma, o comando sai na borda em que o pedido é aceito |
-| banco fechado | ACTIVE, READ ou WRITE | $C_{RCD}$ |
-| outra linha aberta (erro) | PRECHARGE do banco, ACTIVE, READ ou WRITE | $C_{RP} + C_{RCD}$, depois de esperar o PRECHARGE ser permitido |
-
-O acesso de linha de quatro palavras segue a mesma tabela, porque as quatro palavras estão na mesma linha e no mesmo banco. Nenhum READ ou WRITE usa auto-precharge, e as linhas só fecham por um erro de linha ou por um refresh.
-
-O PRECHARGE de um banco, ou o de todos os bancos que o refresh emite, só sai quando duas contagens terminam. A primeira cobre o $T_{RAS}$ desde o último ACTIVE de qualquer banco, e a segunda cobre o $T_{WR}$ desde o último dado de escrita. Com $C_{RAS} = \lceil T_{RAS} / T_{CK} \rceil$, o PRECHARGE precisa distar do ACTIVE e do último WRITE pelo menos
-
-$$
-N_{ACT \to PRE} = C_{RAS}, \qquad N_{WR \to PRE} = B - 1 + C_{WR}
-$$
-
-Depois do PRECHARGE o ACTIVE espera $C_{RP}$ clocks. O ACTIVE também espera $C_{RC}$ clocks desde o ACTIVE anterior de qualquer banco, o que inclui o $T_{RRD}$ entre bancos. Com os valores de cada clock:
-
-| $T_{CK}$ (ns) | $C_{RCD}$ | $C_{RP}$ | $C_{RAS}$ | $C_{RC}$ | $C_{WR}$ |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 7 | 3 | 3 | 6 | 9 | 2 |
-| 7,5 | 2 | 2 | 6 | 8 | 2 |
-| 10 | 2 | 2 | 5 | 6 | 2 |
-
-Quando um refresh está devido, ele tem prioridade sobre o pedido. Se alguma linha está aberta, o controlador emite o PRECHARGE de todos os bancos (bit 10 em `'1'`), espera $C_{RP}$ e então emite o AUTO REFRESH, depois do qual todas as linhas estão fechadas. O pedido que estava à espera recomeça como banco fechado.
-
-Cada acerto de linha economiza $C_{RCD}$ clocks, e cada erro de linha custa $C_{RP}$ clocks a mais do que um acesso de página fechada, cujo PRECHARGE o auto-precharge esconde. A página aberta compensa quando os acessos seguidos caem na mesma linha com frequência.
+Com os valores padrão o período é de 1006 clocks, cerca de 7,04 µs, e o modelo do chip reprova a simulação quando dois refreshes ficam mais de $T_{REFI} = 7{,}8125$ µs afastados.
 
 ## 4. Integração
 
 | Instância | Onde | Como liga o controlador |
 | :--- | :--- | :--- |
-| `u_ctrl` em `sdram_system` | topo de simulação do subsistema | atrás de [sdram_arbiter](sdram_arbiter.md), com `sync_req` falso e `tck_ps`, `init_cycles` e `refresh_cycles` repassados dos generics do topo |
-| `u_ctrl` em `sdram_bist_system` | topo de simulação do autoteste | ligado direto ao autoteste, com `sync_req` padrão e `capture_extra` vindo do generic do topo |
+| `inst_ctrl` em `sdram_system` | topo de simulação do subsistema | atrás de [sdram_arbiter](sdram_arbiter.md), com `sync_req` falso e `tck_ps`, `init_cycles` e `refresh_cycles` repassados dos generics do topo |
+| `inst_ctrl` em `sdram_bist_system` | topo de simulação do autoteste | ligado direto ao autoteste, com `sync_req` padrão e `capture_extra` vindo do generic do topo |
 
 Com `capture_extra` igual a 1, o topo do autoteste registra os pinos de dados uma vez antes de entrarem no controlador. Os pinos DQ são resolvidos fora do controlador. O topo coloca `o_dram_dq_out` nos pinos quando `o_dram_dq_oe` vale `'1'`, e o modelo do chip ([sdram_model](sdram_model.md)) dirige os pinos nos demais casos. O sincronizador instanciado vem de Common-Components (`src/common/src/synchronizer.vhd`), que os testes compilam antes do controlador.
 
 ## 5. Verificação
 
-O modelo do chip reprova a simulação em qualquer violação de tempo, ordem de comandos, energização ou intervalo de refresh. Por isso um teste que passa também prova que o controlador obedece ao chip. A prova formal do controlador está em `formal/sdram_ctrl/` e roda sobre a netlist de cada largura, a de 16 bits (nos clocks de 7 ns e de 10 ns, e em latência CAS 2 a 7,5 ns) e a de 32 bits, nas duas políticas.
+O modelo do chip reprova a simulação em qualquer violação de tempo, ordem de comandos, energização ou intervalo de refresh. Por isso um teste que passa também prova que o controlador obedece ao chip. A prova formal do controlador está em `formal/sdram_ctrl/` e roda sobre a netlist de cada largura, a de 16 bits (nos clocks de 7 ns e de 10 ns) e a de 32 bits.
 
 | Entrada de `tests.json` | Módulo de teste | O que exercita no controlador |
 | :--- | :--- | :--- |
 | `SdramSystem` | [sdram_system.py](../../../tests/python/unittests/ram/sdram_system.py) | energização, escrita e leitura, todas as máscaras de bytes, decodificação de banco, linha e coluna, tráfego aleatório, refresh com o barramento ocioso por 60 µs, relações diferentes entre o clock do núcleo e o do controlador, bit corrompido no chip, acessos de linha (escrita, leitura, máscaras e custo contra quatro palavras) e mistura de linhas e palavras |
 | `SdramCtrl32` e `SdramSystem32` | [sdram_ctrl.py](../../../tests/python/unittests/ram/sdram_ctrl.py) e [sdram_system.py](../../../tests/python/unittests/ram/sdram_system.py) | os mesmos testes de energização, palavra, máscaras, linha, refresh e tráfego aleatório com `dq_width` igual a 32, sobre o modelo do chip de 32 bits |
-| `SdramCtrlOpenPage`, `SdramCtrl32OpenPage`, `SdramCtrl100MHzOpenPage`, `SdramCtrlCl2OpenPage` e `SdramCtrl32Cl2OpenPage` | [sdram_ctrl.py](../../../tests/python/unittests/ram/sdram_ctrl.py) | os mesmos testes da página fechada com `open_page` verdadeiro, nos clocks de 7, 10 e 7,5 ns e com o chip de 32 bits em latência CAS 2 |
-| `SdramCtrlRowHits`, `SdramCtrlRowHits32`, `SdramCtrlRowHits100MHz`, `SdramCtrlRowHitsCl2` e `SdramCtrlRowHits32Cl2` | [sdram_ctrl_open_page.py](../../../tests/python/unittests/ram/sdram_ctrl_open_page.py) | acerto de linha sem ACTIVE nem tRCD (a economia é exatamente $C_{RCD}$ clocks), erro de linha (o custo é $C_{RP} + C_{RCD}$), uma linha por banco, escrita seguida de leitura na mesma linha, escrita seguida de erro de linha (tWR e tRAS), acessos de linha, refresh no meio de uma sequência de acertos e com o barramento ocioso, e tráfego aleatório em quatro bancos |
-| `SdramSystemOpenPage`, `SdramSystem32OpenPage`, `SdramSystemCl2OpenPage`, `SdramDebugPortOpenPage` e `SdramBistOpenPage` | os módulos de `SdramSystem`, `SdramDebugPort` e `SdramBist` | os mesmos testes do subsistema e do autoteste com a página aberta |
 | `SdramBist` | [sdram_bist.py](../../../tests/python/unittests/ram/sdram_bist.py) | o controlador ligado direto ao autoteste, nos modos rápido, padrões, varredura e endereços aleatórios, mais o controle de um bit invertido no chip |
 | `SdramBistRegisteredPins` | [sdram_bist.py](../../../tests/python/unittests/ram/sdram_bist.py) | os mesmos testes com `capture_extra` igual a 1 e os pinos de dados registrados |
 | `SdramDebugPort` | [sdram_debug_port.py](../../../tests/python/unittests/ram/sdram_debug_port.py) | acessos do núcleo e do hospedeiro ao mesmo tempo, preenchimento longo e limite de espera do núcleo |

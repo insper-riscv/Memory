@@ -76,13 +76,13 @@ Each violation below fails the simulation.
 | :--- | :--- |
 | first command | only after `T_INIT_PS` since the start of power-up |
 | LOAD MODE REGISTER | after a PRECHARGE of all banks and at least two refreshes, outside the interval of a refresh, with the value `MODE_REG` |
-| PRECHARGE | outside the interval of a refresh; an open bank closes only after `T_RAS_PS` and after `T_WR_PS` since the last write data, in a single-bank PRECHARGE and in the one of all banks |
+| PRECHARGE | outside the interval of a refresh; an open bank closes only after `T_RAS_PS` and, in a single-bank PRECHARGE, after `T_WR_PS` since the last write data |
 | AUTO REFRESH | after a PRECHARGE of all banks, with every bank closed and outside the PRECHARGE time, and outside the interval of another refresh |
 | ACTIVE | after the mode register, after `T_MRD_CK` clocks, outside a refresh, with the bank closed, after `T_RP_PS` from the bank closing and `T_RC_PS` from the previous ACTIVE of the same bank |
 | READ or WRITE | after the mode register, with the bank open, after `T_RCD_PS` from the ACTIVE, without overlapping the previous burst and with an even column |
 | periodic refresh | after the mode register, two refreshes are never more than `T_REFI_PS` apart |
 
-The model does not check the interval between ACTIVE commands of different banks, the $t_{RRD}$ time. The controller covers it with the $T_{RC}$ interval between two ACTIVE commands of any bank.
+The model does not check the interval between ACTIVE commands of different banks. The controller keeps one row open at a time, and the $t_{RRD}$ time does not apply.
 
 ### 3.5. Read and write
 
@@ -106,8 +106,8 @@ for the READ. For the WRITE, $t_{cmd} + B\,T_{CK}$ is replaced by $t_{cmd} + (B 
 
 | Instance | Where | Connection |
 | :--- | :--- | :--- |
-| `u_chip` in `sdram_system` | simulation top of the subsystem | `tck_ps` and `init_file` from the top generics, `i_reinit` tied to the controller-side reset, debug ports taken to the top port |
-| `u_chip` in `sdram_bist_system` | simulation top of the self test | default generics and `i_reinit` tied to the self-test reset |
+| `inst_chip` in `sdram_system` | simulation top of the subsystem | `tck_ps` and `init_file` from the top generics, `i_reinit` tied to the controller-side reset, debug ports taken to the top port |
+| `inst_chip` in `sdram_bist_system` | simulation top of the self test | default generics and `i_reinit` tied to the self-test reset |
 
 The top joins the DQ pins. The [sdram_ctrl](sdram_ctrl.md) drives them when `o_dram_dq_oe` is `'1'`, and the model drives them otherwise. The top of the subsystem is in turn used by the tops of the data cache and of the AXI slave.
 

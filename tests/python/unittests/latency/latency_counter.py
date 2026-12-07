@@ -1,9 +1,9 @@
-"""latency_counter.
+"""Testes cocotb do latency_counter.
 
-The latency counting machine shared by the memory models: the last edge
-of a count of N comes N edges after the one that loads it, a new load on
-the last edge restarts the count, and a reset ends it.
-
+É a máquina de contagem de latência compartilhada pelos modelos de
+memória. A última borda de uma contagem de N vem N bordas depois da
+que a carrega, uma nova carga na última borda reinicia a contagem e
+um reset a encerra.
 """
 
 import cocotb
@@ -17,7 +17,7 @@ MAX_COUNT = 255
 
 
 async def start(dut: Dut):
-    """Start the clock and reset the DUT."""
+    """Inicia o clock e reseta o DUT."""
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     dut.i_rst.value = 1
     dut.i_load.value = 0
@@ -29,7 +29,7 @@ async def start(dut: Dut):
 
 
 async def load(dut: Dut, count: int):
-    """Load a count on the next edge and return after that edge."""
+    """Carrega uma contagem na próxima borda e volta depois dela."""
     dut.i_count.value = count
     dut.i_load.value = 1
     await RisingEdge(dut.i_clk)
@@ -38,11 +38,9 @@ async def load(dut: Dut, count: int):
 
 
 async def watch(dut: Dut, count: int):
-    """Check the two outputs on the edges that follow a load.
+    """Verifica as duas saídas nas bordas que seguem uma carga.
 
-    The value read after the edge k - 1 is the one the owner sees on the
-    edge k.
-
+    O valor lido depois da borda k - 1 é o que o dono vê na borda k.
     """
     effective = max(count, 1)
     for k in range(1, effective + 1):
@@ -56,7 +54,7 @@ async def watch(dut: Dut, count: int):
 
 @cocotb.test()
 async def test_the_last_edge_is_the_nth(dut: Dut):
-    """Check the last edge for counts from zero to a few dozens."""
+    """Verifica a última borda para contagens de zero a dezenas."""
     await start(dut)
     for count in [*range(0, 40), 100, MAX_COUNT]:
         await load(dut, count)
@@ -65,7 +63,7 @@ async def test_the_last_edge_is_the_nth(dut: Dut):
 
 @cocotb.test()
 async def test_idle_is_quiet(dut: Dut):
-    """Check that nothing rises without a load."""
+    """Verifica se nada sobe sem uma carga."""
     await start(dut)
     for _ in range(20):
         check_equal(int(dut.o_last.value), 0)
@@ -76,7 +74,7 @@ async def test_idle_is_quiet(dut: Dut):
 
 @cocotb.test()
 async def test_a_load_on_the_last_edge_restarts(dut: Dut):
-    """Check the chained counts of a line; the load wins."""
+    """Verifica as contagens encadeadas de uma linha, a carga vence."""
     await start(dut)
     await load(dut, 6)
     for _ in range(5):
@@ -89,7 +87,7 @@ async def test_a_load_on_the_last_edge_restarts(dut: Dut):
 
 @cocotb.test()
 async def test_a_load_in_the_middle_replaces_the_count(dut: Dut):
-    """Check that a load before the end restarts the count."""
+    """Verifica se uma carga antes do fim reinicia a contagem."""
     await start(dut)
     await load(dut, 10)
     for _ in range(3):
@@ -101,7 +99,7 @@ async def test_a_load_in_the_middle_replaces_the_count(dut: Dut):
 
 @cocotb.test()
 async def test_reset_ends_the_count(dut: Dut):
-    """Check that a reset in the middle leaves no last edge."""
+    """Verifica se um reset no meio não deixa última borda."""
     await start(dut)
     await load(dut, 8)
     for _ in range(2):

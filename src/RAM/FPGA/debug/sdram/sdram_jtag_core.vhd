@@ -169,7 +169,7 @@ begin
     done_tog_v(0) <= i_done_tog;
 
     -- Cruza o toggle de confirmação do domínio da porta B para tck.
-    u_sync_done : entity work.synchronizer
+    inst_sync_done : entity work.synchronizer
         generic map (
             stages => 2, data_width => 1
         )
@@ -187,7 +187,7 @@ begin
     o_data    <= data_r;
     o_tdo     <= bypass when ir = "00" else sr(0);
 
-    p_jtag_shift : process (i_tck) is
+    proc_jtag_shift : process (i_tck) is
 
         -- Quadro de status que sai no Capture-DR: status, última palavra acessada e dado lido.
         impure function frame return std_logic_vector is
@@ -304,6 +304,6 @@ begin
             end if;
         end if;
 
-    end process p_jtag_shift;
+    end process proc_jtag_shift;
 
 end architecture rtl;

@@ -1,7 +1,8 @@
-"""icache with size_bits equal to 4096.
+"""Testa a icache com size_bits igual a 4096.
 
-The 4 kbit instruction cache of the simulation platforms: 32 lines of 16
-bytes, so two addresses 512 bytes apart share a line.
+A cache de instruções de 4 kbit das plataformas de simulação: 32 linhas
+de 16 bytes, então dois endereços a 512 bytes de distância dividem uma
+linha.
 
 """
 
@@ -19,11 +20,11 @@ from tests.python.unittests.dut import Dut
 
 LINES = 32
 LINE_BYTES = 16
-CAPACITY = LINES * LINE_BYTES  # 512 bytes: the stride of a conflict
+CAPACITY = LINES * LINE_BYTES  # 512 bytes, o passo de um conflito
 
 
 async def sweep(dut: Dut, base: int, count: int):
-    """Fetch count consecutive lines, one word of each."""
+    """Busca count linhas consecutivas, uma palavra de cada."""
     for k in range(count):
         addr = base + LINE_BYTES * k
         data, _ = await fetch(dut, addr)
@@ -32,7 +33,7 @@ async def sweep(dut: Dut, base: int, count: int):
 
 @cocotb.test()
 async def test_the_whole_capacity_stays_resident(dut: Dut):
-    """Check that 32 lines fit and a second pass makes no request."""
+    """Verifica que 32 linhas cabem e a 2a passada não pede nada."""
     mem = await start(dut)
     await sweep(dut, BASE, LINES)
     check_equal(len(mem.requests), LINES)
@@ -42,7 +43,7 @@ async def test_the_whole_capacity_stays_resident(dut: Dut):
 
 @cocotb.test()
 async def test_the_next_line_evicts_the_first(dut: Dut):
-    """Check that a 33rd line takes the place of the first."""
+    """Verifica que uma 33a linha toma o lugar da primeira."""
     mem = await start(dut)
     await sweep(dut, BASE, LINES + 1)
     check_equal(len(mem.requests), LINES + 1)
@@ -53,7 +54,7 @@ async def test_the_next_line_evicts_the_first(dut: Dut):
 
 @cocotb.test()
 async def test_conflict_at_the_capacity_stride(dut: Dut):
-    """Check that two addresses 512 bytes apart share a line."""
+    """Verifica que dois endereços a 512 bytes dividem uma linha."""
     mem = await start(dut)
     a, b = BASE + 0x040, BASE + 0x040 + CAPACITY
     for addr in (a, b, a):
@@ -64,7 +65,7 @@ async def test_conflict_at_the_capacity_stride(dut: Dut):
 
 @cocotb.test()
 async def test_no_conflict_below_the_capacity_stride(dut: Dut):
-    """Check that two addresses 256 bytes apart keep both lines."""
+    """Verifica que dois endereços a 256 bytes mantêm as duas linhas."""
     mem = await start(dut)
     a, b = BASE + 0x040, BASE + 0x040 + CAPACITY // 2
     for addr in (a, b, a, b):
@@ -75,7 +76,7 @@ async def test_no_conflict_below_the_capacity_stride(dut: Dut):
 
 @cocotb.test()
 async def test_the_flash_and_the_ram_are_told_apart(dut: Dut):
-    """Check that the same index in the two regions is a conflict."""
+    """Verifica que o mesmo índice nas duas regiões é um conflito."""
     mem = await start(dut)
     s, f = BASE + 0x1230, FLASH + 0x1230
     for addr in (s, f, s):

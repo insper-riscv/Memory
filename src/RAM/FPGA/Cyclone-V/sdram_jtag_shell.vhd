@@ -63,7 +63,7 @@ architecture rtl of sdram_jtag_shell is
 
 begin
 
-  u_vjtag : entity work.virtual_jtag
+  inst_vjtag : entity work.virtual_jtag
     generic map (
       instance_index => instance_index,
       auto_instance_index => auto_instance_index,
@@ -74,7 +74,7 @@ begin
       o_state_cdr => st_cdr, o_state_sdr => st_sdr, o_state_udr => st_udr, o_state_uir => st_uir
     );
 
-  u_core : entity work.sdram_jtag_core
+  inst_core : entity work.sdram_jtag_core
     port map (
       i_tck => tck, i_tdi => tdi, o_tdo => tdo, i_ir_in => ir_in,
       i_state_cdr => st_cdr, i_state_sdr => st_sdr, i_state_udr => st_udr, i_state_uir => st_uir,

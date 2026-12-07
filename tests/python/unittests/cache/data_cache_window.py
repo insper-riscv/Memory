@@ -1,8 +1,8 @@
-"""dcache with window_bits equal to 27, in write-back mode.
+"""Testa a dcache com window_bits igual a 27, no modo write-back.
 
-The 128 MiB window of the DE2-115: the tag keeps address bit 26, so two
-addresses 64 MiB apart are two lines, and the line written back on an
-eviction goes to its own address.
+A janela de 128 MiB da DE2-115: a tag guarda o bit 26 do endereço, então
+dois endereços a 64 MiB de distância são duas linhas, e a linha gravada
+de volta em uma remoção vai para o seu próprio endereço.
 
 """
 
@@ -19,13 +19,13 @@ from tests.python.unittests.cache.data_cache_flash import (
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
 
-HALF_WINDOW = 64 << 20  # the bit 26 that the 64 MiB window left out
+HALF_WINDOW = 64 << 20  # O bit 26 que a janela de 64 MiB deixava de fora
 WINDOW = 128 << 20
 
 
 @cocotb.test()
 async def test_addresses_64_mib_apart_are_not_confused(dut: Dut):
-    """Check that bit 26 is part of the tag."""
+    """Verifica que o bit 26 faz parte da tag."""
     mem = await start(dut)
     a = SDRAM + 0x1230
     b = a + HALF_WINDOW
@@ -33,13 +33,13 @@ async def test_addresses_64_mib_apart_are_not_confused(dut: Dut):
         v, waited = await access(dut, addr)
         check_true(v == word(addr) and waited > LAT, f"{addr:#x}")
     check_equal([r[0] for r in mem.reads], [a & ~0xF, b & ~0xF])
-    v, waited = await access(dut, a)  # b took the slot of a
+    v, waited = await access(dut, a)  # b tomou o lugar de a
     check_true(v == word(a) and waited > LAT, "a still hit after b")
 
 
 @cocotb.test()
 async def test_the_last_line_of_the_window_is_cached(dut: Dut):
-    """Check the last line of the 128 MiB and its hits."""
+    """Verifica a última linha dos 128 MiB e os seus acertos."""
     mem = await start(dut)
     top = SDRAM + WINDOW - 16
     v, waited = await access(dut, top)
@@ -51,10 +51,10 @@ async def test_the_last_line_of_the_window_is_cached(dut: Dut):
 
 @cocotb.test()
 async def test_the_evicted_line_goes_back_to_its_own_address(dut: Dut):
-    """Check that the write-back address carries bit 26."""
+    """Verifica que o endereço do write-back leva o bit 26."""
     mem = await start(dut)
     a = SDRAM + HALF_WINDOW + 0x2340
-    b = SDRAM + 0x2340  # the same index, the other half of the window
+    b = SDRAM + 0x2340  # Mesmo índice, outra metade da janela
     await access(dut, a)
     await access(dut, a, wr=0xCAFE0001)
     await access(dut, b)  # evicts the dirty line of a

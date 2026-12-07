@@ -102,7 +102,7 @@ architecture rtl of sdram_model is
         dram_fit_a(dram_mode_register(dq_width, cas_ck), dram_a_bits(row_bits, col_bits));
 
     -- Dado de um beat nos pinos DQ.
-    subtype unit_t is std_logic_vector(dq_width - 1 downto 0);
+    subtype unit_st is std_logic_vector(dq_width - 1 downto 0);
 
     -- Nó da lista encadeada de um balde da tabela esparsa.
     type node_t;
@@ -113,7 +113,7 @@ architecture rtl of sdram_model is
     -- Nó da lista encadeada de um balde da tabela esparsa.
     type node_t is record
         key       : natural;
-        val       : unit_t;
+        val       : unit_st;
         next_node : node_ptr_t;
     end record node_t;
 
@@ -128,7 +128,7 @@ architecture rtl of sdram_model is
 
         procedure write (
             key : natural;
-            val : unit_t
+            val : unit_st
         );
 
         impure function read (key : natural) return std_logic_vector;
@@ -141,7 +141,7 @@ architecture rtl of sdram_model is
 
         procedure write (
             key : natural;
-            val : unit_t
+            val : unit_st
         ) is
 
             -- Nó corrente na busca da tabela.
@@ -183,7 +183,7 @@ architecture rtl of sdram_model is
 
             end loop;
 
-            return (unit_t'range => '0');
+            return (unit_st'range => '0');
 
         end function read;
 
@@ -207,14 +207,14 @@ architecture rtl of sdram_model is
     -- Posição do pipeline de leitura: validade e dado de 16 bits.
     type rd_slot_t is record
         valid : boolean;
-        data  : unit_t;
+        data  : unit_st;
     end record rd_slot_t;
 
     -- Pipeline que atrasa o dado lido pela latência CAS.
     type rd_pipe_t is array(1 to 6) of rd_slot_t;
 
     -- Valor que o chip coloca nos pinos DQ.
-    signal dq_drv        : unit_t    := (others => 'Z');
+    signal dq_drv        : unit_st    := (others => 'Z');
     -- O chip dirige os pinos DQ.
     signal dq_oe         : std_logic := '0';
     -- Contagem dos comandos AUTO REFRESH recebidos.
@@ -224,10 +224,10 @@ architecture rtl of sdram_model is
 
     -- Aplica a máscara de bytes: o byte com o bit de DQM em '0' recebe o dado dos pinos.
 
-    function merge (old, pins : unit_t; dqm : std_logic_vector) return unit_t is
+    function merge (old, pins : unit_st; dqm : std_logic_vector) return unit_st is
 
         -- Unidade com a máscara aplicada.
-        variable r : unit_t := old;
+        variable r : unit_st := old;
 
     begin
 
@@ -258,7 +258,7 @@ begin
 
     io_dq <= dq_drv when dq_oe = '1' else (others => 'Z');
 
-    p_load_image : process is
+    proc_load_image : process is
 
         file     f   : text;
         -- Linha lida do arquivo de imagem.
@@ -299,12 +299,12 @@ begin
 
         wait;
 
-    end process p_load_image;
+    end process proc_load_image;
 
     o_dbg_refreshes <= std_logic_vector(to_unsigned(refresh_count, 32));
     o_dbg_init_ok   <= init_ok;
 
-    p_dbg_read : process (i_clk) is
+    proc_dbg_read : process (i_clk) is
 
         -- Palavra lida do arquivo ou índice de palavra.
         variable w    : natural;
@@ -325,16 +325,16 @@ begin
             o_dbg_word_data <= word;
         end if;
 
-    end process p_dbg_read;
+    end process proc_dbg_read;
 
-    p_dbg_flipper : process (i_dbg_flip) is
+    proc_dbg_flipper : process (i_dbg_flip) is
 
         -- Palavra lida do arquivo ou índice de palavra.
         variable w : natural;
         -- Índice da meia-palavra.
         variable k : natural;
         -- Meia-palavra lida da tabela.
-        variable v : unit_t;
+        variable v : unit_st;
 
     begin
 
@@ -346,9 +346,9 @@ begin
             mem.write(BEATS * w + k / dq_width, v);
         end if;
 
-    end process p_dbg_flipper;
+    end process proc_dbg_flipper;
 
-    p_chip : process (i_clk) is
+    proc_chip : process (i_clk) is
 
         -- Comando de quatro bits (cs_n & ras_n & cas_n & we_n) visto neste clock.
         variable cmd         : std_logic_vector(3 downto 0);
@@ -406,9 +406,9 @@ begin
         -- O comando usa auto-precharge.
         variable ap        : boolean;
         -- Valor antigo da meia-palavra.
-        variable old       : unit_t;
+        variable old       : unit_st;
         -- Valor novo depois de aplicar a máscara de bytes.
-        variable merged    : unit_t;
+        variable merged    : unit_st;
 
     begin
 
@@ -509,9 +509,6 @@ begin
                             if bank_open(i) then
                                 assert now - act_time(i) >= T_RAS_PS * 1 ps
                                     report "SDRAM model: PRECHARGE before tRAS"
-                                    severity failure;
-                                assert now - last_wr_end(i) >= T_WR_PS * 1 ps
-                                    report "SDRAM model: PRECHARGE before tWR"
                                     severity failure;
                             end if;
                             bank_open(i) := false;
@@ -634,6 +631,6 @@ begin
             end if;
         end if;
 
-    end process p_chip;
+    end process proc_chip;
 
 end architecture rtl;

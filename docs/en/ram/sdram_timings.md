@@ -25,5 +25,9 @@ Every constant is equal to the datasheet value or more conservative. The cycle c
 ## 3. Not covered by the table
 
 1. Setup and hold of the inputs at the pins (tAS, tAH, tDS, tDH, tCMS, tCMH, all 1.5 ns setup and 0.8 ns hold) and the output access time (tAC3 = 5.4 ns) depend on the pin delays and the clock phase to the chip. The platform's PLL phase shift and the Quartus timing analysis cover them, not this package.
-2. The spacing between ACTIVE commands of different banks (tRRD = 14 ns) is covered by the tRC interval the controller keeps between two ACTIVE commands of any bank, which is at least 6 cycles of 10 ns and 8 cycles of 7.5 ns, always above 14 ns.
+2. The controller keeps one row open at a time, so the bank-to-bank spacing (tRRD = 14 ns) does not apply.
 3. The self-refresh and power-down parameters (tXSR, tDDE) are unused.
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

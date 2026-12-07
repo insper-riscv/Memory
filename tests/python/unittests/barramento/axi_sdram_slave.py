@@ -1,12 +1,11 @@
-"""The AXI4 slave of the SDRAM, with the SDRAM system behind it.
+"""Escravo AXI4 da SDRAM, com o sistema SDRAM por trás.
 
-The testbench plays the AXI4 master. A burst of four beats aligned to 16
-bytes is one line access of the memory; any other INCR burst is one word
-access per beat; what the slave does not serve (a size other than 4
-bytes, a burst type other than INCR, an address not aligned to 4 bytes)
-is answered with SLVERR and never reaches the chip. Every test compares
-the chip with a Python copy.
-
+O testbench faz o papel do mestre AXI4. Um burst de quatro beats
+alinhado a 16 bytes é um acesso de linha da memória. Qualquer outro
+burst INCR é um acesso de palavra por beat. O que o escravo não atende
+(tamanho diferente de 4 bytes, tipo de burst diferente de INCR,
+endereço não alinhado a 4 bytes) recebe SLVERR e nunca chega ao chip.
+Todo teste compara o chip com uma cópia em Python.
 """
 
 from collections.abc import Coroutine
@@ -30,7 +29,8 @@ from tests.python.unittests.ram.sdram_helpers import (
     model_word,
 )
 
-LAST_BEAT = 3  # index of the last beat of a four-beat burst
+# Índice do último beat de um burst de quatro beats.
+LAST_BEAT = 3
 
 SLVERR = 2
 INCR, FIXED, WRAP = 1, 0, 2
@@ -38,7 +38,7 @@ BASE = 0x40000000
 
 
 async def setup(dut: Dut):
-    """Reset the DUT and start its clock and slaves."""
+    """Reseta o DUT e inicia seu clock e seus escravos."""
     for sig in ("awvalid", "wvalid", "arvalid", "bready", "rready"):
         getattr(dut, f"i_s_{sig}").value = 0
     for ch in ("aw", "ar"):
@@ -64,13 +64,13 @@ async def setup(dut: Dut):
 
 
 def word_of(addr: int):
-    """Return the word index of a byte address."""
+    """Devolve o índice da palavra de um endereço de byte."""
     return (addr - BASE) >> 2
 
 
 @cocotb.test()
 async def test_a_line_burst_is_written_and_read_whole(dut: Dut):
-    """Check that a line burst is written and read whole."""
+    """Verifica se um burst de linha é escrito e lido inteiro."""
     await setup(dut)
     addr = BASE + 0x1230
     beats = [(0xA0000000 + i, 0xF) for i in range(4)]
@@ -87,7 +87,7 @@ async def test_a_line_burst_is_written_and_read_whole(dut: Dut):
 
 @cocotb.test()
 async def test_byte_strobes_of_a_line_burst(dut: Dut):
-    """Check that byte strobes of a line burst."""
+    """Verifica os strobes de byte de um burst de linha."""
     await setup(dut)
     addr = BASE + 0x2000
     check_equal(
@@ -109,10 +109,9 @@ async def test_byte_strobes_of_a_line_burst(dut: Dut):
 
 @cocotb.test()
 async def test_other_lengths_are_one_word_per_beat(dut: Dut):
-    """One, two, three, five and eight beats, aligned or not to 16.
+    """Testa 1, 2, 3, 5 e 8 beats, alinhados ou não a 16 bytes.
 
-    Bytes, one word access per beat.
-
+    Cada beat é um acesso de palavra.
     """
     await setup(dut)
     for n, off in [
@@ -147,16 +146,12 @@ async def test_other_lengths_are_one_word_per_beat(dut: Dut):
 
 @cocotb.test()
 async def test_what_it_does_not_serve_is_slverr_and_touches_nothing(dut: Dut):
-    """Check that what it does not serve is slverr and touches.
-
-    Nothing.
-
-    """
+    """Verifica se o que não é atendido dá SLVERR e não toca em nada."""
     await setup(dut)
     addr = BASE + 0x4000
     check_equal(await write_burst(dut, addr, [(0x77777777, 0xF)]), OKAY)
     before = await model_word(dut, word_of(addr))
-    # name, size, burst type, address and number of beats
+    # Cada caso traz nome, tamanho, tipo de burst, endereço e beats.
     cases = [
         ("wrap", 2, WRAP, addr, 4),
         ("fixed", 2, FIXED, addr, 4),
@@ -185,14 +180,14 @@ async def test_what_it_does_not_serve_is_slverr_and_touches_nothing(dut: Dut):
             before,
             f"{name} reached the chip",
         )
-    # and the slave serves a good one after all of them
+    # O escravo ainda atende um pedido válido depois de todos eles.
     check_equal(await write_burst(dut, addr, [(0x12345678, 0xF)]), OKAY)
     check_equal(await model_word(dut, word_of(addr)), 0x12345678)
 
 
 @cocotb.test()
 async def test_a_line_read_is_faster_than_four_single_reads(dut: Dut):
-    """Check that a line read is faster than four single reads."""
+    """Verifica se ler uma linha é mais rápido que quatro leituras."""
     await setup(dut)
     addr = BASE + 0x5000
 

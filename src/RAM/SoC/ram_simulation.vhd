@@ -71,7 +71,7 @@ begin
     -- o vetor tem um único driver. A imagem passa pelo sinal, não por
     -- um resultado de função, porque o GHDL aloca o vetor de uma função na
     -- pilha e uma RAM de 2**16 palavras ou mais excede o limite dela.
-    p_load_image : process is
+    proc_load_image : process is
 
         file     f   : text;
         -- Linha lida do arquivo de imagem.
@@ -126,10 +126,10 @@ begin
 
         end loop;
 
-    end process p_load_image;
+    end process proc_load_image;
 
     -- leitura síncrona: captura mem(...) na subida do clock se eRAM='1' e reRAM='1'
-    p_sync_read : process (i_clk) is
+    proc_sync_read : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -139,7 +139,7 @@ begin
         -- caso contrário, mantém o valor anterior (nenhuma alteração)
         end if;
 
-    end process p_sync_read;
+    end process proc_sync_read;
 
     o_data_out <= data_out_reg;
 

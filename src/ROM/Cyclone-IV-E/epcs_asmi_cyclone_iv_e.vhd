@@ -44,7 +44,7 @@ architecture rtl of epcs_asmi_cyclone_iv_e is
 
 begin
 
-    u_asmi : component cycloneii_asmiblock
+    inst_asmi : component cycloneii_asmiblock
         port map (
             dclkin   => i_sck,
             scein    => i_cs_n,

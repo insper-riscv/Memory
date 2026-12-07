@@ -40,3 +40,7 @@ accesses to the shared window (the last 4 KB of the SDRAM) skip the cache.
 Any master that reads or writes a memory behind a cache is a coherence problem. A debug port that
 is not coherent needs a cache that keeps the memory current, an invalidate before the host writes,
 and uncached addresses for what both sides use.
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

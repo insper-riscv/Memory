@@ -68,7 +68,7 @@ entity nor_flash_ctrl is
         -- Tamanho da página de gravar, em bytes, potência de dois de 8 bytes até sector_bytes.
         page_bytes    : positive                      := 256;
         -- Endereço do início do chip no mapa do SoC, somado ao deslocamento na região de invalidação.
-        base_addr     : addr_t := std_logic_vector(FLASH_BASE(ADDR_BITS - 1 downto 0));
+        base_addr     : addr_st := std_logic_vector(FLASH_BASE(ADDR_BITS - 1 downto 0));
         -- Acesso aleatório (endereço e CE# até o dado), em ns.
         t_acc_ns      : natural                       := NOR_T_ACC_NS;
         -- Acesso dentro da página, em ns.
@@ -97,7 +97,7 @@ entity nor_flash_ctrl is
         i_rst : in    std_logic;
 
         -- Leitura: endereço do pedido.
-        i_addr    : in    addr_t;
+        i_addr    : in    addr_st;
         -- Leitura: pedido de leitura ('1' = lê).
         i_rden    : in    std_logic;
         -- Leitura: pedido de linha de quatro palavras ('1') ou de uma palavra ('0').
@@ -109,7 +109,7 @@ entity nor_flash_ctrl is
         -- Leitura: o controlador está esperando o chip por um pedido ('1' em cada ciclo de espera).
         o_busy    : out   std_logic;
         -- Leitura: palavra pedida (a palavra 0 da linha).
-        o_rdata   : out   word_t;
+        o_rdata   : out   word_st;
         -- Leitura: palavras 1 a 3 da linha, a palavra 1 nos bits mais baixos.
         o_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
 
@@ -118,7 +118,7 @@ entity nor_flash_ctrl is
         -- Comandos K4: código do comando (1 habilitar escrita, 2 apagar, 3 gravar, 4 proteger, 5 desproteger).
         i_cmd_op      : in    std_logic_vector(2 downto 0);
         -- Comandos K4: endereço de byte do comando.
-        i_cmd_addr    : in    addr_t;
+        i_cmd_addr    : in    addr_st;
         -- Comandos K4: o controlador não aceita comando (leitura, operação ou reset em andamento).
         o_cmd_busy    : out   std_logic;
         -- Comandos K4: o latch de escrita está armado.
@@ -133,9 +133,9 @@ entity nor_flash_ctrl is
         -- Comandos K4: pulso de um ciclo no fim de um apagar ou gravar aceito.
         o_inval_valid : out   std_logic;
         -- Comandos K4: primeiro endereço de byte da região alterada, no mapa do SoC.
-        o_inval_first : out   addr_t;
+        o_inval_first : out   addr_st;
         -- Comandos K4: último endereço de byte da região alterada.
-        o_inval_last  : out   addr_t;
+        o_inval_last  : out   addr_st;
 
         -- Chip: endereço de byte (FL_ADDR[22:0]).
         o_fl_addr  : out   std_logic_vector(22 downto 0);
@@ -364,7 +364,7 @@ begin
         severity failure;
 
     -- Sincroniza o pino de pronto, que muda sem relação de fase com o clock.
-    u_ry : entity work.synchronizer
+    inst_ry : entity work.synchronizer
         generic map (
             stages => 2, data_width => 1
         )
@@ -419,7 +419,7 @@ begin
                  N_WH when st = S_WLOW else
                  N_BUSY;
 
-    u_latency : entity work.latency_counter
+    inst_latency : entity work.latency_counter
         generic map (
             max_count => CNT_MAX
         )
@@ -432,7 +432,7 @@ begin
             o_wait  => open
         );
 
-    p_ctrl_fsm : process (i_clk) is
+    proc_ctrl_fsm : process (i_clk) is
 
         -- Deslocamento do endereço do comando dentro do chip.
         variable off      : unsigned(WINDOW_BITS - 1 downto 0);
@@ -698,6 +698,6 @@ begin
             end if;
         end if;
 
-    end process p_ctrl_fsm;
+    end process proc_ctrl_fsm;
 
 end architecture rtl;

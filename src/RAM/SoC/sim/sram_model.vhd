@@ -89,10 +89,10 @@ architecture sim of sram_model is
     constant HALF_BITS : natural := log2_exact(size_bytes) - 1;
 
     -- Uma palavra de 16 bits do chip.
-    subtype half_t is natural range 0 to 65535;
+    subtype half_st is natural range 0 to 65535;
 
     -- O conteúdo do chip.
-    type mem_t is array(0 to HALVES - 1) of half_t;
+    type mem_t is array(0 to HALVES - 1) of half_st;
 
 begin
 
@@ -100,7 +100,7 @@ begin
         report "size_bytes must be between 16 bytes and 2 MB"
         severity failure;
 
-    p_chip_model : process is
+    proc_chip_model : process is
 
         -- O conteúdo do chip.
         variable mem          : mem_t     := (others => 0);
@@ -127,7 +127,7 @@ begin
         -- Endereço do ciclo de escrita, capturado na descida de WE#.
         variable wr_addr      : natural   := 0;
         -- Palavra anterior do chip no endereço escrito.
-        variable old          : half_t;
+        variable old          : half_st;
         -- Palavra nova, com os bytes habilitados trocados.
         variable new_h        : unsigned(15 downto 0);
         -- Palavra do chip lida.
@@ -283,6 +283,6 @@ begin
 
         end loop;
 
-    end process p_chip_model;
+    end process proc_chip_model;
 
 end architecture sim;

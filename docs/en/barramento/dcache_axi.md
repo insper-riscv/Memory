@@ -2,7 +2,7 @@
 
 ## 1. The path
 
-```
+```text
                      ┌─ dcache ─┐
 core port ── split ──┤          ├── axi_master_bridge ── axi_router ──┬── axi_slave_word_bridge ── sdram_cpu_bridge ── arbiter ── controller ── chip
  (bit 31)            └─ direct ─┘                                       └── axi_slave_periph_bank ── p_* (eight peripheral slots)
@@ -74,3 +74,7 @@ Measured on the simulation of the SDRAM platform (core clock 30 ns, SDRAM clock 
 In the unit simulation (core clock 8 times slower than the SDRAM clock) a read miss takes 24 clocks, against 56 when the line moved as four AXI4-Lite words.
 
 The SDRAM answers a word in about the time of a cache hit at this core clock, so the cache saves little on reads and the bus costs more on every write and every access that skips the cache. Programs that read data they reuse run a little faster; programs that write, or read once, run slower (see [dcache_axi_decisions.md](dcache_axi_decisions.md)).
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

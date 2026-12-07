@@ -1,11 +1,10 @@
-"""Emulated latency of the on-chip RAM, equal to the ram_chip one.
+"""Latência emulada da RAM on-chip, igual à do ram_chip.
 
-The entry LATENCY of 9 runs on the adapter over the block
-(OnchipRamEmulated) and on the ram_chip (OnchipRamEmulatedChip), with
-the same module: a word and a line both take LATENCY clocks after the
-one that sees the request, for a read and a write, at any address and
-outside the window.
-
+A entrada LATENCY de 9 roda no adaptador sobre o bloco
+(OnchipRamEmulated) e no ram_chip (OnchipRamEmulatedChip), com o mesmo
+módulo. Uma palavra e uma linha levam LATENCY clocks depois daquele que
+vê a requisição, em leitura e em escrita, em qualquer endereço e fora da
+janela.
 """
 
 import cocotb
@@ -16,12 +15,12 @@ from tests.python.unittests.ram.onchip_ram_port import start
 from tests.python.unittests.ram.ram_chip import BASE, load, store, word
 
 LATENCY = 9
-CLOCKS = LATENCY + 1  # edges until ready is seen, counting the first
+CLOCKS = LATENCY + 1  # Bordas até o ready ser visto, contando a primeira.
 
 
 @cocotb.test()
 async def test_a_word_takes_the_emulated_latency(dut: Dut):
-    """Check the same clocks for a word read and a word write."""
+    """Verifica os mesmos clocks na leitura e na escrita de palavra."""
     await start(dut)
     for a in (0x0, 0x44, 0xFFC):
         _, _, waited = await store(dut, BASE + a, word(a))
@@ -33,7 +32,7 @@ async def test_a_word_takes_the_emulated_latency(dut: Dut):
 
 @cocotb.test()
 async def test_a_line_takes_the_emulated_latency(dut: Dut):
-    """Check that a line costs the same clocks as a word."""
+    """Verifica que uma linha custa os mesmos clocks que uma palavra."""
     await start(dut)
     for a in (0x0, 0x40, 0xFF0):
         _, _, waited = await store(dut, BASE + a, 1, words_x=2)
@@ -44,7 +43,7 @@ async def test_a_line_takes_the_emulated_latency(dut: Dut):
 
 @cocotb.test()
 async def test_the_outside_of_the_window_takes_the_same_time(dut: Dut):
-    """Check that an access beyond the window is not faster."""
+    """Verifica que um acesso além da janela não é mais rápido."""
     await start(dut)
     value, _, waited = await load(dut, BASE + 0x1000)
     check_equal(waited, CLOCKS)

@@ -139,7 +139,7 @@ where $i_{first}$ is the index of the address `i_inval_first`. A region with `i_
 
 | Instance | File | Connection |
 | :--- | :--- | :--- |
-| `u_icache` | `src/cache/SoC/sim/flash_path_system.vhd` | `i_clk` and `i_clk_cpu` wired to the same clock; memory side wired to a [mem_region_router](mem_region_router.md), whose FLASH output goes to master A of the [flash_arbiter](flash_arbiter.md) |
+| `inst_icache` | `src/cache/SoC/sim/flash_path_system.vhd` | `i_clk` and `i_clk_cpu` wired to the same clock; memory side wired to a [mem_region_router](mem_region_router.md), whose FLASH output goes to master A of the [flash_arbiter](flash_arbiter.md) |
 
 The icache request is always a line read. In the simulation system, the SDRAM output of the icache's router has no slave.
 

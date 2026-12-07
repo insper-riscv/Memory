@@ -24,3 +24,7 @@ is not: the write was dropped and the core, which has no way to receive an error
 A bridge between a bus that ignores the low address bits and one that checks them must clear them,
 and a refused transfer must be visible somewhere the test looks (here the program results and the
 stdout buffer, compared with Spike).
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

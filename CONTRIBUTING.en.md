@@ -2,7 +2,15 @@
 
 🌐 [Português](CONTRIBUTING.md) · [English](CONTRIBUTING.en.md)
 
-This document defines the mandatory coding (VHDL, C, and Python), structural organization, documentation, and verification rules for any contribution to the `Memory` repository.
+This document defines the mandatory structural organization and verification rules for any contribution to the `Memory` repository. The per-language code rules live in the organization [contribution guides](https://github.com/insper-riscv/.github/blob/main/contributing/README.en.md), and this document adds the rules specific to this repository.
+
+| Language | Organization guide |
+| :--- | :--- |
+| VHDL | [vhdl.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/vhdl.md) |
+| C | [c.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/c.md) |
+| Python | [python.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/python.md) |
+| Bash | [bash.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/bash.md) |
+| Markdown | [markdown.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/markdown.md) |
 
 ## 1. VHDL-2008 Standard and Synthesis Compatibility
 
@@ -13,7 +21,7 @@ All hardware code in the project is written and validated under the **IEEE 1076-
 | Language standard | VHDL-2008 (`--std=08`) across all `.vhd` files |
 | Permitted IEEE packages | Only `ieee.std_logic_1164.all` and `ieee.numeric_std.all` |
 | Prohibited packages | `std_logic_arith`, `std_logic_unsigned`, and `std_logic_signed` must never be used |
-| Module instantiation | Direct entity instantiation (`u_name : entity work.entity_name`) for all project code, without exception and without a `component` declaration. The only exception is the narrow list of vendor primitives with no entity visible to VHDL, defined in `vendor_primitives.yaml` of `riscv-tools`; `altsyncram` and `sld_virtual_jtag` (they require `library altera_mf;`) and `sdram_platform_pll` (no library) use `component`, because Quartus Lite 25.1 rejects direct instantiation of them (error 10481). A generated and documented PLL goes in `tree.vhdl_style.exclude` of `paths.yaml` |
+| Module instantiation | Direct entity instantiation (`inst_name : entity work.entity_name`) for all project code, without exception and without a `component` declaration. The only exception is the narrow list of vendor primitives with no entity visible to VHDL, defined in `vendor_primitives.yaml` of `riscv-tools`; `altsyncram` and `sld_virtual_jtag` (they require `library altera_mf;`) and `sdram_platform_pll` (no library) use `component`, because Quartus Lite 25.1 rejects direct instantiation of them (error 10481). A generated and documented PLL goes in `tree.vhdl_style.exclude` of `paths.yaml` |
 | Port mapping (`port map`) | Always associate by name (`i_port => signal`) and use intermediate signals for logical expressions or dynamic slices, because GHDL requires globally static expressions in port map actuals |
 | Latch prevention | Every signal assigned in a combinational process or conditional assignment must receive an explicit default value across all branches (`else` / `when others =>`) |
 
@@ -87,11 +95,12 @@ All code identifiers must be written in **English**, whereas all comments and fi
 | Output ports (`out`) | Mandatory `o_` prefix + `snake_case` | `o_data`, `o_d_addr`, `o_d_advance` |
 | Generics | Descriptive `snake_case` | `size_bits`, `tck_ps`, `init_cycles`, `refresh_cycles` |
 | Constants (`constant`) | `UPPER_SNAKE_CASE` | `INDEX_BITS`, `TAG_BITS`, `C_RCD` |
-| Types and subtypes (`type`, `subtype`) | `snake_case` with `_t` suffix | `state_t`, `data_t`, `tag_t` |
+| Types (`type`) | `snake_case` with `_t` suffix | `state_t`, `data_t`, `tag_t` |
+| Subtypes (`subtype`) | `snake_case` with `_st` suffix | `word_st`, `addr_st` |
 | Internal signals and variables | `snake_case` | `data_ram`, `tag_ram`, `valid` |
-| Instance labels | `u_` prefix + `snake_case` | `u_sync_req` |
+| Instance labels | `inst_` prefix + `snake_case` | `inst_sync_req` |
 | Generate labels | `gen_` prefix + `snake_case` | `gen_has_m`, `gen_lanes` |
-| Process labels | `p_` prefix + `snake_case`, mandatory on every process and repeated on `end process` | `p_regs`, `p_next_state`, `p_sync_done` |
+| Process labels | `proc_` prefix + `snake_case`, mandatory on every process and repeated on `end process` | `proc_regs`, `proc_next_state`, `proc_sync_done` |
 
 ## 4. VHDL File Headers and Docstrings
 
@@ -149,81 +158,11 @@ The project follows the *Design for Reuse* practice described in the *Reuse Meth
 
 ## 6. Python Standards
 
-The Python code (runner and tests under `tests/python/`) follows [PEP 8](https://peps.python.org/pep-0008) (style) and [PEP 257](https://peps.python.org/pep-0257) (docstrings); `ruff` checks both (rules `E`, `W`, `N`, and `D`).
-
-### 6.1. Code Style (PEP 8)
-
-> **Deviation from PEP 8.** PEP 8 asks for comments in English, and this project writes them in **Portuguese**. Every other PEP 8 recommendation on comments still applies, namely complete sentences, kept up to date, and never restating what the code already says. Identifiers stay in English.
-
-| Rule | Specification |
-| :--- | :--- |
-| Indentation | 4 spaces per level; tabs prohibited |
-| Encoding | UTF-8, with no encoding declaration in the file |
-| Line length | At most 79 characters for code; 72 for docstrings and comments |
-| Naming | `snake_case` for functions, methods, variables, and modules; `PascalCase` for classes; `UPPER_SNAKE_CASE` for constants; `_` prefix for internal names |
-| Imports | At the top of the file, one per line, in three groups separated by a blank line (standard library, third party, project), each group sorted alphabetically; absolute imports only (relative imports prohibited); `import *` prohibited |
-| Blank lines | Two between module-level definitions; one between methods |
-| Whitespace | One space around operators and after commas; none before a call's `(`, inside brackets, or at the end of a line |
-| Comparisons | `is` and `is not` for `None`; `if seq:` instead of `if len(seq):`; never `== True` or `== False` |
-| Exceptions | `except` always names the specific exception; bare `except:` prohibited |
-| Comments | **In Portuguese** (deviation from PEP 8); complete sentences, capitalized, on their own line or after two spaces at the end of code, starting with `# `; they explain why, not what the code does |
-| Language | Identifiers in **English**; comments in **Portuguese** |
-
-### 6.2. Docstrings (PEP 257)
-
-| Rule | Specification |
-| :--- | :--- |
-| Scope | Every public module, class, function, and method has a docstring |
-| Delimiter | Triple double quotes (`"""`), including one-line docstrings |
-| Summary | First line on the same line as the opening quotes, in the imperative mood, ending with a period |
-| One-line docstring | Closing quotes on the same line, no blank line before or after the text |
-| Multi-line docstring | Summary, blank line, detailed description; closing quotes alone on the last line |
-| Classes | Docstring on the class, not on `__init__`; blank line after the docstring |
-| Sections | NumPy style (`Parameters`, `Returns`, `Raises`, `Examples`), with the type repeating the annotation |
-| Language | Portuguese |
-
-```python
-def fetch_user(user_id: str, include_roles: bool = False) -> User:
-    """Busca um usuário pelo identificador.
-
-    Parameters
-    ----------
-    user_id : str
-        Identificador único do usuário.
-    include_roles : bool, optional
-        Inclui a lista de papéis na resposta, por padrão False.
-
-    Returns
-    -------
-    User
-        Dados do usuário.
-    """
-```
-
-### 6.3. Tooling and Process
-
-| Rule | Specification |
-| :--- | :--- |
-| Package manager | `uv` (`uv add`, `uv sync`, `uv run`); `pip`, `pip install`, and `python -m pip` are prohibited |
-| Tests | `pytest`; every new behavior comes with a test |
-| Typing | Complete annotations, checked by Pyright and Pyrefly, both in `strict` mode |
-| Style and quality | `ruff` for lint and formatting; `pylint` with a minimum score of 10; `deptry` for declared and used dependencies |
-| Complexity and duplication | `complexipy` with a maximum of 10 per function; `codeclone` for duplicated code |
-| Security | `semgrep` for static analysis; `uv audit` for dependency vulnerabilities |
+All Python code (runner and tests under `tests/python/`) follows the organization guide [Python](https://github.com/insper-riscv/.github/blob/main/contributing/en/python.md), which defines the style (PEP 8), docstrings (PEP 257 and NumPy), strict typing, quality tools, and the list of verification commands. The commands this repository's CI runs are in section 8.
 
 ## 7. Markdown Documentation Rules
 
-`README`, `CONTRIBUTING`, and `AUTHORS` maintain mirrored versions in Portuguese (`*.md`) and English (`*.en.md`), and the documentation under `docs/` maintains the mirrored folders `docs/pt-br/` and `docs/en/`, following these rules:
-
-1. **Language switcher and license footer:** every `README.md` and `README.en.md` includes the `🌐 [Português](...) · [English](...)` switcher at the top, and every `.md` file ends with the copyright footer linking to `LICENSE`.
-2. **Numbered progressive sections:** all sections starting at `##` must be numbered (`## 1.`, `### 1.1.`, `## 2.`) in a logical reading order.
-3. **Direct punctuation:**
-   - **Em-dashes are prohibited** in prose and tables; use commas, parentheses, semicolons, or colons according to the actual syntactic relationship.
-   - **Chained colons are prohibited** (more than one `:` in the same sentence or table cell).
-4. **Behavior explanation:** never cite an internal file, module, or signal name as if the name itself explained what the system does; always describe the operation performed.
-5. **Non-redundant tables and LaTeX:** structured data belongs in Markdown tables and mathematical/boolean equations in LaTeX blocks (`$$ ... $$` or `$ ... $`), without repeating in prose what the table or equation already states.
-6. **No changelog or open TODOs in technical docs:** architecture and contract documents describe exclusively the current state, without historical bugfix notes or unimplemented work lists.
-7. **Usage guides only instruct:** installation and run instructions say how to do it, without justifying the choice of method.
+Every `.md` file follows the organization guide [Markdown](https://github.com/insper-riscv/.github/blob/main/contributing/en/markdown.md), which defines the mirrored Portuguese and English versions, the language switcher, the footer, numbered sections, punctuation, and content rules. The documentation under `docs/` maintains the mirrored folders `docs/pt-br/` and `docs/en/`.
 
 ## 8. Mandatory Verification Before Opening a Pull Request
 
@@ -240,7 +179,7 @@ The `formal` CI job runs the proofs once per engine (`formal - yices`, `formal -
 
 A warning in the formal run is an error. The formal flow scans the GHDL output and the Yosys and SymbiYosys logs after every step, including on the mutants, and fails pointing at the file and line of the warning. The fix is always in the code or in the properties, never in an option that hides the warning (`-Wno-*`). The details are in [docs/en/formal/formal.md](docs/en/formal/formal.md).
 
-The `python-static-analysis` CI job runs `ruff`, `pycodestyle`, `pydocstyle`, `pylint`, `pyright`, `pyrefly`, `deptry`, `complexipy`, `codeclone`, `semgrep` and `uv audit` over the Python files, and the job name is the check the default-branch ruleset requires, so do not rename it.
+The `python-static-analysis` CI job runs `ruff`, `pycodestyle`, `pydocstyle` (NumPy convention), `pylint`, `pyright`, `pyrefly`, `deptry`, `complexipy`, `codeclone`, `semgrep` and `uv audit` over the Python files, and the job name is the check the default-branch ruleset requires, so do not rename it.
 
 When adding, renaming, or removing any versioned file, immediately update:
 - `paths.yaml`

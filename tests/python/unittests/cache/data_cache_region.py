@@ -1,8 +1,8 @@
-"""dcache invalidation by region.
+"""Testa a invalidação da dcache por região.
 
-An erase or a program of the FLASH behind the cache, as the FLASH
-controller reports it, drops the clean lines of the region and never a
-dirty line. The cache is in write-back mode here.
+Um apagamento ou uma programação da FLASH atrás da cache, como o
+controlador da FLASH informa, descarta as linhas limpas da região e
+nunca uma linha suja. Aqui a cache está no modo write-back.
 
 """
 
@@ -21,12 +21,12 @@ from tests.python.unittests.cache.data_cache_flash import (
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
 
-SETTLE = 6  # clocks after the pulse until the lines are gone
-INDEX_SPAN = 0x1000  # bytes apart that map to the same line
+SETTLE = 6  # Ciclos após o pulso até as linhas sumirem
+INDEX_SPAN = 0x1000  # Bytes de distância que mapeiam na mesma linha
 
 
 async def pulse_region(dut: Dut, first: int, last: int):
-    """Raise the region invalidation for one clock and let it settle."""
+    """Levanta a invalidação da região por um ciclo e espera."""
     dut.i_inval_first.value = first
     dut.i_inval_last.value = last
     dut.i_inval_region.value = 1
@@ -38,7 +38,7 @@ async def pulse_region(dut: Dut, first: int, last: int):
 
 @cocotb.test()
 async def test_the_region_drops_its_line_and_keeps_the_others(dut: Dut):
-    """Check that a region drops its line and keeps the others."""
+    """Verifica que a região descarta sua linha e mantém as outras."""
     mem = await start(dut)
     inside, outside = FLASH + 0x1230, FLASH + 0x2450
     for a in (inside, outside):
@@ -54,7 +54,7 @@ async def test_the_region_drops_its_line_and_keeps_the_others(dut: Dut):
 
 @cocotb.test()
 async def test_a_region_of_many_lines_wraps_the_index(dut: Dut):
-    """Check a region that crosses the last line of the index."""
+    """Verifica uma região que cruza a última linha do índice."""
     mem = await start(dut)
     lines = [FLASH + 0xFF0, FLASH + 0x1000, FLASH + 0x1010]
     near = [FLASH + 0xFE0, FLASH + 0x1020]
@@ -70,13 +70,13 @@ async def test_a_region_of_many_lines_wraps_the_index(dut: Dut):
 
 @cocotb.test()
 async def test_a_dirty_line_survives_the_region(dut: Dut):
-    """Check that a dirty line of the same index is not dropped."""
+    """Verifica que uma linha suja do mesmo índice não é descartada."""
     mem = await start(dut)
     s = SDRAM + 0x540
     await access(dut, s, wr=0xCAFE0002)
     reads = len(mem.reads)
     mem.version = 1
-    # the region is a flash line with the index of the dirty line
+    # A região é uma linha da flash com o índice da linha suja.
     await pulse_region(dut, FLASH + 0x540, FLASH + 0x54F)
     value, hit = await access(dut, s)
     check_equal(value, 0xCAFE0002)
@@ -89,7 +89,7 @@ async def test_a_dirty_line_survives_the_region(dut: Dut):
 async def test_a_region_as_big_as_the_cache_drops_every_clean_line(
     dut: Dut,
 ):
-    """Check that 4 KB of region drops every clean line."""
+    """Verifica que 4 KB de região descartam toda linha limpa."""
     mem = await start(dut)
     addrs = [FLASH + 0x100, SDRAM + 0x6F0, FLASH + 0xA08]
     for a in addrs:
@@ -104,7 +104,7 @@ async def test_a_region_as_big_as_the_cache_drops_every_clean_line(
 
 @cocotb.test()
 async def test_a_backwards_region_does_nothing(dut: Dut):
-    """Check that last below first is ignored."""
+    """Verifica que um último abaixo do primeiro é ignorado."""
     mem = await start(dut)
     a = FLASH + 0x700
     await access(dut, a)
@@ -119,19 +119,19 @@ async def test_a_backwards_region_does_nothing(dut: Dut):
 async def test_a_fill_under_way_inside_the_region_is_not_validated(
     dut: Dut,
 ):
-    """Check that a fill with old data does not become valid."""
+    """Verifica que um preenchimento com dado antigo não vira válido."""
     mem = await start(dut)
     a = FLASH + 0x300
     task = cocotb.start_soon(access(dut, a))
     while not mem.reads:
         await RisingEdge(dut.i_clk)
-    # the memory has answered with the old data; the fill is finishing
+    # A memória respondeu com o dado antigo e o preenchimento termina.
     for _ in range(LAT + 1):
         await RisingEdge(dut.i_clk)
     mem.version = 1
     await pulse_region(dut, a, a + 15)
-    # the access that asked for the line gets the new data, because the
-    # line filled with the old data is not validated
+    # O acesso que pediu a linha recebe o dado novo, porque a linha
+    # preenchida com o dado antigo não é validada.
     first, _ = await task
     check_equal(first, word(a, 1))
     check_equal(len(mem.reads), 2)

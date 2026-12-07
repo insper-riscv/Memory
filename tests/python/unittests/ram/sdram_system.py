@@ -1,13 +1,11 @@
-"""The SDRAM bridge, controller and chip model together, as a core.
+"""O bridge, o controlador e o modelo do chip da SDRAM juntos.
 
-Would use them.
-
-The chip model fails the simulation on any broken chip rule (timings,
-command order, power-up sequence, refresh interval), so a passing run
-also proves the controller obeys the chip. The tests compare what a core
-reads with a Python copy of the memory and, independently, with the
-content stored in the model.
-
+Funcionam como um core os usaria. O modelo do chip falha a simulação em
+qualquer regra de chip quebrada (tempos, ordem de comandos, sequência de
+energização, intervalo de refresh), então uma execução aprovada também
+prova que o controlador obedece ao chip. Os testes comparam o que um
+core lê com uma cópia da memória em Python e, de forma independente, com
+o conteúdo guardado no modelo.
 """
 
 import cocotb
@@ -32,21 +30,20 @@ from tests.python.unittests.ram.sdram_helpers import (
     start,
 )
 
-MIN_REFRESHES = 8  # refreshes the chip must have seen
-MIN_REFRESHES_60US = 7  # refreshes in 60 us, at least
-WRITE_STALL = 8  # core cycles a write stalls, at most
-READ_STALL = 10  # core cycles a read stalls, at most
-HALF = 0.5  # probability of the random choices
-LINE_WRITE = 0.35  # share of line writes in the mixed test
-LINE_READ = 0.7  # share of line writes and reads together
+MIN_REFRESHES = 8  # Refreshes que o chip deve ter visto.
+MIN_REFRESHES_60US = 7  # Refreshes em 60 us, no mínimo.
+WRITE_STALL = 8  # Ciclos de core que uma escrita espera, no máximo.
+READ_STALL = 10  # Ciclos de core que uma leitura espera, no máximo.
+HALF = 0.5  # Probabilidade das escolhas aleatórias.
+LINE_WRITE = 0.35  # Fatia de escritas de linha no teste misto.
+LINE_READ = 0.7  # Fatia de escritas e leituras de linha juntas.
 
 
 @cocotb.test()
 async def test_power_up_and_first_access(dut: Dut):
-    """The power-up sequence completes.
+    """Verifica que a sequência de energização termina.
 
-    A write followed by a read returns the word.
-
+    Uma escrita seguida de uma leitura devolve a palavra.
     """
     await start(dut)
     check_equal(int(dut.o_dbg_init_ok.value), 1)
@@ -59,7 +56,7 @@ async def test_power_up_and_first_access(dut: Dut):
 
 @cocotb.test()
 async def test_byte_enables(dut: Dut):
-    """Every byte-enable mask writes exactly the enabled bytes."""
+    """Verifica que cada máscara escreve só os bytes habilitados."""
     await start(dut)
     base = 0x11223344
     for be in range(16):
@@ -75,10 +72,9 @@ async def test_byte_enables(dut: Dut):
 
 @cocotb.test()
 async def test_address_decode(dut: Dut):
-    """Distinct word addresses keep distinct values.
+    """Verifica que endereços distintos guardam valores distintos.
 
-    Banks, rows, columns, the first and last word.
-
+    Cobre bancos, rows, colunas, a primeira e a última palavra.
     """
     await start(dut)
     rng = Prng(1)
@@ -119,10 +115,10 @@ async def test_address_decode(dut: Dut):
 
 @cocotb.test()
 async def test_random_traffic(dut: Dut):
-    """Random reads and writes with random byte masks.
+    """Verifica leituras e escritas aleatórias com máscaras.
 
-    Gaps between accesses and pipeline holds are random too.
-
+    Os intervalos entre acessos e as paradas do pipeline também são
+    aleatórios.
     """
     await start(dut)
     rng = Prng(7)
@@ -131,7 +127,7 @@ async def test_random_traffic(dut: Dut):
     for _ in range(500):
         w = rng.choice(pool)
         hold = rng.choice([0, 0, 0, 1, 3])
-        if w not in ref:  # the first write of a word is a full word
+        if w not in ref:  # A primeira escrita de uma palavra é inteira.
             v = rng.getrandbits(32)
             await access(dut, True, w, v, 0xF, hold)
             ref[w] = v
@@ -158,15 +154,14 @@ async def test_random_traffic(dut: Dut):
 
 @cocotb.test()
 async def test_refresh_keeps_running(dut: Dut):
-    """With the bus idle for several refresh periods the controller.
+    """Verifica o refresh com o barramento ocioso por vários períodos.
 
-    Keeps refreshing (the chip model fails the simulation if two
-    refreshes are more than 7.8 us apart).
-
+    O controlador continua a dar refresh, e o modelo do chip falha a
+    simulação se dois refreshes ficarem a mais de 7,8 us um do outro.
     """
     await start(dut)
     before = int(dut.o_dbg_refreshes.value)
-    for _ in range(int(60_000 / CPU_NS)):  # 60 us
+    for _ in range(int(60_000 / CPU_NS)):  # 60 us.
         await post_edge(dut)
     after = int(dut.o_dbg_refreshes.value)
     check_true(
@@ -180,10 +175,9 @@ async def test_refresh_keeps_running(dut: Dut):
 
 @cocotb.test()
 async def test_read_data_changes_only_when_the_pipeline_advances(dut: Dut):
-    """A second read held in the stopped pipeline keeps the first.
+    """Verifica que uma segunda leitura retida mantém a primeira.
 
-    Read data visible.
-
+    No pipeline parado, o dado da primeira leitura segue visível.
     """
     await start(dut)
     await access(dut, True, 0x10, 0x11111111)
@@ -192,7 +186,7 @@ async def test_read_data_changes_only_when_the_pipeline_advances(dut: Dut):
     check_equal(first, 0x11111111)
     second, _ = await access(
         dut, False, 0x20, hold=6
-    )  # asserts rdata == first while holding
+    )  # Afirma que rdata == first enquanto segura.
     check_equal(second, 0x22222222)
 
 
@@ -217,32 +211,33 @@ async def _ratio(dut: Dut, cpu_ns: int, offset: int):
 
 @cocotb.test()
 async def test_core_clock_twice_the_memory_clock_period(dut: Dut):
-    """Core clock at 14 ns (the memory clock divided by 2), in phase."""
+    """Roda o core a 14 ns, em fase com o clock de memória.
+
+    É o clock de memória dividido por 2.
+    """
     await _ratio(dut, 14, 0)
 
 
 @cocotb.test()
 async def test_core_clock_unrelated_and_shifted(dut: Dut):
-    """Core clock at 53 ns, shifted by 3 ns.
+    """Roda o core a 53 ns, deslocado de 3 ns.
 
-    No fixed relation to the memory clock.
-
+    Não há relação fixa com o clock de memória.
     """
     await _ratio(dut, 53, 3)
 
 
 @cocotb.test()
 async def test_core_clock_slow_and_shifted(dut: Dut):
-    """Core clock at 100 ns, shifted by 13 ns."""
+    """Roda o core a 100 ns, deslocado de 13 ns."""
     await _ratio(dut, 100, 13)
 
 
 @cocotb.test()
 async def test_a_corrupted_chip_is_noticed(dut: Dut):
-    """Control for the checks above.
+    """Verifica o controle das checagens acima.
 
-    Flipping one stored bit changes exactly that bit of the read.
-
+    Inverter um bit guardado muda exatamente esse bit da leitura.
     """
     await start(dut)
     await access(dut, True, 0x777, 0x00FF00FF)
@@ -257,7 +252,7 @@ async def test_a_corrupted_chip_is_noticed(dut: Dut):
         check_equal(
             got, 0x00FF00FF ^ (1 << bit), f"bit {bit}: read 0x{got:08X}"
         )
-        dut.i_dbg_flip.value = 1  # put it back
+        dut.i_dbg_flip.value = 1  # Devolve o bit ao lugar.
         await Timer(5, unit="ns")
         dut.i_dbg_flip.value = 0
         await Timer(5, unit="ns")
@@ -265,10 +260,9 @@ async def test_a_corrupted_chip_is_noticed(dut: Dut):
 
 @cocotb.test()
 async def test_latency(dut: Dut):
-    """The stall a core sees, in core cycles (logged, and bounded.
+    """Mede a espera que um core vê, em ciclos de core.
 
-    To catch a regression).
-
+    A espera é registrada em log e limitada para pegar regressões.
     """
     await start(dut)
     _, w = await access(dut, True, 0x5, 1)
@@ -282,10 +276,9 @@ async def test_latency(dut: Dut):
 
 @cocotb.test()
 async def test_line_write_then_word_reads(dut: Dut):
-    """A line written in one request holds its four words, read.
+    """Verifica que uma linha escrita de uma vez guarda quatro palavras.
 
-    Back one by one and from the chip.
-
+    Elas são lidas de volta uma a uma e direto do chip.
     """
     await start(dut)
     base = 0x00ABC0
@@ -299,10 +292,9 @@ async def test_line_write_then_word_reads(dut: Dut):
 
 @cocotb.test()
 async def test_line_read_of_words_written_one_by_one(dut: Dut):
-    """A line read returns the four words written one at a time.
+    """Verifica que a leitura de linha devolve as palavras escritas.
 
-    They come in order.
-
+    Elas foram escritas uma por vez e vêm em ordem.
     """
     await start(dut)
     base = 0x7FFFF0
@@ -315,7 +307,7 @@ async def test_line_read_of_words_written_one_by_one(dut: Dut):
 
 @cocotb.test()
 async def test_line_byte_enables(dut: Dut):
-    """Each word of a line write keeps its own byte enables."""
+    """Verifica que cada palavra da linha mantém seus byte enables."""
     await start(dut)
     base = 0x000100
     old = [0xDEAD0000 + i for i in range(4)]
@@ -330,10 +322,9 @@ async def test_line_byte_enables(dut: Dut):
 
 @cocotb.test()
 async def test_line_is_faster_than_four_words(dut: Dut):
-    """One line request costs less than four word requests (one.
+    """Verifica que uma linha custa menos que quatro palavras.
 
-    Handshake, one row opening).
-
+    A linha paga um só handshake e uma só abertura de row.
     """
     await start(dut)
     base = 0x000200
@@ -353,7 +344,10 @@ async def test_line_is_faster_than_four_words(dut: Dut):
 async def mixed_line_write(
     dut: Dut, rng: Prng, base: int, mem: dict[int, int]
 ):
-    """Write a random line with random byte enables; update the copy."""
+    """Escreve uma linha aleatória e atualiza a cópia.
+
+    Os byte enables também são aleatórios.
+    """
     words = [rng.getrandbits(32) for _ in range(4)]
     bes = [rng.choice([0xF, 0xF, 0x3, 0xC, 0x1]) for _ in range(4)]
     await line_access(dut, True, base, words, bes)
@@ -366,7 +360,7 @@ async def mixed_line_write(
 
 
 async def mixed_line_read(dut: Dut, base: int, mem: dict[int, int]):
-    """Read a line and compare the words the copy already knows."""
+    """Lê uma linha e compara as palavras que a cópia já conhece."""
     got, _ = await line_access(dut, False, base)
     for i in range(4):
         if base + i in mem:
@@ -379,9 +373,10 @@ async def mixed_line_read(dut: Dut, base: int, mem: dict[int, int]):
 
 @cocotb.test()
 async def test_lines_and_words_mixed(dut: Dut):
-    """Random lines and words over rows, banks and the ends of memory.
+    """Verifica linhas e palavras aleatórias por toda a memória.
 
-    The result is compared against a Python copy.
+    Cobre rows, bancos e as pontas da memória. O resultado é comparado
+    contra uma cópia em Python.
     """
     await start(dut)
     rng = Prng(5)

@@ -75,7 +75,7 @@ begin
 
     reset_n <= not i_rst;
 
-    u_ctrl : entity work.max10_flash
+    inst_ctrl : entity work.max10_flash
         generic map (
             data_addr_bits => data_addr_bits,
             erase_allowed  => erase_allowed
@@ -103,7 +103,7 @@ begin
             i_csr_rdata   => csr_rdata
         );
 
-    u_model : entity work.max10_flash_model
+    inst_model : entity work.max10_flash_model
         generic map (
             data_addr_bits => data_addr_bits,
             sector_words   => sector_words,

@@ -110,7 +110,7 @@ begin
     o_q_b <= q_b_r;
 
     -- Porta A: só lê.
-    p_port_a : process (i_clk_a) is
+    proc_port_a : process (i_clk_a) is
     begin
 
         if rising_edge(i_clk_a) then
@@ -119,10 +119,10 @@ begin
             end if;
         end if;
 
-    end process p_port_a;
+    end process proc_port_a;
 
     -- Porta B: lê e escreve.
-    p_port_b : process (i_clk_b) is
+    proc_port_b : process (i_clk_b) is
     begin
 
         if rising_edge(i_clk_b) then
@@ -134,6 +134,6 @@ begin
             end if;
         end if;
 
-    end process p_port_b;
+    end process proc_port_b;
 
 end architecture rtl;

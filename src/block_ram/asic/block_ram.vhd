@@ -187,7 +187,7 @@ begin
 
     gen_rom : if operation_mode = "SINGLE_PORT" and init_file /= "UNUSED" generate
 
-        u_rom : component rom_1r
+        inst_rom : component rom_1r
             generic map (
                 word_count    => word_count,
                 address_width => address_width,
@@ -207,7 +207,7 @@ begin
 
     gen_sram : if operation_mode = "SINGLE_PORT" and init_file = "UNUSED" generate
 
-        u_sram : component sram_1rw
+        inst_sram : component sram_1rw
             generic map (
                 word_count    => word_count,
                 address_width => address_width,
@@ -231,7 +231,7 @@ begin
     -- Dois conteúdos iguais, um por porta: compiladores de ROM de máscara oferecem uma porta de leitura.
     gen_dual_rom : if operation_mode = "BIDIR_DUAL_PORT" and init_file /= "UNUSED" generate
 
-        u_rom_a : component rom_1r
+        inst_rom_a : component rom_1r
             generic map (
                 word_count    => word_count,
                 address_width => address_width,
@@ -245,7 +245,7 @@ begin
                 o_q       => o_q_a
             );
 
-        u_rom_b : component rom_1r
+        inst_rom_b : component rom_1r
             generic map (
                 word_count    => word_count,
                 address_width => address_width,
@@ -263,7 +263,7 @@ begin
 
     gen_dual_sram : if operation_mode = "BIDIR_DUAL_PORT" and init_file = "UNUSED" generate
 
-        u_sram : component sram_2rw
+        inst_sram : component sram_2rw
             generic map (
                 word_count    => word_count,
                 address_width => address_width,

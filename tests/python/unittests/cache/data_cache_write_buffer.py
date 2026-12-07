@@ -1,10 +1,10 @@
-"""The data cache in write-through mode with a four-word write buffer.
+"""Testa a cache de dados write-through com buffer de quatro palavras.
 
-A store completes without waiting for the chip, the stores reach the
-chip in program order, and a read never passes a store. The tests
-compare what the core reads with a Python copy of the memory, and the
-chip with the same copy once the flush has finished (the flush ends
-only with the buffer empty).
+Um store termina sem esperar o chip, os stores chegam ao chip na ordem
+do programa, e uma leitura nunca ultrapassa um store. Os testes
+comparam o que o núcleo lê com uma cópia da memória em Python, e o chip
+com a mesma cópia quando o flush termina (o flush só acaba com o buffer
+vazio).
 
 """
 
@@ -19,17 +19,17 @@ from tests.python.unittests.cache.data_cache import (
 from tests.python.unittests.checks import Prng, check_true
 from tests.python.unittests.dut import Dut
 
-STORE_CLOCKS = 6  # clocks of a store that enters the buffer, at most
-HALF = 0.5  # probability of the random choices
-CHECK_EVERY = 20  # accesses between two checks of the chip
+STORE_CLOCKS = 6  # Ciclos de um store que entra no buffer, no máximo
+HALF = 0.5  # Probabilidade das escolhas aleatórias
+CHECK_EVERY = 20  # Acessos entre duas conferências do chip
 
 
 @cocotb.test()
 async def test_a_store_does_not_wait_for_the_chip(dut: Dut):
-    """Check that a store completes in a few clocks."""
+    """Verifica que um store termina em poucos ciclos."""
     await begin(dut)
     m = Mirror(dut)
-    await m.word(0x000500)  # fill the copy before timing the store
+    await m.word(0x000500)  # Preenche a cópia antes de medir o store
     _, cycles = await m.write(0x000500, 0xCAFEBABE)
     check_true(
         cycles <= STORE_CLOCKS,
@@ -41,14 +41,14 @@ async def test_a_store_does_not_wait_for_the_chip(dut: Dut):
 
 @cocotb.test()
 async def test_a_read_sees_the_stores_before_it(dut: Dut):
-    """Check that a read after a store returns the stored word."""
+    """Verifica que a leitura após um store devolve a palavra."""
     await begin(dut)
     m = Mirror(dut)
     for k in range(4):
         await m.word(0x000600 + k * 4)
     for k in range(4):
         await m.write(0x000600 + k * 4, 0x11110000 + k)
-    for k in range(4):  # the lines are not in the cache: they are filled
+    for k in range(4):  # As linhas não estão na cache e são preenchidas
         await m.read(0x000600 + k * 4)
     await flush(dut)
     await m.check_chip()
@@ -56,7 +56,7 @@ async def test_a_read_sees_the_stores_before_it(dut: Dut):
 
 @cocotb.test()
 async def test_more_stores_than_the_buffer_holds(dut: Dut):
-    """Check that a burst of stores longer than the buffer arrives."""
+    """Verifica que uma rajada de stores maior que o buffer chega."""
     await begin(dut)
     m = Mirror(dut)
     for k in range(24):
@@ -67,7 +67,7 @@ async def test_more_stores_than_the_buffer_holds(dut: Dut):
 
 @cocotb.test()
 async def test_random_traffic_keeps_the_chip_current(dut: Dut):
-    """Check that random traffic leaves the chip as the copy."""
+    """Verifica que o tráfego aleatório deixa o chip igual à cópia."""
     await begin(dut)
     m = Mirror(dut)
     rng = Prng(29)

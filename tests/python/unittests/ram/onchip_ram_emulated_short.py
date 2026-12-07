@@ -1,9 +1,8 @@
-"""Emulated latency shorter than the block can do.
+"""Latência emulada menor do que o bloco consegue.
 
-With LATENCY of 3 the adapter asks for 4 clocks to see a word ready,
-more than the 3 of the block, and keeps the structural 6 of a line,
-never less.
-
+Com LATENCY igual a 3 o adaptador pede 4 clocks para ver uma palavra
+pronta, mais que os 3 do bloco, e mantém os 6 estruturais de uma linha,
+nunca menos.
 """
 
 import cocotb
@@ -13,15 +12,13 @@ from tests.python.unittests.dut import Dut
 from tests.python.unittests.ram.onchip_ram_port import start
 from tests.python.unittests.ram.ram_chip import BASE, load, store, word
 
-WORD_CLOCKS = (
-    4  # the latency of 3 asks for 4 edges, more than the 3 of the block
-)
-LINE_CLOCKS = 6  # the 4 words of a line need 6, more than the latency asks
+WORD_CLOCKS = 4  # A latência 3 pede 4 bordas, mais que as 3 do bloco.
+LINE_CLOCKS = 6  # As 4 palavras de uma linha levam 6, mais que a latência.
 
 
 @cocotb.test()
 async def test_the_structural_minimum_holds(dut: Dut):
-    """Check a word and a line against the longer latency."""
+    """Verifica uma palavra e uma linha contra a latência maior."""
     await start(dut)
     _, _, waited = await store(dut, BASE + 0x10, word(1))
     check_equal(waited, WORD_CLOCKS)

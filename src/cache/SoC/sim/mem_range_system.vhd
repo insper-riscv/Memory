@@ -23,7 +23,7 @@ entity mem_range_system is
         -- Reset, ativo em '1'.
         i_rst : in    std_logic;
         -- Endereço do pedido.
-        i_addr    : in    addr_t;
+        i_addr    : in    addr_st;
         -- Pedido de leitura.
         i_rden    : in    std_logic;
         -- Pedido de linha.
@@ -35,7 +35,7 @@ entity mem_range_system is
         -- Alguma memória ocupada.
         o_busy    : out   std_logic;
         -- Palavra lida.
-        o_rdata   : out   word_t;
+        o_rdata   : out   word_st;
         -- Palavras 1 a 3 da linha.
         o_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0)
     );
@@ -51,9 +51,9 @@ architecture structural of mem_range_system is
     constant CTRL_DELAY : natural := 6;
 
     -- Endereço comum aos escravos.
-    signal s_addr    : addr_t;
+    signal s_addr    : addr_st;
     -- Endereço do chip rápido, já deslocado.
-    signal fast_addr : addr_t;
+    signal fast_addr : addr_st;
     -- Pedido de linha comum.
     signal s_line    : std_logic;
     -- Pedido de leitura por escravo.
@@ -69,13 +69,13 @@ architecture structural of mem_range_system is
     -- Palavras 1 a 3 de cada escravo.
     signal s_rdata_x : std_logic_vector(9 * XLEN - 1 downto 0);
     -- Endereço que o chip lento pede ao armazenamento.
-    signal slow_mem_addr : addr_t;
+    signal slow_mem_addr : addr_st;
     -- Endereço que o chip rápido pede ao armazenamento.
-    signal fast_mem_addr : addr_t;
+    signal fast_mem_addr : addr_st;
     -- Palavra do armazenamento do chip lento.
-    signal slow_mem_data : word_t := (others => '0');
+    signal slow_mem_data : word_st := (others => '0');
     -- Palavra do armazenamento do chip rápido.
-    signal fast_mem_data : word_t := (others => '0');
+    signal fast_mem_data : word_st := (others => '0');
     -- Toggle de pedido da ponte ao controlador.
     signal req_tog   : std_logic;
     -- Toggle de resposta do controlador.
@@ -83,7 +83,7 @@ architecture structural of mem_range_system is
     -- Endereço de palavra pedido ao controlador.
     signal c_addr    : std_logic_vector(WORD_BITS - 1 downto 0);
     -- Palavra lida do controlador.
-    signal c_rdata   : word_t                                 := (others => '0');
+    signal c_rdata   : word_st                                 := (others => '0');
     -- Palavras 1 a 3 lidas do controlador.
     signal c_rdata_x : std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
     -- Ciclos já esperados pelo pedido em andamento no controlador.
@@ -105,7 +105,7 @@ begin
 
     fast_addr <= std_logic_vector(unsigned(s_addr) - FAST_START);
 
-    u_decoder : entity work.mem_range_decoder
+    inst_decoder : entity work.mem_range_decoder
         generic map (
             slaves     => 3,
             base_kib   => 4,
@@ -133,7 +133,7 @@ begin
             i_s_rdata_x => s_rdata_x
         );
 
-    u_slow : entity work.flash_chip
+    inst_slow : entity work.flash_chip
         generic map (
             first_latency => 24,
             next_latency  => 4,
@@ -154,7 +154,7 @@ begin
             i_mem_data => slow_mem_data
         );
 
-    u_fast : entity work.flash_chip
+    inst_fast : entity work.flash_chip
         generic map (
             first_latency => 2,
             next_latency  => 2,
@@ -175,7 +175,7 @@ begin
             i_mem_data => fast_mem_data
         );
 
-    u_bridge : entity work.sdram_cpu_bridge
+    inst_bridge : entity work.sdram_cpu_bridge
         generic map (
             addr_bits => WORD_BITS
         )
@@ -209,7 +209,7 @@ begin
     s_busy(2) <= s_rden(2) and not s_ready(2);
 
     -- Armazenamento dos dois chips (leitura registrada) e o controlador, que inverte o ack CTRL_DELAY ciclos depois.
-    p_memories : process (i_clk) is
+    proc_memories : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -231,6 +231,6 @@ begin
             end if;
         end if;
 
-    end process p_memories;
+    end process proc_memories;
 
 end architecture structural;

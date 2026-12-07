@@ -22,11 +22,7 @@ entity sdram_ctrl_tb is
         -- Ciclos entre dois refreshes.
         refresh_cycles : natural := cycles(T_REFI_PS, T_CK_PS) * 9 / 10;
         -- Largura do barramento de dados DQ do chip, em bits (16 ou 32).
-        dq_width       : natural := 16;
-        -- Latência CAS do controlador e do modelo do chip.
-        cas_ck         : natural range 2 to 3 := CAS_LATENCY;
-        -- Verdadeiro: o controlador usa a política de página aberta.
-        open_page      : boolean := false
+        dq_width       : natural := 16
     );
     port (
         -- Clock do controlador e do chip.
@@ -95,10 +91,9 @@ architecture rtl of sdram_ctrl_tb is
 
 begin
 
-    u_ctrl : entity work.sdram_ctrl
+    inst_ctrl : entity work.sdram_ctrl
         generic map (
-            tck_ps => tck_ps, init_cycles => init_cycles, refresh_cycles => refresh_cycles, dq_width => dq_width,
-            cas_ck => cas_ck, open_page => open_page
+            tck_ps => tck_ps, init_cycles => init_cycles, refresh_cycles => refresh_cycles, dq_width => dq_width
         )
         port map (
             i_clk         => i_clk,
@@ -131,9 +126,9 @@ begin
     -- o controlador dirige os pinos com o seu habilita de saída, o modelo nos outros casos
     dq <= dq_out when dq_oe = '1' else (others => 'Z');
 
-    u_chip : entity work.sdram_model
+    inst_chip : entity work.sdram_model
         generic map (
-            tck_ps => tck_ps, init_file => "", dq_width => dq_width, cas_ck => cas_ck
+            tck_ps => tck_ps, init_file => "", dq_width => dq_width
         )
         port map (
             i_clk           => i_clk,

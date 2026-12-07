@@ -1,27 +1,29 @@
-"""Cocotb tests for runner."""
+"""Executa os testes cocotb a partir do tests.json."""
 
 import argparse
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
 
-# cocotb 2.0 split the Python test-runner API out of the main cocotb
-# package into cocotb-tools, imported as cocotb_tools.runner — this
-# repo's requirements.txt pulls unpinned cocotb, which now resolves to
-# 2.x, so the old `cocotb.runner` import 404s. See insper-riscv/Tools'
-# own sim_runner module for the same migration.
+# O cocotb 2.0 separou a API do runner de testes do pacote principal
+# e a levou para o cocotb-tools, importado como cocotb_tools.runner.
+# O requirements.txt deste repositório pega o cocotb sem versão fixa,
+# que agora resolve para 2.x, então o antigo import `cocotb.runner`
+# falha. O módulo sim_runner do insper-riscv/Tools tem a mesma
+# migração.
 from cocotb_tools.check_results import get_results
 from cocotb_tools.runner import get_runner
 
 
 def _resolve_parameter(value: bool | int | str, repo_root: Path) -> str:
-    """Return a generic of the design as the simulator expects it.
+    """Devolve um generic do projeto como o simulador o espera.
 
-    Booleans become VHDL literals, integers become decimal text, and a
-    path is made absolute, from the current directory or, failing that,
-    from the repository root. Anything else is kept as it is.
+    Booleanos viram literais VHDL, inteiros viram texto decimal e um
+    caminho vira absoluto, a partir do diretório atual ou, na falta
+    dele, da raiz do repositório. Qualquer outro valor fica como está.
     """
     if isinstance(value, bool):
         return "true" if value else "false"
@@ -30,11 +32,11 @@ def _resolve_parameter(value: bool | int | str, repo_root: Path) -> str:
     for candidate in (Path(value), repo_root / value):
         if candidate.exists():
             return str(candidate.resolve())
-    return str(value)
+    return value
 
 
 def _build_dir(tests_root: Path, test_module: str, toplevel: str) -> Path:
-    """Return the build directory of a test, one per group of tests."""
+    """Devolve o diretório de build de um teste, um por grupo."""
     if ".entities." in test_module:
         group = "entities"
     elif ".instructions." in test_module:
@@ -50,7 +52,7 @@ def _build_dir(tests_root: Path, test_module: str, toplevel: str) -> Path:
     return tests_root / "python/sim_build" / group / name
 
 
-def run_cocotb_test(  # noqa: PLR0913, PLR0917
+def run_cocotb_test(
     toplevel: str,
     sources: list[str],
     test_module: str,
@@ -58,7 +60,7 @@ def run_cocotb_test(  # noqa: PLR0913, PLR0917
     build_args: list[str] | None = None,
     test_args: list[str] | None = None,
 ) -> None:
-    """Build the design and run one cocotb test module."""
+    """Compila o projeto e roda um módulo de teste cocotb."""
     tests_root = Path(__file__).resolve().parents[1]
     repo_root = Path(__file__).resolve().parents[2]
     sys.path.append(str(repo_root))
@@ -99,15 +101,15 @@ def run_cocotb_test(  # noqa: PLR0913, PLR0917
 
     print(f"Waves: {wave_file} (gerado)")
 
-    # runner.test() returns normally when a cocotb test fails; the
-    # failures are only in results.xml
+    # O runner.test() retorna normalmente quando um teste cocotb
+    # falha, pois as falhas só aparecem no results.xml.
     total, failed = get_results(results_xml)
     if failed:
         raise RuntimeError(f"{failed} of {total} cocotb tests failed")
 
 
 def _load_configs(json_path: Path) -> dict[str, dict[str, Any]]:
-    """Read the test configurations, exiting if the file is unusable."""
+    """Lê as configurações de teste, saindo se o arquivo for inútil."""
     try:
         with json_path.open() as f:
             return json.load(f)
@@ -119,22 +121,22 @@ def _load_configs(json_path: Path) -> dict[str, dict[str, Any]]:
 
 
 def _run_config(config: dict[str, Any]) -> None:
-    """Run one configuration, leaving out the opt-out keys."""
+    """Roda uma configuração, sem as chaves de exclusão."""
     run_cocotb_test(
         **{k: v for k, v in config.items() if k not in ("skip", "skip_reason")}
     )
 
 
 def _sweep_one(name: str, config: dict[str, Any]) -> bool:
-    """Run one test of the "all" sweep and return True if it failed.
+    """Roda um teste da varredura "all" e devolve True se falhou.
 
-    "skip"/"skip_reason": a config-level opt-out (not a removal) for a
-    test that's currently known-broken for a reason unrelated to
-    whatever change is being tested right now -- same spirit as the
-    asm/c suite's own .off files, adapted to this suite's single
-    tests.json instead of one file per test. Only skipped in the "all"
-    sweep; running it by name explicitly (`runner.py <name>`) still
-    attempts it, e.g. to check whether a fix actually resolved it.
+    "skip"/"skip_reason" é uma exclusão no nível da configuração (e
+    não uma remoção) para um teste sabidamente quebrado por um motivo
+    alheio à mudança em teste. O espírito é o dos arquivos .off da
+    suíte asm/c, adaptado ao tests.json único desta suíte, em vez de
+    um arquivo por teste. O teste só é pulado na varredura "all".
+    Rodá-lo pelo nome (`runner.py <name>`) ainda o tenta, por exemplo
+    para checar se uma correção de fato o resolveu.
     """
     if config.get("skip"):
         reason = config.get("skip_reason", "no reason given")
@@ -144,7 +146,14 @@ def _sweep_one(name: str, config: dict[str, Any]) -> bool:
     print(f"\n{'=' * 20} INICIANDO TESTE: {name.upper()} {'=' * 20}")
     try:
         _run_config(config)
-    except Exception as e:  # noqa: BLE001
+    except (
+        RuntimeError,
+        OSError,
+        subprocess.SubprocessError,
+        ValueError,
+        KeyError,
+        TypeError,
+    ) as e:
         print(f"[ERRO] O teste '{name}' falhou: {e}")
         return True
     print(f"{'-' * 20} TESTE {name.upper()} FINALIZADO COM SUCESSO {'-' * 20}")
@@ -152,7 +161,7 @@ def _sweep_one(name: str, config: dict[str, Any]) -> bool:
 
 
 def _run_all(test_configs: dict[str, dict[str, Any]]) -> None:
-    """Run every test of tests.json and exit with 1 if any failed."""
+    """Roda todo teste do tests.json e sai com 1 se algum falhou."""
     print("Executando TODOS os testes definidos em tests.json...")
     failures = [
         name
@@ -168,7 +177,7 @@ def _run_all(test_configs: dict[str, dict[str, Any]]) -> None:
 
 
 def _run_named(name: str, config: dict[str, Any]) -> None:
-    """Run one test asked for by name, even if it is marked as skip."""
+    """Roda um teste pedido pelo nome, mesmo marcado como skip."""
     print(f"Executando teste específico: {name}")
     if config.get("skip"):
         print(
@@ -181,7 +190,7 @@ def _run_named(name: str, config: dict[str, Any]) -> None:
 
 
 def main() -> None:
-    """Run the cocotb tests named in tests.json."""
+    """Roda os testes cocotb citados no tests.json."""
     tests_root = Path(__file__).resolve().parents[1]
     test_configs = _load_configs(tests_root / "python/tests.json")
 

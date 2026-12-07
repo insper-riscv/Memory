@@ -147,22 +147,22 @@ architecture model of sram_2rw is
 
 begin
 
-    p_port_a : process (i_clk_a) is
+    proc_port_a : process (i_clk_a) is
     begin
 
         if rising_edge(i_clk_a) then
             o_q_a <= access_port(i_address_a, i_data_a, i_rden_a, i_wren_a, o_q_a);
         end if;
 
-    end process p_port_a;
+    end process proc_port_a;
 
-    p_port_b : process (i_clk_b) is
+    proc_port_b : process (i_clk_b) is
     begin
 
         if rising_edge(i_clk_b) then
             o_q_b <= access_port(i_address_b, i_data_b, i_rden_b, i_wren_b, o_q_b);
         end if;
 
-    end process p_port_b;
+    end process proc_port_b;
 
 end architecture model;

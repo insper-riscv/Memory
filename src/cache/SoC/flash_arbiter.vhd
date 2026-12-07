@@ -22,7 +22,7 @@ entity flash_arbiter is
         i_rst : in    std_logic;
 
         -- Mestre A: endereço do pedido.
-        i_a_addr    : in    addr_t;
+        i_a_addr    : in    addr_st;
         -- Mestre A: pedido de leitura ('1').
         i_a_rden    : in    std_logic;
         -- Mestre A: pedido de linha de quatro palavras ('1').
@@ -32,12 +32,12 @@ entity flash_arbiter is
         -- Mestre A: pedido concluído.
         o_a_ready   : out   std_logic;
         -- Mestre A: palavra lida.
-        o_a_rdata   : out   word_t;
+        o_a_rdata   : out   word_st;
         -- Mestre A: palavras 1 a 3 da linha lida.
         o_a_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
 
         -- Mestre B: endereço do pedido.
-        i_b_addr    : in    addr_t;
+        i_b_addr    : in    addr_st;
         -- Mestre B: pedido de leitura ('1').
         i_b_rden    : in    std_logic;
         -- Mestre B: pedido de linha de quatro palavras ('1').
@@ -47,12 +47,12 @@ entity flash_arbiter is
         -- Mestre B: pedido concluído.
         o_b_ready   : out   std_logic;
         -- Mestre B: palavra lida.
-        o_b_rdata   : out   word_t;
+        o_b_rdata   : out   word_st;
         -- Mestre B: palavras 1 a 3 da linha lida.
         o_b_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
 
         -- Chip: endereço do pedido.
-        o_addr    : out   addr_t;
+        o_addr    : out   addr_st;
         -- Chip: pedido de leitura.
         o_rden    : out   std_logic;
         -- Chip: pedido de linha.
@@ -62,7 +62,7 @@ entity flash_arbiter is
         -- Chip: pedido concluído.
         i_ready   : in    std_logic;
         -- Chip: palavra lida.
-        i_rdata   : in    word_t;
+        i_rdata   : in    word_st;
         -- Chip: palavras 1 a 3 da linha lida.
         i_rdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0)
     );
@@ -96,7 +96,7 @@ begin
     o_a_rdata_x <= i_rdata_x;
     o_b_rdata_x <= i_rdata_x;
 
-    p_arbiter : process (i_clk) is
+    proc_arbiter : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -134,6 +134,6 @@ begin
             end if;
         end if;
 
-    end process p_arbiter;
+    end process proc_arbiter;
 
 end architecture rtl;

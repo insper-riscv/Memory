@@ -1,38 +1,40 @@
-# `tests/python`: per-entity VHDL unit tests (cocotb + GHDL)
+# `tests/python`: testes unitários VHDL por entidade (cocotb + GHDL)
 
-Cocotb testbenches for the simulation models of this repository
-(`RAM_simulation`, `ROM_simulation`). They drive the entity's ports straight
-from Python, without `riscv-tools`' compiler or simulation flow.
+🌐 [Português](README.md) · [English](README.en.md)
 
-## Structure
+Testbenches cocotb dos modelos de simulação deste repositório. Eles acionam as portas da entidade direto do Python, sem o compilador nem o fluxo de simulação do `riscv-tools`.
 
-```
+## 1. Estrutura
+
+```text
 tests/python/
-├── runner.py                    # catalog loader + cocotb/GHDL driver
-├── tests.json                   # catalog: name -> {toplevel, sources, test_module, ...}
-├── unittests/{cache,ram,rom,barramento}/  # one file per entity or per simulation model
-│                                          # (sdram_ctrl, sdram_arbiter, sdram_cpu_bridge, sdram_dbg_master and
-│                                          # sdram_jtag_core each have a file of their own)
-│   └── rom/data/                # fixtures a test reads (e.g. testROM.hex)
-├── ../vhdl/                     # testbench wrappers a cocotb test needs (e.g. sdram_ctrl_tb: controller + chip model)
-└── sim_build/                   # generated: <group>/<name>/{waves.ghw, ...} per test
+├── runner.py                    # carregador do catálogo e driver cocotb/GHDL
+├── tests.json                   # catálogo: nome -> {toplevel, sources, test_module, ...}
+├── unittests/{cache,ram,rom,barramento}/  # um arquivo por entidade ou por modelo de simulação
+│   └── rom/data/                # fixtures lidas por um teste (por exemplo testROM.hex)
+├── ../vhdl/                     # wrappers de testbench que um teste cocotb precisa
+└── sim_build/                   # gerado: <grupo>/<nome>/{waves.ghw, ...} por teste
 ```
 
-## Running
+## 2. Execução
 
 ```bash
-make test                # every entry in tests.json (skips "skip": true ones)
-make test TEST=RAM       # one entry, by its tests.json key
+make test                # toda entrada de tests.json (pula as com "skip": true)
+make test TEST=RAM       # uma entrada, pela chave em tests.json
 ```
 
-`SIM` picks the simulator (defaults to `ghdl`).
+A variável `SIM` escolhe o simulador (o padrão é `ghdl`).
 
-## The catalog (`tests.json`)
+## 3. O catálogo (`tests.json`)
 
-| Field | Meaning |
+| Campo | Significado |
 | :--- | :--- |
-| `toplevel` | the VHDL entity under test |
-| `sources` | its source files, relative to the root of this repository, in dependency order |
-| `test_module` | the Python module with the cocotb tests |
-| `skip`, `skip_reason` | optional: `true` leaves the entry out of a full run |
-| `parameters` | optional: generics passed to the simulator (paths are resolved against the root) |
+| `toplevel` | A entidade VHDL sob teste |
+| `sources` | Os arquivos-fonte dela, relativos à raiz deste repositório, em ordem de dependência |
+| `test_module` | O módulo Python com os testes cocotb |
+| `skip`, `skip_reason` | Opcionais: `true` deixa a entrada fora de uma execução completa |
+| `parameters` | Opcional: generics passados ao simulador (os caminhos são resolvidos a partir da raiz) |
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../LICENSE).

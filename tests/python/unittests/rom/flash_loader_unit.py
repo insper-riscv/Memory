@@ -1,8 +1,8 @@
 """flash_loader.
 
-The loader alone, without the JTAG port: the testbench toggles the
-command line the way flash_jtag_core does and plays the port B of the
-FLASH with a Python copy of the memory.
+O carregador isolado, sem a porta JTAG: o testbench alterna a linha de
+comando como o flash_jtag_core faz e faz o papel da porta B da FLASH
+com uma cópia da memória em Python.
 
 """
 
@@ -15,22 +15,25 @@ from tests.python.unittests.dut import Dut
 
 OP_HALT, OP_RUN, OP_WRITE, OP_READ, OP_SUMMARY = 1, 2, 3, 4, 5
 HALTED, REFUSED = 1, 2
-ADDR_WIDTH = 8  # generic addr_width of the entry
+ADDR_WIDTH = 8  # Generic addr_width da entidade.
 WORD_MASK = 0xFFFFFFFF
-SETTLE_NS = 1  # time for the registered outputs to settle after an edge
-DONE_CLOCKS = 20  # clocks the loader may take to answer a command
+SETTLE_NS = 1  # Tempo para as saídas registradas assentarem após a borda.
+DONE_CLOCKS = 20  # Clocks que o carregador pode levar para responder.
 
 
 class Flash:
-    """The port B of the FLASH: registered read, write-through."""
+    """Porta B da FLASH: leitura registrada e escrita com passagem.
+
+    Começa com uma memória que guarda uma palavra conhecida por índice.
+    """
 
     def __init__(self) -> None:
-        """Start with a memory that holds a known word per index."""
+        """Inicializa Flash."""
         self.mem = [0xC0DE0000 + i for i in range(1 << ADDR_WIDTH)]
         self.writes: list[tuple[int, int]] = []
 
     async def run(self, dut: Dut) -> None:
-        """Sample the port at every edge, as the FLASH does."""
+        """Amostra a porta a cada borda, como a FLASH faz."""
         while True:
             await RisingEdge(dut.i_clk)
             addr = int(dut.o_address_b.value)
@@ -44,7 +47,7 @@ class Flash:
 
 
 async def start(dut: Dut) -> Flash:
-    """Start the clock and the FLASH and reset the loader."""
+    """Inicia o clock e a FLASH e reinicia o carregador."""
     flash = Flash()
     dut.i_rst.value = 1
     dut.i_cmd_tog.value = 0
@@ -65,7 +68,7 @@ async def start(dut: Dut) -> Flash:
 
 
 async def command(dut: Dut, op: int, addr: int = 0, data: int = 0) -> None:
-    """Send a command and wait for the answer of the loader."""
+    """Envia um comando e espera a resposta do carregador."""
     done = int(dut.o_done_tog.value)
     dut.i_op.value = op
     dut.i_addr.value = addr
@@ -80,12 +83,12 @@ async def command(dut: Dut, op: int, addr: int = 0, data: int = 0) -> None:
 
 
 def status(dut: Dut) -> int:
-    """Return the status the loader answers with."""
+    """Retorna o status com que o carregador responde."""
     return int(dut.o_rsp_status.value)
 
 
 async def idle(dut: Dut, clocks: int = 4) -> None:
-    """Let some clocks pass."""
+    """Deixa alguns clocks passarem."""
     for _ in range(clocks):
         await RisingEdge(dut.i_clk)
     await Timer(SETTLE_NS, unit="ns")
@@ -93,7 +96,7 @@ async def idle(dut: Dut, clocks: int = 4) -> None:
 
 @cocotb.test()
 async def test_the_loader_starts_with_the_core_running(dut: Dut):
-    """Check the state after reset: running, nothing refused."""
+    """Verifica o estado após o reset: rodando e nada recusado."""
     await start(dut)
     check_equal(int(dut.o_halt.value), 0)
     check_equal(status(dut), 0)
@@ -102,7 +105,7 @@ async def test_the_loader_starts_with_the_core_running(dut: Dut):
 
 @cocotb.test()
 async def test_halt_and_run_move_the_halt_line(dut: Dut):
-    """Check that the halt command stops the core and run frees it."""
+    """Verifica que halt para o core e run o libera."""
     await start(dut)
     await command(dut, OP_HALT)
     check_equal(int(dut.o_halt.value), 1)
@@ -116,7 +119,7 @@ async def test_halt_and_run_move_the_halt_line(dut: Dut):
 async def test_a_write_reaches_the_flash_only_with_the_core_halted(
     dut: Dut,
 ):
-    """Check that a write needs the core halted."""
+    """Verifica que uma escrita exige o core parado."""
     flash = await start(dut)
     await command(dut, OP_WRITE, 5, 0x11112222)
     await idle(dut)
@@ -132,7 +135,7 @@ async def test_a_write_reaches_the_flash_only_with_the_core_halted(
 
 @cocotb.test()
 async def test_a_read_returns_the_word_and_its_address(dut: Dut):
-    """Check that a read answers with the word and the index."""
+    """Verifica que uma leitura responde com a palavra e o índice."""
     flash = await start(dut)
     await command(dut, OP_HALT)
     for addr in (0, 7, 200, 255):
@@ -143,7 +146,7 @@ async def test_a_read_returns_the_word_and_its_address(dut: Dut):
 
 @cocotb.test()
 async def test_a_read_is_refused_with_the_core_running(dut: Dut):
-    """Check that a read does not touch port B of a running core."""
+    """Verifica que ler não toca a porta B com o core rodando."""
     await start(dut)
     await command(dut, OP_READ, 9)
     check_equal(status(dut) & REFUSED, REFUSED)
@@ -152,7 +155,7 @@ async def test_a_read_is_refused_with_the_core_running(dut: Dut):
 
 @cocotb.test()
 async def test_the_summary_adds_data_and_address(dut: Dut):
-    """Check the checksum and the count of the written words."""
+    """Verifica a soma de conferência e a contagem das palavras."""
     await start(dut)
     await command(dut, OP_HALT)
     words = [(3, 0xFFFFFFFF), (4, 0x00000002), (10, 0x12345678)]
@@ -170,7 +173,7 @@ async def test_the_summary_adds_data_and_address(dut: Dut):
 
 @cocotb.test()
 async def test_port_b_belongs_to_the_core_until_the_halt(dut: Dut):
-    """Check who owns port B, the core or the loader."""
+    """Verifica quem é o dono da porta B, o core ou o carregador."""
     await start(dut)
     dut.i_mem_address.value = 0x2A
     dut.i_mem_rden.value = 1
@@ -189,7 +192,7 @@ async def test_port_b_belongs_to_the_core_until_the_halt(dut: Dut):
 
 @cocotb.test()
 async def test_an_unknown_command_is_answered_and_ignored(dut: Dut):
-    """Check that a command the loader does not know still completes."""
+    """Verifica que um comando desconhecido ainda é concluído."""
     flash = await start(dut)
     await command(dut, OP_HALT)
     await command(dut, 9, 3, 0xDEADBEEF)
@@ -200,7 +203,7 @@ async def test_an_unknown_command_is_answered_and_ignored(dut: Dut):
 
 @cocotb.test()
 async def test_reset_forgets_the_halt(dut: Dut):
-    """Check that a reset releases the core and clears the status."""
+    """Verifica que um reset libera o core e limpa o status."""
     await start(dut)
     await command(dut, OP_HALT)
     dut.i_rst.value = 1

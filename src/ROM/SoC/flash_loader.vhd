@@ -143,7 +143,7 @@ begin
     cmd_tog_v(0) <= i_cmd_tog;
 
     -- Cruza o toggle de comando do domínio da JTAG para o clock da porta B.
-    u_sync_cmd : entity work.synchronizer
+    inst_sync_cmd : entity work.synchronizer
         generic map (
             stages => 2, data_width => 1
         )
@@ -166,7 +166,7 @@ begin
     o_wren_b    <= wren_r and halt;
     o_data_b    <= data_r;
 
-    p_loader_fsm : process (i_clk) is
+    proc_loader_fsm : process (i_clk) is
     begin
 
         if rising_edge(i_clk) then
@@ -263,6 +263,6 @@ begin
             end if;
         end if;
 
-    end process p_loader_fsm;
+    end process proc_loader_fsm;
 
 end architecture rtl;
