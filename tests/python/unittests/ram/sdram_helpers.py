@@ -4,6 +4,8 @@ Clocks e reset, um acesso do core e a palavra guardada do modelo do
 chip.
 """
 
+from dataclasses import dataclass
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
@@ -89,8 +91,24 @@ async def start(dut: Dut, cpu_ns: int = CPU_NS, cpu_offset_ns: int = 0):
     raise AssertionError("the controller never finished its power-up sequence")
 
 
+@dataclass(frozen=True)
+class AccessOptions:
+    """Opções de access."""
+
+    be: int = 0xF
+    hold: int = 0
+
+
+ACCESS_DEFAULT = AccessOptions()
+
+
 async def access(
-    dut: Dut, we: bool, word: int, wdata: int = 0, be: int = 0xF, hold: int = 0
+    dut: Dut,
+    we: bool,
+    word: int,
+    wdata: int = 0,
+    *,
+    options: AccessOptions = ACCESS_DEFAULT,
 ):
     """Faz um acesso do core e devolve (dado, ciclos até o ready).
 
@@ -100,7 +118,7 @@ async def access(
     """
     dut.i_addr.value = 0x40000000 | (word << 2)
     dut.i_wdata.value = wdata
-    dut.i_byteena.value = be
+    dut.i_byteena.value = options.be
     dut.i_wren.value = 1 if we else 0
     dut.i_rden.value = 0 if we else 1
     before = int(dut.o_rdata.value)
@@ -111,7 +129,7 @@ async def access(
         if int(dut.o_ready.value):
             break
         check_true(cycles < TIMEOUT, "ready never came")
-    for _ in range(hold):
+    for _ in range(options.hold):
         check_equal(
             int(dut.o_ready.value),
             1,
@@ -150,13 +168,24 @@ async def model_word(dut: Dut, word: int):
     return int(dut.o_dbg_word_data.value)
 
 
+@dataclass(frozen=True)
+class LineAccessOptions:
+    """Opções de line_access."""
+
+    bes: list[int] | None = None
+    hold: int = 0
+
+
+LINEACCESS_DEFAULT = LineAccessOptions()
+
+
 async def line_access(
     dut: Dut,
     we: bool,
     word: int,
     words: list[int] | None = None,
-    bes: list[int] | None = None,
-    hold: int = 0,
+    *,
+    options: LineAccessOptions = LINEACCESS_DEFAULT,
 ):
     """Faz um acesso de linha, de quatro palavras.
 
@@ -167,7 +196,7 @@ async def line_access(
     """
     word &= ~3
     words = words or [0, 0, 0, 0]
-    bes = bes or [0xF] * 4
+    bes = options.bes or [0xF] * 4
     dut.i_addr.value = 0x40000000 | (word << 2)
     dut.i_wdata.value = words[0]
     dut.i_byteena.value = bes[0]
@@ -184,7 +213,7 @@ async def line_access(
         if int(dut.o_ready.value):
             break
         check_true(cycles < TIMEOUT, "ready never came")
-    for _ in range(hold):
+    for _ in range(options.hold):
         check_equal(
             int(dut.o_ready.value),
             1,

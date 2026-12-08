@@ -14,6 +14,7 @@ from tests.python.unittests.checks import check_equal
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.ram.sdram_cpu_bridge import (
     CPU_100_PS,
+    AccessOptions,
     access,
     advance,
     start,
@@ -84,11 +85,11 @@ async def test_a_write_and_a_line_use_the_same_window(dut: Dut):
     key = generics(dut)
     word, chip = next(iter(EXPECTED[key].items()))
     controller = await start(dut, CPU_100_PS)
-    await access(dut, True, word, 0xA5A5A5A5, 0xF)
+    await access(dut, True, word, 0xA5A5A5A5, options=AccessOptions(be=0xF))
     await advance(dut)
     we, addr, _, _, line = controller.seen[-1]
     check_equal((we, addr, line), (1, chip, 0), "write")
-    await access(dut, False, word, line=True)
+    await access(dut, False, word, options=AccessOptions(line=True))
     await advance(dut)
     we, addr, _, _, line = controller.seen[-1]
     check_equal((we, addr, line), (0, chip, 1), "line read")

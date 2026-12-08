@@ -12,6 +12,7 @@ from tests.python.unittests.checks import check_equal
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.ram.sdram_cpu_bridge import (
     CPU_100_PS,
+    AccessOptions,
     access,
     advance,
     start,
@@ -46,7 +47,7 @@ async def test_the_line_is_new_while_ready_is_up(dut: Dut):
     """Verifica que a linha lida mostra as quatro antes do advance."""
     await start(dut, CPU_100_PS)
     for word in (0x2000, 0x3000):
-        await access(dut, False, word, line=True)
+        await access(dut, False, word, options=AccessOptions(line=True))
         expected = [word_of(word + i) for i in range(4)]
         check_equal(line_words(dut), expected, "line at ready")
         await advance(dut)

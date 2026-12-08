@@ -16,7 +16,6 @@ instrução, o endereço e os dados de cada quadro que o controlador envia
 (veja props.sv).
 """
 
-import sys
 from pathlib import Path
 
 from formal import common
@@ -246,23 +245,16 @@ EXPECTATIONS = (
 )
 
 
-def main() -> int:
-    """Roda o bloco inteiro e devolve o código de saída."""
-    return common.run_plan(
-        common.Plan(
-            BLOCK,
-            netlists,
-            netlist,
-            PROOFS,
-            MUTANTS,
-            EXPECTATIONS,
-            mutant_suffix=".v",
-            mutant_source=mutated,
-            bitwuzla_slow=BITWUZLA_SLOW,
-            timeout="3000",
-        )
-    )
+TUNE = common.Tuning(
+    mutant_suffix=".v",
+    mutant_source=mutated,
+    bitwuzla_slow=BITWUZLA_SLOW,
+    timeout="3000",
+)
+PLAN = common.Plan(
+    BLOCK, netlists, netlist, PROOFS, MUTANTS, EXPECTATIONS, TUNE
+)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    common.run_cli(PLAN)

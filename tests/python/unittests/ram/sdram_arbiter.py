@@ -7,6 +7,8 @@ após um atraso fixo, com dados derivados do endereço, de modo que um
 master que recebe a resposta de outro é pego.
 """
 
+from dataclasses import dataclass, field
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
@@ -49,17 +51,18 @@ def answer_x(addr: int) -> int:
     )
 
 
+@dataclass(eq=False)
 class Controller:
     """O lado do controlador, que registra requisições e as responde.
 
     Guarda o design e o atraso da resposta.
     """
 
-    def __init__(self, dut: Dut, delay: int = CONTROLLER_DELAY) -> None:
-        """Inicializa Controller."""
-        self.dut = dut
-        self.delay = delay
-        self.seen: list[tuple[int, int, int, int, int, int]] = []
+    dut: Dut
+    delay: int = CONTROLLER_DELAY
+    seen: list[tuple[int, int, int, int, int, int]] = field(
+        init=False, default_factory=list[tuple[int, int, int, int, int, int]]
+    )
 
     async def run(self) -> None:
         """Responde a toda requisição do árbitro, para sempre."""
@@ -94,11 +97,11 @@ async def start(dut: Dut) -> Controller:
     """Inicia o clock, reinicia e inicia o controlador."""
     quiet = {"req_tog": 0, "we": 0, "addr": 0, "wdata": 0, "be": 0}
     for master in ("a", "b", "ins"):
-        for field, value in quiet.items():
-            getattr(dut, f"i_{master}_{field}").value = value
+        for sig, value in quiet.items():
+            getattr(dut, f"i_{master}_{sig}").value = value
     for master in ("a", "ins"):
-        for field in ("line", "wdata_x", "be_x"):
-            getattr(dut, f"i_{master}_{field}").value = 0
+        for sig in ("line", "wdata_x", "be_x"):
+            getattr(dut, f"i_{master}_{sig}").value = 0
     dut.i_c_ack_tog.value = 0
     dut.i_c_rdata.value = 0
     dut.i_c_rdata_x.value = 0

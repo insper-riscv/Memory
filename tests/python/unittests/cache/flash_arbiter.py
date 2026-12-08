@@ -4,6 +4,8 @@ Os empates se alternam e uma concessão nunca é cortada.
 
 """
 
+from dataclasses import dataclass, field
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
@@ -19,6 +21,7 @@ def word(addr: int):
     return ((addr * 2654435761) ^ 0x33330000) & 0xFFFFFFFF
 
 
+@dataclass(eq=False)
 class Chip:
     """Modela um chip com latência que segura o ready até o advance.
 
@@ -26,11 +29,9 @@ class Chip:
 
     """
 
-    def __init__(self, dut: Dut):
-        """Inicializa Chip."""
-        self.dut = dut
-        self.log: list[int] = []
-        self.busy = False
+    dut: Dut
+    log: list[int] = field(init=False, default_factory=list[int])
+    busy: bool = field(init=False, default=False)
 
     async def run(self):
         """Dirige o lado escravo da porta, ciclo a ciclo."""
@@ -80,20 +81,31 @@ async def start(dut: Dut):
     return chip
 
 
+@dataclass(frozen=True)
+class MasterOptions:
+    """Opções de master."""
+
+    start_delay: int = 0
+    hold_after: int = 0
+
+
+MASTER_DEFAULT = MasterOptions()
+
+
 async def master(
     dut: Dut,
     who: str,
     addr: int,
     results: list[tuple[str, int, int, int]],
-    start_delay: int = 0,
-    hold_after: int = 0,
+    *,
+    options: MasterOptions = MASTER_DEFAULT,
 ):
     """Modela um mestre como uma cache.
 
     Segura o pedido até o ready, avança e o solta na mesma borda.
 
     """
-    for _ in range(start_delay):
+    for _ in range(options.start_delay):
         await RisingEdge(dut.i_clk)
     rden = getattr(dut, f"i_{who}_rden")
     adv = getattr(dut, f"i_{who}_advance")
@@ -113,7 +125,7 @@ async def master(
             await Timer(1, unit="ns")
             rden.value = 0
             adv.value = 0
-            for _ in range(hold_after):
+            for _ in range(options.hold_after):
                 await RisingEdge(dut.i_clk)
             return
 
@@ -158,7 +170,9 @@ async def test_a_grant_is_not_cut(dut: Dut):
     res: list[tuple[str, int, int, int]] = []
     tb = cocotb.start_soon(master(dut, "b", 0x20000300, res))
     # A aparece enquanto B está sendo atendido.
-    ta = cocotb.start_soon(master(dut, "a", 0x20000400, res, start_delay=2))
+    ta = cocotb.start_soon(
+        master(dut, "a", 0x20000400, res, options=MasterOptions(start_delay=2))
+    )
     await tb
     await ta
     check_equal([w for w, _, _, _ in res], ["b", "a"])
@@ -184,7 +198,9 @@ async def test_b_is_not_starved_by_back_to_back_requests_of_a(dut: Dut):
         await master(dut, "a", 0x20000510, res)
 
     ta = cocotb.start_soon(a_twice())
-    tb = cocotb.start_soon(master(dut, "b", 0x20000600, res, start_delay=3))
+    tb = cocotb.start_soon(
+        master(dut, "b", 0x20000600, res, options=MasterOptions(start_delay=3))
+    )
     await ta
     await tb
     order = [w for w, _, _, _ in res]

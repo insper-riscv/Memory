@@ -4,6 +4,8 @@ Os loads são guardados na cache, e os stores na FLASH nunca a alteram.
 
 """
 
+from dataclasses import dataclass, field
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
@@ -24,6 +26,7 @@ def word(addr: int, version: int = 0):
     return ((addr * 2654435761) ^ (0x77770000 + version)) & 0xFFFFFFFF
 
 
+@dataclass(eq=False)
 class Memory:
     """Modela o lado da memória.
 
@@ -31,12 +34,14 @@ class Memory:
     pedido e se liga ao DUT.
     """
 
-    def __init__(self, dut: Dut):
-        """Inicializa Memory."""
-        self.dut = dut
-        self.version = 0
-        self.reads: list[tuple[int, int]] = []
-        self.writes: list[tuple[int, int]] = []
+    dut: Dut
+    version: int = field(init=False, default=0)
+    reads: list[tuple[int, int]] = field(
+        init=False, default_factory=list[tuple[int, int]]
+    )
+    writes: list[tuple[int, int]] = field(
+        init=False, default_factory=list[tuple[int, int]]
+    )
 
     async def _answer_read(self):
         """Responde a uma leitura de linha após a latência."""
