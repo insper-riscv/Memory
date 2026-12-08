@@ -220,7 +220,7 @@ jobs:
     if: ${{ needs.reuse.outputs.skip != 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
-    # The tools that need no project environment come pinned in the image (pylint, pyright, deptry and uv audit run with `uv run` in the environment `uv sync` builds).
+    # check-guides comes with the image and runs the tools of the Python guide (those that need the project run with `uv run` in the environment `uv sync` builds).
     container:
       image: ${{ fromJSON(needs.reuse.outputs.images)['ci-vhdl'] }}
 
@@ -230,50 +230,11 @@ jobs:
       - name: Install the project
         run: uv sync --locked
 
-      - name: ruff lint
-        if: ${{ !cancelled() }}
-        run: ruff check .
+      # The git checks of check-guides need the workspace to be a safe directory inside the container.
+      - name: Trust the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
-      - name: ruff format
-        if: ${{ !cancelled() }}
-        run: ruff format . --check
-
-      - name: pycodestyle
-        if: ${{ !cancelled() }}
-        run: pycodestyle --max-line-length=79 --max-doc-length=72 --exclude=src/common,build,.venv,sim_build,__pycache__ .
-
-      - name: pydocstyle
-        if: ${{ !cancelled() }}
-        run: pydocstyle --convention=numpy --match-dir='^(?!(src/common|build|\.venv|sim_build|__pycache__)).*' .
-
-      - name: pylint
-        if: ${{ !cancelled() }}
-        run: uv run pylint .
-
-      - name: pyright
-        if: ${{ !cancelled() }}
-        run: uv run pyright
-
-      - name: pyrefly
-        if: ${{ !cancelled() }}
-        run: pyrefly check
-
-      - name: deptry
-        if: ${{ !cancelled() }}
-        run: uv run deptry .
-
-      - name: complexipy
-        if: ${{ !cancelled() }}
-        run: complexipy .
-
-      - name: codeclone
-        if: ${{ !cancelled() }}
-        run: codeclone . --fail-on-new
-
-      - name: semgrep
-        if: ${{ !cancelled() }}
-        run: semgrep scan --config p/python --error .
-
-      - name: uv audit
-        if: ${{ !cancelled() }}
-        run: uv audit
+      # One command runs every Python tool with the configuration of the organization (ruff, pycodestyle,
+      # pydocstyle, pylint, pyright, pyrefly, deptry, complexipy, codeclone, semgrep and uv audit).
+      - name: Python guide of the organization
+        run: riscv-tools --root . check-guides --lang python

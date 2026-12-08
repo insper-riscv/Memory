@@ -9,7 +9,11 @@ chip quebrada, como nos testes do sistema SDRAM.
 
 """
 
+from dataclasses import dataclass, field
+from typing import NoReturn
+
 import cocotb
+from cocotb.task import Task
 from cocotb.triggers import RisingEdge
 
 from tests.python.unittests.cache.data_cache import (
@@ -20,7 +24,7 @@ from tests.python.unittests.cache.data_cache import (
     random_traffic,
 )
 from tests.python.unittests.checks import Prng, check_equal, check_true
-from tests.python.unittests.dut import Dut
+from tests.python.unittests.dut import Dut, Signal
 from tests.python.unittests.ram.sdram_helpers import model_word
 
 HIT_CLOCKS = 3  # Ciclos de um acerto da cache, no máximo
@@ -28,22 +32,28 @@ LINE_WORDS = 8  # Palavras de uma linha da cache
 SPAN_CYCLES = 3000  # Ciclos de memória que o monitor de comandos observa
 
 
+@dataclass(eq=False)
 class Commands:
     """Conta os comandos que o controlador envia ao chip."""
 
-    def __init__(self, dut: Dut):
-        """Inicializa Commands."""
-        ctrl = dut.inst_sdram.inst_ctrl
+    dut: Dut
+    pins: tuple[Signal, ...] = field(init=False)
+    clk: Signal = field(init=False)
+    active: int = field(init=False, default=0)
+    read: int = field(init=False, default=0)
+    write: int = field(init=False, default=0)
+    task: Task[NoReturn] = field(init=False)
+
+    def __post_init__(self) -> None:
+        """Liga os pinos de comando e começa a observá-los."""
+        ctrl = self.dut.inst_sdram.inst_ctrl
         self.pins = (
             ctrl.o_dram_cs_n,
             ctrl.o_dram_ras_n,
             ctrl.o_dram_cas_n,
             ctrl.o_dram_we_n,
         )
-        self.clk = dut.i_clk_mem
-        self.active = 0
-        self.read = 0
-        self.write = 0
+        self.clk = self.dut.i_clk_mem
         self.task = cocotb.start_soon(self._watch())
 
     async def _watch(self):
@@ -57,10 +67,6 @@ class Commands:
                 self.read += 1
             elif cmd == "0100":
                 self.write += 1
-
-    def counts(self) -> tuple[int, int, int]:
-        """Devolve as contagens de ACTIVE, de leituras e de escritas."""
-        return self.active, self.read, self.write
 
     def stop(self):
         """Para o monitor."""
