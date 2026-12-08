@@ -2,7 +2,11 @@
 
 import cocotb
 
-from tests.python.unittests.block_ram.common import cycle, idle
+from tests.python.unittests.block_ram.common import (
+    cycle,
+    idle,
+    read_both_ports,
+)
 from tests.python.unittests.block_ram.rom import WORDS
 from tests.python.unittests.checks import check_equal
 from tests.python.unittests.dut import Dut
@@ -11,15 +15,7 @@ from tests.python.unittests.dut import Dut
 @cocotb.test()
 async def both_ports_read_the_mif(dut: Dut) -> None:
     """Leia o conteúdo inicial nas duas portas ao mesmo tempo."""
-    idle(dut)
-    dut.i_rden_a.value = 1
-    dut.i_rden_b.value = 1
-    for address, word in enumerate(WORDS):
-        dut.i_address_a.value = address
-        dut.i_address_b.value = 15 - address
-        await cycle(dut)
-        check_equal(int(dut.o_q_a.value), word, f"porta A em {address}")
-        check_equal(int(dut.o_q_b.value), WORDS[15 - address], "porta B")
+    await read_both_ports(dut, WORDS)
 
 
 @cocotb.test()
