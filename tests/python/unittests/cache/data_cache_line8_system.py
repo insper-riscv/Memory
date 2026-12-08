@@ -17,13 +17,13 @@ from tests.python.unittests.cache.data_cache import (
     Mirror,
     begin,
     flush,
+    random_traffic,
 )
 from tests.python.unittests.checks import Prng, check_equal, check_true
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.ram.sdram_helpers import model_word
 
 HIT_CLOCKS = 3  # Ciclos de um acerto da cache, no máximo
-HALF = 0.5  # Probabilidade das escolhas aleatórias
 LINE_WORDS = 8  # Palavras de uma linha da cache
 SPAN_CYCLES = 3000  # Ciclos de memória que o monitor de comandos observa
 
@@ -173,17 +173,4 @@ async def test_random_traffic_against_a_model(dut: Dut):
     for b in base:
         words += [b + k for k in range(0, LINE_WORDS, 3)]
         words += [b + SAME_INDEX, b + SAME_INDEX + 5, b + 3 * SAME_INDEX + 7]
-    for _ in range(400):
-        w = rng.choice(words)
-        if rng.random() < HALF:
-            await m.write(
-                w,
-                rng.getrandbits(32),
-                rng.choice([0xF, 0xF, 0x3, 0xC, 0x1, 0x8, 0x5]),
-            )
-        else:
-            await m.read(w, hold=rng.choice([0, 0, 0, 2]))
-    await flush(dut)
-    await m.check_chip()
-    for w in words:
-        await m.read(w)
+    await random_traffic(dut, m, rng, words, 400)

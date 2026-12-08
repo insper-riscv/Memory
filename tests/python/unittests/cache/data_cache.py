@@ -215,6 +215,31 @@ async def test_eviction_writes_back(dut: Dut):
     await m.check_chip()
 
 
+async def random_traffic(
+    dut: Dut, m: Mirror, rng: Prng, words: list[int], count: int
+):
+    """Faz leituras e escritas aleatórias e confere o chip após o flush.
+
+    Após o flush as linhas estão limpas, e a releitura das palavras
+    devolve os mesmos valores.
+
+    """
+    for _ in range(count):
+        w = rng.choice(words)
+        if rng.random() < HALF:
+            await m.write(
+                w,
+                rng.getrandbits(32),
+                rng.choice([0xF, 0xF, 0x3, 0xC, 0x1, 0x8, 0x5]),
+            )
+        else:
+            await m.read(w, hold=rng.choice([0, 0, 0, 2]))
+    await flush(dut)
+    await m.check_chip()
+    for w in words:
+        await m.read(w)
+
+
 @cocotb.test()
 async def test_random_traffic(dut: Dut):
     """Faz leituras e escritas aleatórias em poucas linhas conflitantes.
@@ -238,22 +263,7 @@ async def test_random_traffic(dut: Dut):
     words: list[int] = []
     for b in base:
         words += [b, b + SAME_INDEX, b + 3 * SAME_INDEX]
-    for _ in range(300):
-        w = rng.choice(words)
-        if rng.random() < HALF:
-            await m.write(
-                w,
-                rng.getrandbits(32),
-                rng.choice([0xF, 0xF, 0x3, 0xC, 0x1, 0x8, 0x5]),
-            )
-        else:
-            await m.read(w, hold=rng.choice([0, 0, 0, 2]))
-    await flush(dut)
-    await m.check_chip()
-    # Após o flush as linhas estão limpas, e o mesmo tráfego lê os
-    # mesmos valores.
-    for w in words:
-        await m.read(w)
+    await random_traffic(dut, m, rng, words, 300)
 
 
 @cocotb.test()

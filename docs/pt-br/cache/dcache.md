@@ -143,13 +143,13 @@ O ciclo extra do load sem cache é o de `S_BY_GET`, que lê `i_d_rdata` um ciclo
 
 Cada palavra da linha é lida da RAM (`S_WB_RD` e `S_WB_CAP`, dois ciclos por palavra) e acumulada em um registrador de $32 L$ bits. O pedido de linha usa o endereço $\text{base} \,\Vert\, \text{tag} \,\Vert\, \text{índice} \,\Vert\, 0_B$, com a palavra 0 em `o_d_wdata`, as palavras 1 a 3 em `o_d_wdata_x` e, com `line_words` igual a 8, as palavras 4 a 7 em `o_d_wdata_y` e `o_d_line_wide` em 1. Ao receber `i_d_ready`, a linha fica limpa. Se a escrita de volta nasceu de um flush, a varredura segue; senão, segue o preenchimento.
 
-### 3.5.1. Linha de oito palavras
+### 3.6. Linha de oito palavras
 
 Com `line_words` igual a 8, a falta de uma linha da SDRAM é um único pedido de linha larga (`o_d_line` e `o_d_line_wide` em 1, endereço alinhado em 32 bytes), e o preenchimento grava as oito palavras (as quatro últimas vêm de `i_d_rdata_y`) em oito ciclos de `S_FILL_GET`. O custo fixo do pedido (ACTIVE, tRCD, latência CAS e travessia de clocks) é pago uma vez para 32 bytes, em vez de duas para os mesmos 32 bytes em duas linhas de 16 bytes, e a segunda metade da linha vem de graça para uma leitura sequencial.
 
 A FLASH não tem pedido de linha larga: uma falta numa linha da FLASH faz dois pedidos de linha de quatro palavras seguidos (`o_d_line_wide` em 0), a primeira metade em `base` e a segunda em `base + 16`, e a linha só é validada depois da segunda. O pulso `o_miss` sai uma vez por linha. A invalidação por região (3.7) e o endereço de linha passam a ser de 32 bytes.
 
-### 3.6. Flush e invalidate
+### 3.7. Flush e invalidate
 
 | Passo | Descrição |
 | :--- | :--- |
@@ -160,7 +160,7 @@ A FLASH não tem pedido de linha larga: uma falta numa linha da FLASH faz dois p
 
 A varredura de uma cache sem linhas sujas leva $3 \cdot 2^I$ ciclos, mais o ciclo de partida. Um novo `i_flush` durante a varredura agenda mais uma varredura. `i_invalidate` sozinho, sem `i_flush`, não tem efeito.
 
-### 3.7. Invalidação por região
+### 3.8. Invalidação por região
 
 Um pulso em `i_inval_region` derruba as linhas **limpas** dos endereços de `i_inval_first` a `i_inval_last`, que é o que o controlador de FLASH pede ao fim de um apagar ou gravar. A cache guarda a tag, não o endereço completo, então derruba por índice: toda linha limpa cujo índice contém algum endereço da região, inclusive a de outra região com o mesmo índice. Com $N$ linhas na região e $L$ linhas na cache, a região derruba as linhas de índice $i$ tais que
 
@@ -174,11 +174,11 @@ em que $i_{primeira}$ é o índice do endereço `i_inval_first`. Uma região com
 2. O pedido é registrado e aplicado no ciclo seguinte; nenhuma linha da região acerta a partir do terceiro ciclo depois do pulso.
 3. Um preenchimento em andamento cuja linha cai na região não valida a linha. O acesso que a pediu volta a `S_IDLE`, consulta de novo, falha e traz a linha outra vez, já com o dado novo.
 
-### 3.8. Pulso de falha
+### 3.9. Pulso de falha
 
 `o_miss` fica em 1 em `S_FILL_REQ`, um ciclo por preenchimento. Loads sem cache e escritas diretas não geram pulso.
 
-### 3.9. Fila de escrita
+### 3.10. Fila de escrita
 
 Com `write_buffer` maior que zero, um store que chega a `S_WT_REQ` entra numa fila de `write_buffer` palavras (endereço de memória, dado e habilita de bytes) e a máquina segue direto a `S_DONE`, sem esperar a memória. Um bloco de escrita da própria cache esvazia a fila na ordem, uma palavra por vez, no mesmo contrato de pedido e `i_d_ready` do lado da memória. Com a fila cheia, o store espera em `S_WT_REQ` uma vaga.
 
@@ -188,7 +188,7 @@ Com `write_buffer` maior que zero, um store que chega a `S_WT_REQ` entra numa fi
 | Flush | O flush só termina, e `o_busy` só cai, com a fila vazia |
 | Store com a fila livre | , no lugar de  + k0
 
-### 3.10. Memória interna
+### 3.11. Memória interna
 
 Com `scratch_kib` maior que zero, os endereços de `scratch_base_kib` a `scratch_base_kib + scratch_kib` KiB são atendidos por RAMs de bloco da própria cache, uma por faixa de byte, sem passar pela tag, pelas linhas nem pela memória. A janela é alinhada ao próprio tamanho, então a seleção compara só os bits do endereço acima do endereço de palavra. Em `S_LOOK` o acesso à janela tem prioridade sobre as demais decisões e vai a `S_DONE`; a leitura entrega a palavra lida das RAMs e a escrita fica registrada e é aplicada no ciclo seguinte, como a escrita de um acerto. A latência é a de um acerto, 2 ciclos.
 

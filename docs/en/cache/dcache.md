@@ -143,13 +143,13 @@ The extra cycle of the uncached load is `S_BY_GET`, which reads `i_d_rdata` one 
 
 Each word of the line is read from the RAM (`S_WB_RD` and `S_WB_CAP`, two cycles per word) and accumulated in a $32 L$-bit register. The line request uses the address $\text{base} \,\Vert\, \text{tag} \,\Vert\, \text{index} \,\Vert\, 0_B$, with word 0 on `o_d_wdata`, words 1 to 3 on `o_d_wdata_x` and, with `line_words` equal to 8, words 4 to 7 on `o_d_wdata_y` and `o_d_line_wide` at 1. On `i_d_ready`, the line becomes clean. If the write-back came from a flush, the sweep continues; otherwise the fill follows.
 
-### 3.5.1. Eight-word line
+### 3.6. Eight-word line
 
 With `line_words` equal to 8, a miss on an SDRAM line is a single wide line request (`o_d_line` and `o_d_line_wide` at 1, address aligned to 32 bytes), and the fill writes the eight words (the last four come from `i_d_rdata_y`) in eight cycles of `S_FILL_GET`. The fixed cost of the request (ACTIVE, tRCD, CAS latency and clock crossing) is paid once for 32 bytes, instead of twice for the same 32 bytes in two 16-byte lines, and the second half of the line comes free for a sequential read.
 
 The FLASH has no wide line request: a miss on a FLASH line makes two back-to-back line requests of four words (`o_d_line_wide` at 0), the first half at `base` and the second at `base + 16`, and the line is validated only after the second. The `o_miss` pulse comes once per line. The region invalidation (3.7) and the line address are now in units of 32 bytes.
 
-### 3.6. Flush and invalidate
+### 3.7. Flush and invalidate
 
 | Step | Description |
 | :--- | :--- |
@@ -160,7 +160,7 @@ The FLASH has no wide line request: a miss on a FLASH line makes two back-to-bac
 
 The sweep of a cache with no dirty lines takes $3 \cdot 2^I$ cycles, plus the start cycle. A new `i_flush` during the sweep schedules one more sweep. `i_invalidate` alone, without `i_flush`, has no effect.
 
-### 3.7. Region invalidation
+### 3.8. Region invalidation
 
 A pulse on `i_inval_region` drops the **clean** lines of the addresses from `i_inval_first` to `i_inval_last`, which is what the FLASH controller asks for at the end of an erase or program. The cache stores the tag, not the full address, so it drops by index: every clean line whose index holds some address of the region, including the one of another region with the same index. With $N$ lines in the region and $L$ lines in the cache, the region drops the lines of index $i$ such that
 
@@ -174,11 +174,11 @@ where $i_{first}$ is the index of the address `i_inval_first`. A region with `i_
 2. The request is registered and applied in the next cycle; no line of the region hits from the third cycle after the pulse.
 3. A fill in progress whose line falls in the region does not validate the line. The access that asked for it returns to `S_IDLE`, looks up again, misses and brings the line again, now with the new data.
 
-### 3.8. Miss pulse
+### 3.9. Miss pulse
 
 `o_miss` is at 1 in `S_FILL_REQ`, one cycle per fill. Uncached loads and write-through stores produce no pulse.
 
-### 3.9. Write queue
+### 3.10. Write queue
 
 With `write_buffer` above zero, a store that reaches `S_WT_REQ` enters a queue of `write_buffer` words (memory address, data and byte enables) and the machine goes straight to `S_DONE`, without waiting for the memory. A write block of the cache itself empties the queue in order, one word at a time, with the same request and `i_d_ready` contract of the memory side. With the queue full, the store waits in `S_WT_REQ` for a slot.
 
@@ -188,7 +188,7 @@ With `write_buffer` above zero, a store that reaches `S_WT_REQ` enters a queue o
 | Flush | The flush ends, and `o_busy` falls, only with the queue empty |
 | Store with the queue free | , instead of  + k0
 
-### 3.10. Internal memory
+### 3.11. Internal memory
 
 With `scratch_kib` above zero, the addresses from `scratch_base_kib` to `scratch_base_kib + scratch_kib` KiB are served by block RAMs of the cache itself, one per byte lane, without the tag, the lines or the memory. The window is aligned to its own size, so the selection compares only the address bits above the word address. In `S_LOOK` an access to the window has priority over the other decisions and goes to `S_DONE`; a read delivers the word read from the RAMs and a write is registered and applied in the next cycle, like the write of a hit. The latency is that of a hit, 2 cycles.
 
