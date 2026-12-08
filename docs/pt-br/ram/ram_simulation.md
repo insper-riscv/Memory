@@ -56,7 +56,7 @@ Um único processo carrega o arquivo e depois escreve o vetor, para o vetor ter 
 
 | Item | Descrição |
 | :--- | :--- |
-| Instanciado em | `src/simulation/modular/modular_sim_top.vhd` do repositório Insper-RISC-V, quando `ram_external` é falso, com `size_bytes` igual a `ram_size_bytes` e `ram_file` igual a `ram_file` |
+| Instanciado em | `src/simulation/modular_sim_top.vhd` do repositório Platform, instância `inst_ram`, quando `ram_external` é falso, com `size_bytes` igual a `ram_size_bytes` e `ram_file` igual a `ram_file` |
 | Endereço | `i_addr` recebe os bits 31 a 2 do endereço de byte da RAM do core |
 | Clock | `pll_clk_idexmem`, o mesmo dos estágios de instrução, execução e memória |
 | Biblioteca | usa `utils_pkg` de Common-Components, para `log2_exact`, que falha a elaboração se `size_bytes` não for potência de dois |

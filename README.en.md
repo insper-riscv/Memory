@@ -38,12 +38,13 @@ Memories of the RISC-V RV32 SoC: the memory blocks that the core reads and write
 | `src/ROM/Cyclone-V/` | Quartus IPs of the ROM, instances of `block_ram`: `BOOT_MEMORY` (programmed once), `FLASH` (the single dual-port copy of the internal FLASH, rewritten by the JTAG loader for each test) and `FLASH_STORE`, plus the Virtual JTAG shell of the loader (`flash_jtag_shell`, board only). They also simulate in GHDL through Intel's `altera_mf` models |
 | `src/ROM/MAX-10/` | Thin shell of the on-chip flash IP of the DE10-Lite (`max10_flash_ip`) and the script that generates it in Platform Designer (`max10_flash_core.tcl`); only Quartus builds it |
 | `src/ROM/Cyclone-IV-E/` | Thin shell of the Cyclone IV E ASMI block (`epcs_asmi_cyclone_iv_e`), which takes the SPI pins of `epcs_ctrl` to the configuration pins of the DE0-Nano and the DE2-115; only Quartus builds it (the Cyclone V one is in `Cyclone-V/`) |
-| `src/barramento/SoC/` | The two generic AXI4 bridges, which depend only on the memory contract of the core: the master (`axi_master_bridge`, from the core to an AXI4 slave) and the word slave (`axi_slave_word_bridge`, AXI4 in front of a memory), with the test system in `sim/`. The external interconnect, the AXI4 router and the peripheral bank decode the platform map and know the peripherals, so they live in Insper-RISC-V, in `src/interconnect/` |
+| `src/barramento/SoC/` | The two generic AXI4 bridges, which depend only on the memory contract of the core: the master (`axi_master_bridge`, from the core to an AXI4 slave) and the word slave (`axi_slave_word_bridge`, AXI4 in front of a memory), with the test system in `sim/`. The external interconnect, the AXI4 router and the peripheral bank decode the platform map and know the peripherals, so they live in the Platform repository, in `src/interconnect/` |
 | `src/tests/` | The SDRAM self test (`sdram_bist`), which drives the controller alone in quick, patterns, whole-chip sweep and random modes, and the system that wires it to the chip model (`sdram_bist_system`) |
 | `tests/python/` | Per-entity cocotb tests, in `unittests/{cache,ram,rom,barramento}`, and the catalog (`tests.json`) that drives them |
 | `tests/vhdl/` | Test benches of the SDRAM controller (`sdram_ctrl_tb`) and of the packages (`cache_pkg_tb`, `ram_pkg_tb` and `sim_util_pkg_tb`) |
 | `formal/` | SystemVerilog properties and proof scripts, one folder per block, and the engine aggregator ([documentation](docs/en/formal/formal.md)) |
-| `docs/pt-br/`, `docs/en/` | One document per component, grouped in `cache`, `ram`, `rom`, `sim`, and `barramento`, plus `contracts`, `formal`, and `bugs` |
+| `chips/` | One YAML file per memory chip that a board carries, with the timings of the controller ([catalog](docs/en/chips/catalogo.md)) |
+| `docs/pt-br/`, `docs/en/` | One document per component, grouped in `cache`, `block_ram`, `ram`, `rom`, `latency`, `sim`, and `barramento`, plus `chips`, `contracts`, `formal`, and `bugs` |
 
 ## 3. Memory Families
 

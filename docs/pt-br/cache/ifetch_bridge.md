@@ -56,7 +56,7 @@ O primeiro endereço fora do registrador, inclusive o alvo de um desvio, dispara
 O estágio de busca do núcleo não avança o PC enquanto a ponte não indica que a instrução é a do endereço corrente. A ponte compara o endereço de busca com o do registrador, de modo que `o_ready` obedece à equação abaixo, com $L = 4$ para `fetch_line` verdadeiro e $L = 2$ para falso.
 
 $$
-\text{o\_ready} = \text{ok} \wedge \text{i\_sel} \wedge (\text{i\_addr}_{31:L} = \text{fetch\_addr}_{31:L})
+\text{o\_ready} = \text{ok} \wedge \text{i\_sel} \wedge (\text{i\_addr}_{31 \ldots L} = \text{fetch\_addr}_{31 \ldots L})
 $$
 
 Como a comparação é combinacional sobre `i_addr`, `o_ready` cai no mesmo ciclo em que o PC sai da linha, e o núcleo nunca recebe a instrução do endereço anterior. Com `fetch_line` verdadeiro, `o_data` é a palavra de índice `i_addr(3:2)` da linha guardada.
