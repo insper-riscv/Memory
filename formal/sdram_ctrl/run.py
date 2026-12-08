@@ -55,33 +55,29 @@ def netlist(
     A espera de 200 us e o período de refresh encolhem para 6 e 24
     clocks; os tempos do chip continuam os do projeto.
     """
-    synchronizer = Path(
-        common.formal_vhdl(SYNCHRONIZER, f"synchronizer_{name}")
+    synchronizer = common.synchronizer_copy(SYNCHRONIZER, name)
+    spec = common.Netlist(
+        name,
+        "sdram_ctrl",
+        [
+            common.UTILS,
+            common.CONFIG,
+            SDRAM_PKG,
+            TIMING,
+            synchronizer,
+            vhdl,
+        ],
+        generics=[
+            f"-gtck_ps={options.clock_ps}",
+            f"-gdq_width={options.dq_width}",
+            f"-gcas_ck={options.cas_clocks}",
+            f"-gopen_page={str(options.open_page).lower()}",
+            "-ginit_cycles=6",
+            "-grefresh_cycles=24",
+        ],
+        exposed=[],
     )
-    common.synthesize(
-        BLOCK.out,
-        common.Netlist(
-            name,
-            "sdram_ctrl",
-            [
-                common.UTILS,
-                common.CONFIG,
-                SDRAM_PKG,
-                TIMING,
-                synchronizer,
-                vhdl,
-            ],
-            generics=[
-                f"-gtck_ps={options.clock_ps}",
-                f"-gdq_width={options.dq_width}",
-                f"-gcas_ck={options.cas_clocks}",
-                f"-gopen_page={str(options.open_page).lower()}",
-                "-ginit_cycles=6",
-                "-grefresh_cycles=24",
-            ],
-            exposed=[],
-        ),
-    )
+    common.synthesize(BLOCK.out, spec)
 
 
 def netlists() -> None:

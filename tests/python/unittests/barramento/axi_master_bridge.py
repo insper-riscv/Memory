@@ -16,6 +16,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal
+from tests.python.unittests.clocking import advance_once
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.ram.onchip_ram_port import drive
 
@@ -331,11 +332,7 @@ async def test_a_word_read_returns_the_word_on_the_advance(dut: Dut):
         if int(dut.o_ready.value):
             break
     check_equal(int(dut.o_rdata.value), word_at(BASE + 0x40), "old word")
-    dut.i_mem_advance.value = 1
-    await RisingEdge(dut.i_clk)
-    await Timer(SETTLE_NS, unit="ns")
-    dut.i_mem_advance.value = 0
-    dut.i_rden.value = 0
+    await advance_once(dut)
     check_equal(int(dut.o_rdata.value), word_at(BASE + 0x44))
     check_equal(slave.seen.problems, [])
 

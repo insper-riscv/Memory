@@ -6,12 +6,12 @@ leitura registrada.
 """
 
 import cocotb
-from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal, check_true
-from tests.python.unittests.clocking import settle, wait_clocks
+from tests.python.unittests.clocking import settle
 from tests.python.unittests.dut import Dut
+from tests.python.unittests.flashface import start as start_face
 
 FIRST = 24
 NEXT = 4
@@ -35,15 +35,8 @@ async def storage(dut: Dut):
 
 async def start(dut: Dut):
     """Inicia o clock e reinicia o DUT."""
-    cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
-    dut.i_rst.value = 1
-    dut.i_rden.value = 0
-    dut.i_line.value = 0
-    dut.i_advance.value = 0
-    dut.i_addr.value = 0
     dut.i_mem_data.value = 0
-    await wait_clocks(dut, 3)
-    dut.i_rst.value = 0
+    await start_face(dut)
     cocotb.start_soon(storage(dut))
 
 

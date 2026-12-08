@@ -202,14 +202,7 @@ MUTANTS = (
             "24",
             "-DDATA",
         ),
-        common.Mutant(
-            "fill_word_swapped",
-            's/i_d_rdata_x(XLEN - 1 downto 0)[[:space:]]*when cnt = "01" '
-            'else/i_d_rdata_x(2 * XLEN - 1 downto XLEN) when cnt = "01" '
-            "else/",
-            "24",
-            "-DDATA",
-        ),
+        common.fill_word_swapped("24", "-DDATA"),
         common.Mutant(
             "hit_ignores_tag",
             "s/hit     <= valid_rd and not rq_q when tag_rd = req_tag else "

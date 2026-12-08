@@ -28,6 +28,8 @@ FLUSH_LIMIT = 200_000  # Ciclos que um flush pode levar
 HIT_CLOCKS = 3  # Ciclos de um acerto da cache, no máximo
 
 LINE_WORDS = 4
+# Palavras que o tráfego aleatório de conflito percorre.
+TRAFFIC_BASE = [0x10, 0x11, 0x12, 0x13, 0x3FF, 0x400, 0xFFF]
 LINES = 256
 SAME_INDEX = (
     LINES * LINE_WORDS
@@ -247,16 +249,7 @@ async def test_random_traffic(dut: Dut):
     await begin(dut)
     m = Mirror(dut)
     rng = Prng(7)
-    base = [
-        0x000010,
-        0x000011,
-        0x000012,
-        0x000013,
-        0x000014,
-        0x0003FF,
-        0x000400,
-        0x000FFF,
-    ]
+    base = [*TRAFFIC_BASE[:4], 0x14, *TRAFFIC_BASE[4:]]
     words = conflict_words(base, SAME_INDEX)
     await random_traffic(dut, m, rng, words, 300)
 

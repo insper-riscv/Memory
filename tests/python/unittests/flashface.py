@@ -6,15 +6,20 @@ leitura e linha até o ready subir, o ready se mantém até o advance e
 o dado se mantém com ele.
 """
 
+from collections.abc import Callable
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
-from tests.python.unittests.checks import check_equal
+from tests.python.unittests.checks import Prng, check_equal
 from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 
 MASK32 = 0xFFFFFFFF
+WORD, LINE = 0, 1
+
+Expected = Callable[[Dut, int, int], list[int]]
 
 
 async def start(dut: Dut, period_ns: int = 10) -> None:
@@ -78,3 +83,58 @@ async def command(dut: Dut, op: int, addr: int = 0):
     await RisingEdge(dut.i_clk)
     dut.i_cmd_valid.value = 0
     await Timer(1, unit="ns")
+
+
+def generic(dut: Dut, name: str) -> int:
+    """Retorna um generic inteiro do projeto."""
+    return int(getattr(dut, name).value)
+
+
+async def release(dut: Dut) -> None:
+    """Solta o pedido e avança um clock."""
+    dut.i_rden.value = 0
+    dut.i_advance.value = 1
+    await RisingEdge(dut.i_clk)
+    dut.i_advance.value = 0
+    await Timer(1, unit="ns")
+
+
+def check_zero_answer(dut: Dut, line: int) -> None:
+    """Confere a resposta imediata e zerada fora da janela."""
+    check_equal(int(dut.o_ready.value), 1, "answers at once")
+    check_equal(int(dut.o_rdata.value), 0, "word 0 is zero")
+    if line:
+        check_equal(int(dut.o_rdata_x.value), 0, "words 1 to 3 are zero")
+
+
+async def check_lines(dut: Dut, expected: Expected, addrs: tuple[int, ...]):
+    """Lê uma linha em cada endereço e confere as palavras."""
+    for addr in addrs:
+        words, _ = await read(dut, addr, LINE)
+        check_equal(words, expected(dut, addr, LINE), f"line {addr:#x}")
+
+
+async def check_unaligned(dut: Dut, expected: Expected):
+    """Confere que o adaptador alinha endereços desalinhados."""
+    words, _ = await read(dut, 0x4C, LINE)
+    check_equal(words, expected(dut, 0x40, LINE), "unaligned line address")
+    words, _ = await read(dut, 0x4E, WORD)
+    check_equal(words, expected(dut, 0x4C, WORD), "unaligned word address")
+
+
+async def check_random(dut: Dut, expected: Expected, seed: int):
+    """Lê palavras e linhas em endereços aleatórios e confere."""
+    rng = Prng(seed)
+    window = generic(dut, "window_bytes")
+    for _ in range(24):
+        addr = rng.randrange(window)
+        line = rng.randrange(2)
+        words, _ = await read(dut, addr, line)
+        check_equal(words, expected(dut, addr, line), f"{addr:#x} {line}")
+
+
+def request_outside(dut: Dut, line: int) -> None:
+    """Pede uma palavra ou linha logo após o fim da janela."""
+    dut.i_addr.value = generic(dut, "window_bytes")
+    dut.i_line.value = line
+    dut.i_rden.value = 1

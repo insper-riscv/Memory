@@ -41,24 +41,19 @@ def netlist(vhdl: Path, name: str, variant: str = "") -> None:
     A cópia mostra também as saídas dos sincronizadores e o toggle do
     pedido.
     """
-    synchronizer = Path(
-        common.formal_vhdl(SYNCHRONIZER, f"synchronizer_{name}")
-    )
-    common.synthesize(
-        BLOCK.out,
-        common.Netlist(
-            name,
-            "sdram_cpu_bridge",
-            [common.UTILS, common.CONFIG, synchronizer, vhdl],
-            generics=GENERICS[variant],
-            exposed=["st:1", "ack_sync", "init_sync", "req_i"],
-            marker=(
-                "dbg_st",
-                "the netlist has no register named st: "
-                "the exposure did not apply",
-            ),
+    synchronizer = common.synchronizer_copy(SYNCHRONIZER, name)
+    spec = common.Netlist(
+        name,
+        "sdram_cpu_bridge",
+        [common.UTILS, common.CONFIG, synchronizer, vhdl],
+        generics=GENERICS[variant],
+        exposed=["st:1", "ack_sync", "init_sync", "req_i"],
+        marker=(
+            "dbg_st",
+            "the netlist has no register named st: the exposure did not apply",
         ),
     )
+    common.synthesize(BLOCK.out, spec)
 
 
 def netlists() -> None:

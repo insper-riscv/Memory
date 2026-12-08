@@ -2,7 +2,12 @@
 
 import cocotb
 
-from tests.python.unittests.block_ram.common import cycle, read_both_ports
+from tests.python.unittests.block_ram.common import (
+    cycle,
+    drive_read,
+    read_both_ports,
+    write_b,
+)
 from tests.python.unittests.block_ram.rom import WORDS
 from tests.python.unittests.checks import check_equal
 from tests.python.unittests.dut import Dut
@@ -35,14 +40,8 @@ async def both_ports_start_with_the_mif(dut: Dut) -> None:
 @cocotb.test()
 async def the_loader_write_reaches_the_fetch_port(dut: Dut) -> None:
     """Lê na porta A o que a porta B escreveu, como o carregador."""
-    idle(dut)
-    dut.i_address_b.value = 9
-    dut.i_data_b.value = 0x600DF00D
-    dut.i_wren_b.value = 1
-    await cycle(dut)
-    idle(dut)
-    dut.i_address_a.value = 9
-    dut.i_rden_a.value = 1
+    await write_b(dut, 9, 0x600DF00D, idle)
+    drive_read(dut, "a", 9)
     await cycle(dut)
     check_equal(int(dut.o_q_a.value), 0x600DF00D, "busca")
     check_equal(await read_b(dut, 9), 0x600DF00D, "dado")

@@ -26,3 +26,37 @@ async def count_misses(dut: Dut, cycles: int) -> int:
         await settle(dut)
         seen += int(dut.o_miss.value)
     return seen
+
+
+async def release_reset(dut: Dut) -> None:
+    """Segura o reset por três clocks, o solta e espera mais três."""
+    await wait_clocks(dut, 3)
+    dut.i_rst.value = 0
+    await wait_clocks(dut, 3)
+
+
+async def wait_ready(dut: Dut, addr: int, timeout: int) -> int:
+    """Espera o o_ready e devolve os clocks que levou."""
+    for n in range(1, timeout):
+        await settle(dut)
+        if int(dut.o_ready.value) == 1:
+            return n
+    raise AssertionError(f"no ready for {addr:#x}")
+
+
+async def advance_once(dut: Dut) -> None:
+    """Avança o pipeline por uma borda e solta o pedido."""
+    dut.i_mem_advance.value = 1
+    await RisingEdge(dut.i_clk)
+    await Timer(SETTLE_NS, unit="ns")
+    dut.i_mem_advance.value = 0
+    dut.i_rden.value = 0
+
+
+async def pulse_inval_region(dut: Dut, first: int, last: int) -> None:
+    """Levanta a invalidação da região por um ciclo."""
+    dut.i_inval_first.value = first
+    dut.i_inval_last.value = last
+    dut.i_inval_region.value = 1
+    await RisingEdge(dut.i_clk)
+    dut.i_inval_region.value = 0

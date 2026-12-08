@@ -17,6 +17,7 @@ from cocotb.triggers import RisingEdge, Timer
 from tests.python.unittests.checks import Prng, check_equal, check_true
 from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
+from tests.python.unittests.ram.sdram_helpers import merge
 
 CLK_NS = 10
 TIMEOUT = 300  # Ciclos de clock que um comando pode levar.
@@ -34,15 +35,6 @@ HOLD = 0b10000
 ALL = 0xF
 FILL_VALUE = 0xFEEDF00D
 FILL_COUNT = 5
-
-
-def merge(old: int, new: int, be: int) -> int:
-    """Mescla bytes novos em uma palavra antiga por byte enable."""
-    out = old
-    for i in range(4):
-        if (be >> i) & 1:
-            out = (out & ~(0xFF << (8 * i))) | (new & (0xFF << (8 * i)))
-    return out
 
 
 @dataclass(eq=False)

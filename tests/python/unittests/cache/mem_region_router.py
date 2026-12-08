@@ -179,6 +179,15 @@ class RequestOptions:
 REQUEST_DEFAULT = RequestOptions()
 
 
+async def advance_release(dut: Dut) -> None:
+    """Avança um ciclo e solta o pedido."""
+    dut.i_advance.value = 1
+    await settle(dut)
+    dut.i_rden.value = 0
+    dut.i_wren.value = 0
+    dut.i_advance.value = 0
+
+
 async def request(
     dut: Dut,
     addr: int,
@@ -202,13 +211,15 @@ async def request(
         await settle(dut)
         if int(dut.o_ready.value) == 1:
             r, rx = int(dut.o_rdata.value), int(dut.o_rdata_x.value)
-            dut.i_advance.value = 1
-            await settle(dut)
-            dut.i_rden.value = 0
-            dut.i_wren.value = 0
-            dut.i_advance.value = 0
+            await advance_release(dut)
             return r, rx, n
     raise AssertionError(f"no ready for {addr:#x}")
+
+
+async def read_line(dut: Dut, addr: int) -> list[int]:
+    """Lê uma linha e a devolve como quatro palavras."""
+    r, rx, _ = await request(dut, addr, options=RequestOptions(rd=1, line=1))
+    return [r, rx & 0xFFFFFFFF, (rx >> 32) & 0xFFFFFFFF, rx >> 64]
 
 
 def line_words(tag: int, base: int) -> list[int]:
@@ -220,24 +231,23 @@ def line_words(tag: int, base: int) -> list[int]:
 async def test_line_read_goes_to_the_sdram(dut: Dut):
     """Verifica que a leitura de linha vai à sdram."""
     s, f = await start(dut)
-    r, rx, _ = await request(
-        dut, SDRAM + 0x1230, options=RequestOptions(rd=1, line=1)
-    )
-    got = [r, rx & 0xFFFFFFFF, (rx >> 32) & 0xFFFFFFFF, rx >> 64]
+    got = await read_line(dut, SDRAM + 0x1230)
     check_equal(got, line_words(0x11110000, SDRAM + 0x1230))
     check_true(len(s.requests) == 1 and f.requests == [])
+
+
+async def check_flash_line(dut: Dut, flash: int):
+    """Confere que uma leitura de linha na flash só chega à flash."""
+    s, f = await start(dut)
+    got = await read_line(dut, flash + 0x400)
+    check_equal(got, line_words(0x22220000, flash + 0x400))
+    check_true(len(f.requests) == 1 and s.requests == [])
 
 
 @cocotb.test()
 async def test_line_read_goes_to_the_flash(dut: Dut):
     """Verifica que a leitura de linha vai à flash."""
-    s, f = await start(dut)
-    r, rx, _ = await request(
-        dut, FLASH + 0x400, options=RequestOptions(rd=1, line=1)
-    )
-    got = [r, rx & 0xFFFFFFFF, (rx >> 32) & 0xFFFFFFFF, rx >> 64]
-    check_equal(got, line_words(0x22220000, FLASH + 0x400))
-    check_true(len(f.requests) == 1 and s.requests == [])
+    await check_flash_line(dut, FLASH)
 
 
 @cocotb.test()

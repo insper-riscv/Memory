@@ -13,6 +13,7 @@ import cocotb
 
 from tests.python.unittests.cache.data_cache import (
     SAME_INDEX,
+    TRAFFIC_BASE,
     Mirror,
     begin,
 )
@@ -78,16 +79,7 @@ async def test_random_traffic_keeps_the_chip_current(dut: Dut):
     await begin(dut)
     m = Mirror(dut)
     rng = Prng(11)
-    base = [
-        0x000010,
-        0x000011,
-        0x000012,
-        0x000013,
-        0x0003FF,
-        0x000400,
-        0x000FFF,
-    ]
-    words = conflict_words(base, SAME_INDEX)
+    words = conflict_words(TRAFFIC_BASE, SAME_INDEX)
     for i in range(300):
         await random_step(m, rng, words, (0, 0, 2))
         if i % FLUSH_EVERY == FLUSH_EVERY - 1:

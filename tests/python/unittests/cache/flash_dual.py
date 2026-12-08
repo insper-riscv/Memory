@@ -11,7 +11,7 @@ from cocotb.triggers import RisingEdge, Timer
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.clocking import settle
 from tests.python.unittests.dut import Dut
-from tests.python.unittests.flashface import command
+from tests.python.unittests.flashface import command, release
 from tests.python.unittests.startup import flash_idle, reset
 
 WREN, ERASE, PROGRAM = 1, 2, 3
@@ -47,11 +47,7 @@ async def read_line(dut: Dut, addr: int, timeout: int = 200):
             x = int(dut.o_rdata_x.value)
             words = [int(dut.o_rdata.value)]
             words += [(x >> (32 * i)) & 0xFFFFFFFF for i in range(3)]
-            dut.i_rden.value = 0
-            dut.i_advance.value = 1
-            await RisingEdge(dut.i_clk)
-            dut.i_advance.value = 0
-            await Timer(1, unit="ns")
+            await release(dut)
             return words
     raise AssertionError(f"no line for {addr:#x}")
 

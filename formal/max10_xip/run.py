@@ -150,10 +150,14 @@ EXPECTATIONS = (
 )
 
 
-TUNE = common.Tuning(mutant_suffix=".v")
-adapted = common.plain(netlist)
 PLAN = common.Plan(
-    BLOCK, netlists, adapted, PROOFS, MUTANTS, EXPECTATIONS, TUNE
+    expectations=EXPECTATIONS,
+    mutants=MUTANTS,
+    tuning=common.Tuning(mutant_suffix=".v"),
+    proofs=PROOFS,
+    mutant_netlist=common.plain(netlist),
+    netlists=netlists,
+    block=BLOCK,
 )
 
 

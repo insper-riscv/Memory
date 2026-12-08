@@ -18,6 +18,7 @@ from tests.python.unittests.ram.ram_chip import (
     BASE,
     line_roundtrip,
     load,
+    prime_two_words,
     store,
 )
 
@@ -139,10 +140,7 @@ async def test_a_line_write_keeps_the_masked_bytes(dut: Dut):
 async def test_the_read_data_changes_on_advance(dut: Dut):
     """Verifica que o ready se mantém e o dado só muda no advance."""
     await start(dut)
-    await store(dut, BASE + 0x10, 0x1111)
-    await store(dut, BASE + 0x14, 0x2222)
-    first, _, _ = await load(dut, BASE + 0x10)
-    check_equal(first, 0x1111)
+    await prime_two_words(dut)
     ready, held, after = await stall_then_advance(dut, BASE + 0x14, 20)
     check_equal(ready, 1, "ready waits for advance")
     check_equal(held, 0x1111, "the old word until advance")

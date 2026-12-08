@@ -5,58 +5,30 @@ latência variável.
 
 """
 
-from dataclasses import dataclass, field
-
 import cocotb
 from cocotb.triggers import RisingEdge
 
+from tests.python.unittests.cache.fetch_port import fetch
+from tests.python.unittests.cache.line_memory import (
+    LAT,
+    LineMemory,
+    fetch_each,
+    fetch_run,
+    word,
+)
 from tests.python.unittests.checks import check_equal, check_true
-from tests.python.unittests.clocking import count_misses, settle, wait_clocks
+from tests.python.unittests.clocking import (
+    count_misses,
+    pulse_inval_region,
+    settle,
+    wait_clocks,
+)
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.startup import fetch_idle, reset
 
 BASE = 0x40000000
-LAT = 5
 SETTLE = 6  # Ciclos após o pulso até as linhas sumirem
 SWEEP = 270  # Ciclos da varredura que zera a validade de 256 linhas
-
-
-def word(addr: int, version: int = 0) -> int:
-    """Devolve o conteúdo do modelo de memória em um endereço."""
-    return ((addr * 2654435761) ^ (0xA5A50000 + version)) & 0xFFFFFFFF
-
-
-@dataclass(eq=False)
-class Memory:
-    """Responde a cada pedido de linha após uma latência e os conta.
-
-    O modelo se liga ao DUT.
-    """
-
-    dut: Dut
-    latency: int = LAT
-    version: int = field(init=False, default=0)
-    requests: list[int] = field(init=False, default_factory=list[int])
-
-    async def run(self):
-        """Dirige o lado escravo da porta, ciclo a ciclo."""
-        dut = self.dut
-        dut.i_d_ready.value = 0
-        while True:
-            await RisingEdge(dut.i_clk)
-            if int(dut.o_d_rden.value) == 1 and int(dut.o_d_line.value) == 1:
-                addr = int(dut.o_d_addr.value)
-                self.requests.append(addr)
-                for _ in range(self.latency):
-                    await RisingEdge(dut.i_clk)
-                words = [word(addr + 4 * i, self.version) for i in range(4)]
-                dut.i_d_rdata.value = words[0]
-                dut.i_d_rdata_x.value = (
-                    words[1] | (words[2] << 32) | (words[3] << 64)
-                )
-                dut.i_d_ready.value = 1
-                await RisingEdge(dut.i_clk)
-                dut.i_d_ready.value = 0
 
 
 async def start(dut: Dut):
@@ -64,7 +36,7 @@ async def start(dut: Dut):
     # O mesmo clock nas duas entradas: o comportamento é o de um clock
     # só.
     await reset(dut, fetch_idle(BASE), also=[dut.i_clk_cpu])
-    mem = Memory(dut)
+    mem = LineMemory(dut)
     cocotb.start_soon(mem.run())
     dut.i_sel.value = 0
     for _ in range(
@@ -73,21 +45,6 @@ async def start(dut: Dut):
         await RisingEdge(dut.i_clk)
     dut.i_sel.value = 1
     return mem
-
-
-async def fetch(dut: Dut, addr: int, timeout: int = 600):
-    """Segura o addr até o ready, como faz o núcleo.
-
-    Devolve (dado, ciclos esperados).
-
-    """
-    dut.i_addr.value = addr
-    dut.i_sel.value = 1
-    for n in range(timeout):
-        await settle(dut)
-        if int(dut.o_ready.value) == 1:
-            return int(dut.o_data.value), n
-    raise AssertionError(f"no ready for {addr:#x} after {timeout} clocks")
 
 
 @cocotb.test()
@@ -112,10 +69,7 @@ async def test_miss_then_hits_in_the_line(dut: Dut):
 async def test_sequential_code_across_lines(dut: Dut):
     """Verifica o código sequencial através das linhas."""
     mem = await start(dut)
-    for i in range(64):
-        a = BASE + 4 * i
-        data, _ = await fetch(dut, a)
-        check_equal(data, word(a), f"{a:#x}")
+    await fetch_run(dut, BASE, 64)
     check_equal(len(mem.requests), 16)
     check_equal(mem.requests, [BASE + 16 * k for k in range(16)])
 
@@ -125,9 +79,7 @@ async def test_conflict_evicts_the_line(dut: Dut):
     """Verifica que um conflito remove a linha."""
     mem = await start(dut)
     a, b = BASE + 0x040, BASE + 0x040 + 0x1000  # Mesmo índice, tag diferente
-    for addr in (a, b, a):
-        data, _ = await fetch(dut, addr)
-        check_equal(data, word(addr))
+    await fetch_each(dut, (a, b, a))
     check_equal(mem.requests, [a & ~0xF, b & ~0xF, a & ~0xF])
 
 
@@ -283,7 +235,7 @@ async def test_one_miss_pulse_per_filled_line(dut: Dut):
     )
 
 
-async def pulse_region(dut: Dut, mem: Memory, first: int, last: int):
+async def pulse_region(dut: Dut, mem: LineMemory, first: int, last: int):
     """Levanta a invalidação da região por um ciclo e espera assentar.
 
     Os pedidos da memória são contados a partir do pulso. O núcleo
@@ -291,16 +243,12 @@ async def pulse_region(dut: Dut, mem: Memory, first: int, last: int):
     buscada de novo enquanto as linhas assentam.
     """
     del mem.requests[:]
-    dut.i_inval_first.value = first
-    dut.i_inval_last.value = last
-    dut.i_inval_region.value = 1
-    await RisingEdge(dut.i_clk)
-    dut.i_inval_region.value = 0
+    await pulse_inval_region(dut, first, last)
     for _ in range(SETTLE + SWEEP):
         await RisingEdge(dut.i_clk)
 
 
-async def refetch(dut: Dut, mem: Memory, addrs: list[int]):
+async def refetch(dut: Dut, mem: LineMemory, addrs: list[int]):
     """Busca cada endereço e devolve as palavras e os pedidos."""
     words = [(await fetch(dut, a))[0] for a in addrs]
     return words, sorted(mem.requests)

@@ -16,6 +16,7 @@ from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
+from tests.python.unittests.ram.sdram_helpers import controller_request
 
 MEM_PS = 7000  # 142,857 MHz.
 CPU_50_PS = 20000  # Um core de 50 MHz.
@@ -52,16 +53,9 @@ class Controller:
             if req == last:
                 continue
             last = req
-            addr = int(dut.o_c_addr.value)
-            self.seen.append(
-                (
-                    int(dut.o_c_we.value),
-                    addr,
-                    int(dut.o_c_wdata.value),
-                    int(dut.o_c_be.value),
-                    int(dut.o_c_line.value),
-                )
-            )
+            request = controller_request(dut)
+            self.seen.append(request)
+            addr = request[1]
             for _ in range(CONTROLLER_DELAY):
                 await Timer(MEM_PS, unit="ps")
             dut.i_c_rdata.value = word_of(addr)
