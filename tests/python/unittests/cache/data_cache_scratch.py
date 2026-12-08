@@ -12,7 +12,11 @@ import cocotb
 from tests.python.unittests.cache.data_cache import Mirror, begin, flush
 from tests.python.unittests.checks import Prng, check_equal, check_true
 from tests.python.unittests.dut import Dut
-from tests.python.unittests.ram.sdram_helpers import access, model_word
+from tests.python.unittests.ram.sdram_helpers import (
+    AccessOptions,
+    access,
+    model_word,
+)
 
 SCRATCH_WORD = 0x2000  # Primeira palavra da janela (0x8000 / 4)
 SCRATCH_WORDS = 1024  # Palavras da janela (4 KiB)
@@ -53,7 +57,9 @@ async def test_byte_enables_and_every_word(dut: Dut):
     for w in range(0, SCRATCH_WORDS, 7):
         v = rng.getrandbits(32)
         be = rng.choice([0x1, 0x2, 0x4, 0x8, 0x3, 0xC, 0xA])
-        await access(dut, True, SCRATCH_WORD + w, v, be)
+        await access(
+            dut, True, SCRATCH_WORD + w, v, options=AccessOptions(be=be)
+        )
         old = mem[w]
         for b in range(4):
             if be >> b & 1:

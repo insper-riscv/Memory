@@ -11,6 +11,7 @@ e 48 MiB.
 import cocotb
 
 from tests.python.unittests.cache.mem_region_router import (
+    RequestOptions,
     line_words,
     request,
     start,
@@ -38,7 +39,9 @@ async def test_reads_across_the_whole_flash_reach_the_chip(dut: Dut):
     base, end = edges(dut)
     probes = [base, base + MIB, end // 2, end - LINE]
     for addr in probes:
-        r, rx, _ = await request(dut, addr, rd=1, line=1)
+        r, rx, _ = await request(
+            dut, addr, options=RequestOptions(rd=1, line=1)
+        )
         got = [r, rx & 0xFFFFFFFF, (rx >> 32) & 0xFFFFFFFF, rx >> 64]
         check_equal(got, line_words(0x22220000, addr), f"{addr:#x}")
     check_equal([a for a, _, _ in f.requests], probes)
@@ -51,8 +54,8 @@ async def test_the_edges_of_the_region(dut: Dut):
     s, f = await start(dut)
     base, end = edges(dut)
     below, above = base - LINE, end
-    await request(dut, below, rd=1, line=1)
-    await request(dut, above, rd=1, line=1)
+    await request(dut, below, options=RequestOptions(rd=1, line=1))
+    await request(dut, above, options=RequestOptions(rd=1, line=1))
     check_equal([a for a, _, _ in s.requests], [below, above])
     check_equal(f.requests, [], "nothing went to the FLASH")
 
@@ -63,5 +66,5 @@ async def test_a_store_is_absorbed_anywhere_in_the_flash(dut: Dut):
     s, f = await start(dut)
     base, end = edges(dut)
     for addr in (base + 0x40, base + 2 * MIB, end - 0x40):
-        await request(dut, addr, wr=1)
+        await request(dut, addr, options=RequestOptions(wr=1))
     check_true(s.requests == [] and f.requests == [], "a store got out")
