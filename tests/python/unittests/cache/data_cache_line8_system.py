@@ -58,6 +58,10 @@ class Commands:
             elif cmd == "0100":
                 self.write += 1
 
+    def counts(self) -> tuple[int, int, int]:
+        """Devolve as contagens de ACTIVE, de leituras e de escritas."""
+        return self.active, self.read, self.write
+
     def stop(self):
         """Para o monitor."""
         self.task.cancel()

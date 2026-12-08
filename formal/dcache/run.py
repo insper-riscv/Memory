@@ -13,8 +13,9 @@ cache tem duas linhas de 128 bits (size_bits = 256): a lógica não
 depende do tamanho. As provas rodam para cada largura da janela de tag
 em FORMAL_WINDOWS (padrão "26 27": 64 MiB e 128 MiB) e para cada
 número de palavras da linha em FORMAL_LINES (padrão "4 8": linhas de
-16 e de 32 bytes; com 8 a cache tem duas linhas de 256 bits, size_bits =
-512); os mutantes rodam na largura padrão, com linhas de quatro palavras.
+16 e de 32 bytes; com 8 a cache tem duas linhas de 256 bits, com
+size_bits = 512); os mutantes rodam na largura padrão, com linhas de
+quatro palavras.
 """
 
 import os
