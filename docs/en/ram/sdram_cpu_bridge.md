@@ -138,10 +138,6 @@ The formal proof in `formal/sdram_cpu_bridge` checks the address with the defaul
 
 The instruction instance uses the same description as the data instance, and only the window test drives it.
 
-## 6. Wide line of eight words
-
-The generic `line_words` (4 or 8, default 4) enables the wide line request of eight words aligned to 32 bytes, asked with `line` together with `line_wide`, with words 4 to 7 on the `_y` signals (128 data bits and 16 byte-enable bits, word 4 in the lowest bits). With `line_words` equal to 4, no register or logic for the `_y` signals is generated and the behavior is the usual one. The core side gains `i_line_wide`, `i_wdata_y`, `i_byteena_y` and `o_rdata_y`, and the controller side `o_c_line_wide`, `o_c_wdata_y`, `o_c_be_y` and `i_c_rdata_y`, with the same contract as extra words 1 to 3 (`rdata_y` changes only on `mem_advance`).
-
 ---
 
 Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

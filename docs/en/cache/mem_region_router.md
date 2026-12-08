@@ -137,10 +137,6 @@ The tests are cocotb tests in `tests/python/unittests/cache`, registered in `tes
 | `MemRegionRouterWindow16`, `MemRegionRouterWindow32` and `MemRegionRouterWindow48` | [mem_region_router_window.py](../../../tests/python/unittests/cache/mem_region_router_window.py) | FLASH of 16, 32 and 48 MiB from 4 KiB, with `flash_window_kib` equal to the size of the region; a read at the first line, above 1 MiB, in the middle and at the last line reaches the chip, the edges of the region go to the SDRAM or to the FLASH by side, and a high store to the FLASH is absorbed |
 | `FlashPath` | [flash_path.py](../../../tests/python/unittests/cache/flash_path.py) | Two routers, the icache, the arbiter and the chip together; a FLASH store never reaches the chip, a read beyond the window returns zero without touching the chip, SDRAM requests do not touch the FLASH path |
 
-## 6. Wide line of eight words
-
-The generic `line_words` (4 or 8, default 4) enables the wide line request of eight words aligned to 32 bytes, asked with `line` together with `line_wide`, with words 4 to 7 on the `_y` signals (128 data bits and 16 byte-enable bits, word 4 in the lowest bits). With `line_words` equal to 4, no register or logic for the `_y` signals is generated and the behavior is the usual one. The wide line request goes only to the SDRAM (`o_s_line_wide`, `o_s_wdata_y`, `i_s_rdata_y`); the FLASH never receives it, because the dcache fetches a FLASH line in two four-word requests. `o_rdata_y` is zero for the FLASH and for the local access.
-
 ---
 
 Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

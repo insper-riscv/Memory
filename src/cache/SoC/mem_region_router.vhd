@@ -43,9 +43,7 @@ entity mem_region_router is
         -- Tamanho, em KiB, da janela que o chip da FLASH atende a partir da base; a leitura além dela devolve zero.
         flash_window_kib : natural := 1024;
         -- O dado lido segue a região do último pedido concluído, e não o endereço atual (mestre sem cache de dados).
-        hold_rdata     : boolean := false;
-        -- Palavras de uma linha larga: 4 (sem a passagem dos sinais _y) ou 8 (a linha larga vai à SDRAM).
-        line_words     : positive range 4 to 8 := 4
+        hold_rdata     : boolean := false
     );
     port (
         -- Clock do módulo.
@@ -67,10 +65,6 @@ entity mem_region_router is
         i_line    : in    std_logic;
         -- Mestre: palavras 1 a 3 do dado de escrita da linha.
         i_wdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
-        -- Mestre: pedido de linha larga de oito palavras ('1', junto com i_line); vai só à SDRAM.
-        i_line_wide : in    std_logic                     := '0';
-        -- Mestre: palavras 4 a 7 do dado de escrita da linha larga.
-        i_wdata_y : in    std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
         -- Mestre: o pedido foi consumido neste ciclo.
         i_advance : in    std_logic;
         -- Mestre: pedido concluído, o dado lido é válido ('1').
@@ -79,8 +73,6 @@ entity mem_region_router is
         o_rdata   : out   word_st;
         -- Mestre: palavras 1 a 3 da linha lida.
         o_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
-        -- Mestre: palavras 4 a 7 da linha larga lida (só da SDRAM).
-        o_rdata_y : out   std_logic_vector(4 * XLEN - 1 downto 0);
 
         -- SDRAM: endereço do pedido.
         o_s_addr    : out   addr_st;
@@ -96,12 +88,6 @@ entity mem_region_router is
         o_s_line    : out   std_logic;
         -- SDRAM: palavras 1 a 3 do dado de escrita da linha.
         o_s_wdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
-        -- SDRAM: pedido de linha larga de oito palavras.
-        o_s_line_wide : out   std_logic;
-        -- SDRAM: palavras 4 a 7 do dado de escrita da linha larga.
-        o_s_wdata_y : out   std_logic_vector(4 * XLEN - 1 downto 0);
-        -- SDRAM: palavras 4 a 7 da linha larga lida.
-        i_s_rdata_y : in    std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
         -- SDRAM: o pedido foi consumido (só para endereços da SDRAM).
         o_s_advance : out   std_logic;
         -- SDRAM: pedido concluído.
@@ -164,16 +150,6 @@ begin
     o_s_wren    <= i_wren and not is_flash;
     o_s_line    <= i_line;
     o_s_wdata_x <= i_wdata_x;
-
-    gen_wide_s : if line_words = 8 generate
-        o_s_line_wide <= i_line_wide;
-        o_s_wdata_y   <= i_wdata_y;
-    end generate gen_wide_s;
-
-    gen_no_wide_s : if line_words = 4 generate
-        o_s_line_wide <= '0';
-        o_s_wdata_y   <= (others => '0');
-    end generate gen_no_wide_s;
     o_s_advance <= i_advance and not is_flash;
 
     o_f_addr    <= i_addr;
@@ -191,14 +167,6 @@ begin
     o_rdata_x <= (others => '0') when rd_local = '1' else
                  i_f_rdata_x when rd_flash = '1' else
                  i_s_rdata_x;
-
-    gen_rdata_y : if line_words = 8 generate
-        o_rdata_y <= (others => '0') when rd_local = '1' or rd_flash = '1' else i_s_rdata_y;
-    end generate gen_rdata_y;
-
-    gen_no_rdata_y : if line_words = 4 generate
-        o_rdata_y <= (others => '0');
-    end generate gen_no_rdata_y;
 
     -- O dado lido segue o endereço atual.
 

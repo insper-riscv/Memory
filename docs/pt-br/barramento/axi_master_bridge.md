@@ -145,10 +145,6 @@ A prova formal usa o netlist sintetizado do VHDL, trata o core e o escravo como 
 
 A prova de segurança é por indução sem limite de profundidade. Sete cenários de cobertura (leitura e escrita de palavra e de linha, W ainda oferecido depois de AW aceito, AW ainda oferecido depois de W aceito e resposta de erro) precisam ser alcançáveis, e seis mutantes do VHDL precisam falhar (B aceito sem esperar AW e W, `wstrb` errado, W sem esperar `wready`, `ready` sem `i_mem_advance`, `wlast` sempre em `'1'` e `arlen` errado). O método geral está em [formal.md](../formal/formal.md).
 
-## 6. Linha larga de oito palavras
-
-O generic `line_words` (4 ou 8, padrão 4) habilita o pedido de linha larga de oito palavras alinhadas em 32 bytes, pedido por `line` junto com `line_wide`, com as palavras 4 a 7 nos sinais `_y` (128 bits de dado e 16 de habilita de bytes, a palavra 4 nos bits mais baixos). Com `line_words` igual a 4, nenhum registrador nem lógica dos sinais `_y` é gerado e o comportamento é o de sempre. Um acesso com `i_line_wide` é uma rajada INCR de oito beats (`awlen` e `arlen` iguais a 7). As portas novas são `i_line_wide`, `i_wdata_y`, `i_byteena_y` e `o_rdata_y`.
-
 ---
 
 Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

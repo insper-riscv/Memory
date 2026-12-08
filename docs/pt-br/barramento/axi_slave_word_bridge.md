@@ -142,10 +142,6 @@ A prova formal trata o mestre AXI4 e a memória como entradas livres sujeitas a 
 
 A prova de segurança é limitada a 55 clocks a partir do reset, o que cobre transações de até quatro beats. O conteúdo que chega à memória é verificado pelo teste de sistema acima, e não pela prova. Seis cenários de cobertura precisam ser alcançáveis (escrita e leitura de quatro beats, escrita e leitura recusadas, escrita de dois beats por palavra e uma leitura que espera uma escrita), e seis mutantes do VHDL precisam falhar (leitura que passa na frente da escrita, AW aceito duas vezes, `rlast` adiantado, endereço não alinhado atendido, resposta sem esperar `bready` e avanço sem `i_ready`). O método geral está em [formal.md](../formal/formal.md).
 
-## 6. Linha larga de oito palavras
-
-O generic `line_words` (4 ou 8, padrão 4) habilita o pedido de linha larga de oito palavras alinhadas em 32 bytes, pedido por `line` junto com `line_wide`, com as palavras 4 a 7 nos sinais `_y` (128 bits de dado e 16 de habilita de bytes, a palavra 4 nos bits mais baixos). Com `line_words` igual a 4, nenhum registrador nem lógica dos sinais `_y` é gerado e o comportamento é o de sempre. Uma rajada INCR de oito beats alinhada em 32 bytes vira um acesso de linha larga da memória (`o_line` e `o_line_wide` em 1, com `o_wdata_y`, `o_byteena_y` e `i_rdata_y`); sem o generic, ou com outro alinhamento, a rajada de oito beats é atendida como oito acessos de palavra.
-
 ---
 
 Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).
