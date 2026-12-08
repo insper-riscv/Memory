@@ -8,9 +8,10 @@ latência variável.
 from dataclasses import dataclass, field
 
 import cocotb
-from cocotb.triggers import RisingEdge, Timer
+from cocotb.triggers import RisingEdge
 
 from tests.python.unittests.checks import check_equal, check_true
+from tests.python.unittests.clocking import count_misses, settle, wait_clocks
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.startup import fetch_idle, reset
 
@@ -83,8 +84,7 @@ async def fetch(dut: Dut, addr: int, timeout: int = 600):
     dut.i_addr.value = addr
     dut.i_sel.value = 1
     for n in range(timeout):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         if int(dut.o_ready.value) == 1:
             return int(dut.o_data.value), n
     raise AssertionError(f"no ready for {addr:#x} after {timeout} clocks")
@@ -138,8 +138,7 @@ async def test_not_selected_never_hits_or_fills(dut: Dut):
     dut.i_addr.value = 0x00000100
     dut.i_sel.value = 0
     for _ in range(40):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         check_equal(int(dut.o_ready.value), 0)
     check_equal(mem.requests, [])
 
@@ -192,8 +191,7 @@ async def test_address_change_during_a_fill(dut: Dut):
     await start(dut)
     a, b = BASE + 0x500, BASE + 0x900
     dut.i_addr.value = a
-    for _ in range(4):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 4)
     data, _ = await fetch(
         dut, b
     )  # Um desvio moveu o PC enquanto a linha de a chegava
@@ -270,16 +268,6 @@ async def test_invalidate_drops_the_lines_of_both_regions(dut: Dut):
         data, _ = await fetch(dut, a)
         check_equal(data, word(a, 1))
     check_equal(len(mem.requests), 2)
-
-
-async def count_misses(dut: Dut, cycles: int):
-    """Conta os ciclos com o_miss alto em `cycles` ciclos."""
-    seen = 0
-    for _ in range(cycles):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
-        seen += int(dut.o_miss.value)
-    return seen
 
 
 @cocotb.test()
@@ -399,8 +387,7 @@ async def test_region_during_a_fill_drops_that_line(dut: Dut):
     a = BASE + 0x300
     dut.i_addr.value = a
     dut.i_sel.value = 1
-    for _ in range(6):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 6)
     check_equal(len(mem.requests), 1)
     mem.version = 1
     await pulse_region(dut, mem, a, a + 15)
@@ -416,8 +403,7 @@ async def test_region_during_a_fill_elsewhere_keeps_it(dut: Dut):
     a = BASE + 0x300
     dut.i_addr.value = a
     dut.i_sel.value = 1
-    for _ in range(6):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 6)
     await pulse_region(dut, mem, BASE + 0x900, BASE + 0x90F)
     data, _ = await fetch(dut, a)
     check_equal(data, word(a, 0))

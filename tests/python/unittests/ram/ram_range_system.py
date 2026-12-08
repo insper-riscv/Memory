@@ -19,6 +19,7 @@ from tests.python.unittests.checks import (
     check_equal,
     check_true,
 )
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 
 MASK32 = 0xFFFFFFFF
@@ -214,11 +215,9 @@ async def start(dut: Dut) -> tuple[Port, Port]:
     dut.i_rst.value = 1
     for name in (*DATA_INPUTS, *INSTRUCTION_INPUTS):
         getattr(dut, name).value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_rst.value = 0
-    await RisingEdge(dut.i_clk)
-    await Timer(1, unit="ns")
+    await settle(dut)
     reference = Reference()
     data = Port(dut, "ramd", reference)
     fetch = Port(dut, "rami", reference)

@@ -4,8 +4,8 @@ from collections.abc import Mapping, Sequence
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import RisingEdge
 
+from tests.python.unittests.clocking import wait_clocks
 from tests.python.unittests.dut import Dut, Signal
 
 RESET_CLOCKS = 3  # Clocks com o reset ativo
@@ -27,8 +27,7 @@ async def reset(
     dut.i_rst.value = 1
     for name, value in values.items():
         getattr(dut, name).value = value
-    for _ in range(RESET_CLOCKS):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, RESET_CLOCKS)
     dut.i_rst.value = 0
 
 

@@ -10,15 +10,15 @@ onchip_ram_latency.
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal
+from tests.python.unittests.clocking import settle
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.ram.ram_chip import (
     BASE,
+    line_roundtrip,
     load,
     store,
-    word,
 )
 
 WINDOW = 1 << 12  # 4 KB, o SIZE_BYTES das entradas.
@@ -34,8 +34,7 @@ def drive(dut: Dut, **values: int) -> None:
 async def clock_edges(dut: Dut, count: int = 1) -> None:
     """Espera count bordas de clock e deixa os sinais assentarem."""
     for _ in range(count):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
 
 
 async def advance(dut: Dut) -> None:
@@ -118,19 +117,7 @@ async def test_byte_enables_keep_the_other_bytes(dut: Dut):
 async def test_a_line_is_written_and_read_back(dut: Dut):
     """Verifica que uma linha escrita e lida move quatro palavras."""
     await start(dut)
-    a = BASE + 0x200
-    words = [word(a + 4 * i) for i in range(4)]
-    await store(
-        dut,
-        a,
-        words[0],
-        words_x=words[1] | (words[2] << 32) | (words[3] << 64),
-    )
-    for i, w in enumerate(words):
-        check_equal(await debug_word(dut, 0x200 // 4 + i), w)
-    value, extra, _ = await load(dut, a + 8, line=True)
-    check_equal(value, words[0], "a line starts at the 16-byte boundary")
-    check_equal(extra, words[1] | (words[2] << 32) | (words[3] << 64))
+    await line_roundtrip(dut, BASE + 0x200, 0x200 // 4, debug_word)
 
 
 @cocotb.test()

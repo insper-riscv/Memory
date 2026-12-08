@@ -8,9 +8,10 @@ um reset a encerra.
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import RisingEdge, Timer
+from cocotb.triggers import Timer
 
 from tests.python.unittests.checks import check_equal
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 
 MAX_COUNT = 255
@@ -22,8 +23,7 @@ async def start(dut: Dut):
     dut.i_rst.value = 1
     dut.i_load.value = 0
     dut.i_count.value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_rst.value = 0
     await Timer(1, unit="ns")
 
@@ -32,8 +32,7 @@ async def load(dut: Dut, count: int):
     """Carrega uma contagem na próxima borda e volta depois dela."""
     dut.i_count.value = count
     dut.i_load.value = 1
-    await RisingEdge(dut.i_clk)
-    await Timer(1, unit="ns")
+    await settle(dut)
     dut.i_load.value = 0
 
 
@@ -46,8 +45,7 @@ async def watch(dut: Dut, count: int):
     for k in range(1, effective + 1):
         check_equal(int(dut.o_last.value), int(k == effective), f"last at {k}")
         check_equal(int(dut.o_wait.value), int(k < effective), f"wait at {k}")
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
     check_equal(int(dut.o_last.value), 0, "last once")
     check_equal(int(dut.o_wait.value), 0, "free after the count")
 
@@ -68,8 +66,7 @@ async def test_idle_is_quiet(dut: Dut):
     for _ in range(20):
         check_equal(int(dut.o_last.value), 0)
         check_equal(int(dut.o_wait.value), 0)
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
 
 
 @cocotb.test()
@@ -78,8 +75,7 @@ async def test_a_load_on_the_last_edge_restarts(dut: Dut):
     await start(dut)
     await load(dut, 6)
     for _ in range(5):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
     check_equal(int(dut.o_last.value), 1)
     await load(dut, 4)
     await watch(dut, 4)
@@ -91,8 +87,7 @@ async def test_a_load_in_the_middle_replaces_the_count(dut: Dut):
     await start(dut)
     await load(dut, 10)
     for _ in range(3):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
     await load(dut, 5)
     await watch(dut, 5)
 
@@ -103,14 +98,11 @@ async def test_reset_ends_the_count(dut: Dut):
     await start(dut)
     await load(dut, 8)
     for _ in range(2):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
     dut.i_rst.value = 1
-    await RisingEdge(dut.i_clk)
-    await Timer(1, unit="ns")
+    await settle(dut)
     dut.i_rst.value = 0
     for _ in range(12):
         check_equal(int(dut.o_last.value), 0)
         check_equal(int(dut.o_wait.value), 0)
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)

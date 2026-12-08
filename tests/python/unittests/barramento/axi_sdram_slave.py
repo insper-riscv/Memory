@@ -13,7 +13,7 @@ from typing import Any
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import RisingEdge, Timer
+from cocotb.triggers import RisingEdge
 
 from tests.python.unittests.barramento.axi_burst import (
     OKAY,
@@ -23,6 +23,7 @@ from tests.python.unittests.barramento.axi_burst import (
     write_unserved,
 )
 from tests.python.unittests.checks import check_equal, check_true, log_info
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.ram.sdram_helpers import (
     CPU_NS,
@@ -52,13 +53,11 @@ async def setup(dut: Dut):
     dut.i_rst_mem.value = 1
     cocotb.start_soon(Clock(dut.i_clk_mem, MEM_NS, unit="ns").start())
     cocotb.start_soon(Clock(dut.i_clk, CPU_NS, unit="ns").start())
-    for _ in range(6):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 6)
     dut.i_rst.value = 0
     dut.i_rst_mem.value = 0
     for _ in range(int(2 * 200_000 / CPU_NS)):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         if int(dut.o_init_done.value) and int(dut.o_dbg_init_ok.value):
             return
     raise AssertionError("the controller never finished its power-up sequence")
