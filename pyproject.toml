@@ -21,7 +21,7 @@ dev = [
 [tool.uv]
 package = false
 
-# Static analysis of the Python (runner and tests), as run by the python-static-analysis job of the CI.
+# Static analysis of the Python (runner and tests), as run by the `Python: Lint` job of the CI.
 [tool.ruff]
 target-version = "py314"
 line-length = 79

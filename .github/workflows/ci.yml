@@ -1,8 +1,9 @@
 name: ci
 
 # One run per commit: a pull request (a new commit cancels the run of the previous one) or a push to
-# main. The jobs vhdl-syntax, unit-tests, formal and python-static-analysis have fixed names, which a ruleset of
-# the organization can require as checks; the jobs "formal - <engine>" are not required (see formal below).
+# main. The jobs named "VHDL: Syntax", "VHDL: Unit-Test", "VHDL: Formal" and "Python: Lint" are the checks the
+# Only-PR ruleset of the organization requires, so renaming one means updating the ruleset too; the jobs
+# "VHDL: Formal (<engine>)" are not required (see formal below). The job ids must not change.
 on:
   pull_request:
   push:
@@ -21,7 +22,7 @@ jobs:
   # the tree that was tested, because main did not move in between; the jobs below are skipped.
   # Any doubt (no match, API error) runs everything.
   reuse:
-    name: reuse
+    name: "CI: Reuse"
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -72,7 +73,7 @@ jobs:
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
 
   vhdl-syntax:
-    name: vhdl-syntax
+    name: "VHDL: Syntax"
     needs: reuse
     if: ${{ needs.reuse.outputs.skip != 'true' }}
     runs-on: ubuntu-26.04
@@ -96,7 +97,7 @@ jobs:
         run: make check
 
   unit-tests:
-    name: unit-tests
+    name: "VHDL: Unit-Test"
     needs: reuse
     if: ${{ needs.reuse.outputs.skip != 'true' && fromJSON(needs.reuse.outputs.gates)['unit-tests'].skip != 'true' }}
     runs-on: ubuntu-26.04
@@ -139,7 +140,7 @@ jobs:
     # One job by engine, each running every proof (make formal). A broken engine makes its own job fail and
     # nothing else: the job formal below decides across the engines, and only formal is a required check,
     # because a ruleset needs every required check to pass.
-    name: formal - ${{ matrix.engine }}
+    name: "VHDL: Formal (${{ matrix.engine }})"
     needs: reuse
     if: ${{ needs.reuse.outputs.skip != 'true' && fromJSON(needs.reuse.outputs.gates)['formal'].skip != 'true' }}
     # Self-hosted runners (label formal) by default; the variable RUNNERS_FORMAL=hosted and any fork go to the hosted runner.
@@ -177,7 +178,7 @@ jobs:
     # the expected one, and an engine that failed or cannot run a kind of proof gives no answer. It runs even when
     # an engine job failed (always): a job that is skipped would count as passed for the ruleset. When the
     # result of the pull request is reused (reuse), the engines are skipped and so is this job.
-    name: formal
+    name: "VHDL: Formal"
     needs: [reuse, formal-engine]
     if: ${{ always() && needs.reuse.outputs.skip != 'true' && fromJSON(needs.reuse.outputs.gates)['formal'].skip != 'true' }}
     runs-on: ubuntu-26.04
@@ -214,7 +215,7 @@ jobs:
           overwrite: true
 
   python-static-analysis:
-    name: python-static-analysis
+    name: "Python: Lint"
     needs: reuse
     if: ${{ needs.reuse.outputs.skip != 'true' }}
     runs-on: ubuntu-26.04
