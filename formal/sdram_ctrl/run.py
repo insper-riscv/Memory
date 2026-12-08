@@ -12,7 +12,7 @@ As provas são limitadas (só a inicialização leva cerca de cem clocks) e
 rodam lado a lado (veja formal/common.py).
 """
 
-import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 from formal import common
@@ -26,20 +26,29 @@ BLOCK = common.Block(
     ROOT / "build/formal_sdram_ctrl",
 )
 
-UTILS = ROOT / "src/common/src/utils_pkg.vhd"
-CONFIG = ROOT / "src/common/src/config_pkg.vhd"
 SDRAM_PKG = ROOT / "src/RAM/SoC/sdram/sdram_pkg.vhd"
 TIMING = ROOT / "src/ROM/SoC/chip_timing_pkg.vhd"
 SYNCHRONIZER = ROOT / "src/common/src/synchronizer.vhd"
 
 
+@dataclass(frozen=True)
+class NetlistOptions:
+    """Opções de netlist."""
+
+    clock_ps: str = "7000"
+    dq_width: str = "16"
+    cas_clocks: str = "3"
+    open_page: bool = False
+
+
+NETLIST_DEFAULT = NetlistOptions()
+
+
 def netlist(
     vhdl: Path,
     name: str,
-    clock_ps: str = "7000",
-    dq_width: str = "16",
-    cas_clocks: str = "3",
-    open_page: bool = False,
+    *,
+    options: NetlistOptions = NETLIST_DEFAULT,
 ) -> None:
     """Gera o netlist e uma cópia que expõe os fios de depuração.
 
@@ -54,12 +63,19 @@ def netlist(
         common.Netlist(
             name,
             "sdram_ctrl",
-            [UTILS, CONFIG, SDRAM_PKG, TIMING, synchronizer, vhdl],
+            [
+                common.UTILS,
+                common.CONFIG,
+                SDRAM_PKG,
+                TIMING,
+                synchronizer,
+                vhdl,
+            ],
             generics=[
-                f"-gtck_ps={clock_ps}",
-                f"-gdq_width={dq_width}",
-                f"-gcas_ck={cas_clocks}",
-                f"-gopen_page={str(open_page).lower()}",
+                f"-gtck_ps={options.clock_ps}",
+                f"-gdq_width={options.dq_width}",
+                f"-gcas_ck={options.cas_clocks}",
+                f"-gopen_page={str(options.open_page).lower()}",
                 "-ginit_cycles=6",
                 "-grefresh_cycles=24",
             ],
@@ -73,19 +89,49 @@ def netlists() -> None:
     netlist(SRC, "ctrl")
     # O mesmo controlador no clock de 10 ns (100 MHz): tRCD e tRP em 2
     # ciclos, tRC em 6 e tRFC em 7.
-    netlist(SRC, "ctrl10", "10000")
+    netlist(SRC, "ctrl10", options=NetlistOptions(clock_ps="10000"))
     # O chip de 32 bits (DE2-115): rajada de um beat, DQM de 4 bits e
     # endereço de palavra de 25 bits.
-    netlist(SRC, "ctrl32", "7000", "32")
+    netlist(
+        SRC, "ctrl32", options=NetlistOptions(clock_ps="7000", dq_width="32")
+    )
     # Latência CAS 2 no clock de 7,5 ns (133,33 MHz): tRCD e tRP em 2
     # ciclos, tRC em 8 e tRFC em 9.
-    netlist(SRC, "ctrlcl2", "7500", "16", "2")
+    netlist(
+        SRC,
+        "ctrlcl2",
+        options=NetlistOptions(clock_ps="7500", dq_width="16", cas_clocks="2"),
+    )
     # A política de página aberta, nas mesmas quatro configurações: tRAS
     # em 6, 5, 6 e 6 ciclos.
-    netlist(SRC, "ctrlop", "7000", "16", "3", True)
-    netlist(SRC, "ctrlop10", "10000", "16", "3", True)
-    netlist(SRC, "ctrlop32", "7000", "32", "3", True)
-    netlist(SRC, "ctrlopcl2", "7500", "16", "2", True)
+    netlist(
+        SRC,
+        "ctrlop",
+        options=NetlistOptions(
+            clock_ps="7000", dq_width="16", cas_clocks="3", open_page=True
+        ),
+    )
+    netlist(
+        SRC,
+        "ctrlop10",
+        options=NetlistOptions(
+            clock_ps="10000", dq_width="16", cas_clocks="3", open_page=True
+        ),
+    )
+    netlist(
+        SRC,
+        "ctrlop32",
+        options=NetlistOptions(
+            clock_ps="7000", dq_width="32", cas_clocks="3", open_page=True
+        ),
+    )
+    netlist(
+        SRC,
+        "ctrlopcl2",
+        options=NetlistOptions(
+            clock_ps="7500", dq_width="16", cas_clocks="2", open_page=True
+        ),
+    )
 
 
 def mutant_netlist(vhdl: Path, tag: str, variant: str) -> None:
@@ -98,7 +144,16 @@ def mutant_netlist(vhdl: Path, tag: str, variant: str) -> None:
         netlist(vhdl, tag)
     else:
         dq_width = "32" if variant == "op32" else "16"
-        netlist(vhdl, tag, "7000", dq_width, "3", True)
+        netlist(
+            vhdl,
+            tag,
+            options=NetlistOptions(
+                clock_ps="7000",
+                dq_width=dq_width,
+                cas_clocks="3",
+                open_page=True,
+            ),
+        )
 
 
 # O refresh espera mais na página aberta, que fecha as linhas antes.
@@ -372,19 +427,10 @@ EXPECTATIONS = (
 )
 
 
-def main() -> int:
-    """Roda o bloco inteiro e devolve o código de saída."""
-    return common.run_plan(
-        common.Plan(
-            BLOCK,
-            netlists,
-            mutant_netlist,
-            PROOFS,
-            MUTANTS,
-            EXPECTATIONS,
-        )
-    )
+PLAN = common.Plan(
+    BLOCK, netlists, mutant_netlist, PROOFS, MUTANTS, EXPECTATIONS
+)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    common.run_cli(PLAN)

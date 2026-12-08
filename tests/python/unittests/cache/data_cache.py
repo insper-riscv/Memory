@@ -15,6 +15,7 @@ from cocotb.triggers import RisingEdge
 from tests.python.unittests.checks import Prng, check_equal, check_true
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.ram.sdram_helpers import (
+    AccessOptions,
     access,
     merge,
     model_word,
@@ -79,12 +80,16 @@ class Mirror:
         """Escreve uma palavra."""
         old = await self.word(w)
         self.mem[w] = merge(old, data, be)
-        return await access(self.dut, True, w, data, be)
+        return await access(
+            self.dut, True, w, data, options=AccessOptions(be=be)
+        )
 
     async def read(self, w: int, hold: int = 0):
         """Lê uma palavra e a devolve."""
         want = await self.word(w)
-        got, cycles = await access(self.dut, False, w, hold=hold)
+        got, cycles = await access(
+            self.dut, False, w, options=AccessOptions(hold=hold)
+        )
         check_equal(
             got,
             want,

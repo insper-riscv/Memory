@@ -11,7 +11,6 @@ Roda da raiz do repositório::
 As provas rodam lado a lado (veja formal/common.py).
 """
 
-import sys
 from pathlib import Path
 
 from formal import common
@@ -25,9 +24,6 @@ BLOCK = common.Block(
     ROOT / "build/formal_ram_port_arbiter",
 )
 
-UTILS = ROOT / "src/common/src/utils_pkg.vhd"
-CONFIG = ROOT / "src/common/src/config_pkg.vhd"
-
 
 def netlist(vhdl: Path, name: str) -> None:
     """Gera o netlist e uma cópia que expõe os registradores."""
@@ -36,7 +32,7 @@ def netlist(vhdl: Path, name: str) -> None:
         common.Netlist(
             name,
             "ram_port_arbiter",
-            [UTILS, CONFIG, vhdl],
+            [common.UTILS, common.CONFIG, vhdl],
             exposed=[
                 "owner:1",
                 "last_a",
@@ -162,19 +158,9 @@ EXPECTATIONS = (
 )
 
 
-def main() -> int:
-    """Roda o bloco inteiro e devolve o código de saída."""
-    return common.run_plan(
-        common.Plan(
-            BLOCK,
-            netlists,
-            lambda vhdl, tag, _variant: netlist(vhdl, tag),
-            PROOFS,
-            MUTANTS,
-            EXPECTATIONS,
-        )
-    )
+adapted = common.plain(netlist)
+PLAN = common.Plan(BLOCK, netlists, adapted, PROOFS, MUTANTS, EXPECTATIONS)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    common.run_cli(PLAN)

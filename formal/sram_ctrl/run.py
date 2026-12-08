@@ -17,7 +17,6 @@ tempo. Cada configuração tem um cenário de leitura e um de escrita (veja
 props.sv).
 """
 
-import sys
 from pathlib import Path
 
 from formal import common
@@ -31,8 +30,6 @@ BLOCK = common.Block(
     ROOT / "build/formal_sram_ctrl",
 )
 
-UTILS = ROOT / "src/common/src/utils_pkg.vhd"
-CONFIG = ROOT / "src/common/src/config_pkg.vhd"
 LATENCY = ROOT / "src/latency/SoC/latency_counter.vhd"
 TIMING = ROOT / "src/ROM/SoC/chip_timing_pkg.vhd"
 RAM_PKG = ROOT / "src/RAM/SoC/ram_pkg.vhd"
@@ -63,7 +60,7 @@ def netlist(vhdl: Path, name: str, config: str = "A") -> None:
         common.Netlist(
             name,
             "sram_ctrl",
-            [UTILS, CONFIG, LATENCY, TIMING, RAM_PKG, vhdl],
+            [common.UTILS, common.CONFIG, LATENCY, TIMING, RAM_PKG, vhdl],
             generics=["-gclk_period_ns=10", "-gsize_bytes=64", *times],
             exposed=["st:2"],
             marker=(
@@ -217,20 +214,11 @@ EXPECTATIONS = (
 )
 
 
-def main() -> int:
-    """Roda o bloco inteiro e devolve o código de saída."""
-    return common.run_plan(
-        common.Plan(
-            BLOCK,
-            netlists,
-            netlist,
-            PROOFS,
-            MUTANTS,
-            EXPECTATIONS,
-            timeout="1500",
-        )
-    )
+TUNE = common.Tuning(timeout="1500")
+PLAN = common.Plan(
+    BLOCK, netlists, netlist, PROOFS, MUTANTS, EXPECTATIONS, TUNE
+)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    common.run_cli(PLAN)

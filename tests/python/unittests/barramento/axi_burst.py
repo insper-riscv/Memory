@@ -4,9 +4,13 @@ O lado mestre de um burst de escrita e de um de leitura, feito pelo
 testbench contra uma porta escrava AXI4.
 """
 
+from dataclasses import dataclass
+
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.dut import Dut
+
+INCR, FIXED, WRAP = 1, 0, 2  # Tipos de burst do AXI4
 
 # Clocks em que o W é oferecido antes do AW em um burst.
 AW_DELAY = 2
@@ -48,13 +52,24 @@ async def burst_clock(
     return bool(aw_hs), bool(w_hs)
 
 
+@dataclass(frozen=True)
+class WriteBurstOptions:
+    """Opções de write_burst."""
+
+    w_first: bool = False
+    size: int = 2
+    burst: int = 1
+
+
+WRITEBURST_DEFAULT = WriteBurstOptions()
+
+
 async def write_burst(
     dut: Dut,
     addr: int,
     beats: list[tuple[int, int]],
-    w_first: bool = False,
-    size: int = 2,
-    burst: int = 1,
+    *,
+    options: WriteBurstOptions = WRITEBURST_DEFAULT,
 ):
     """Escreve um burst de len(beats) beats de (dado, strobes).
 
@@ -62,14 +77,14 @@ async def write_burst(
     """
     dut.i_s_awaddr.value = addr
     dut.i_s_awlen.value = len(beats) - 1
-    dut.i_s_awsize.value = size
-    dut.i_s_awburst.value = burst
-    dut.i_s_awvalid.value = 0 if w_first else 1
+    dut.i_s_awsize.value = options.size
+    dut.i_s_awburst.value = options.burst
+    dut.i_s_awvalid.value = 0 if options.w_first else 1
     aw_done = w_closed = False
     i = 0
     dut.i_s_wvalid.value = 1
     for cycle in range(200):
-        aw_hs, w_hs = await burst_clock(dut, beats, i, w_first, cycle)
+        aw_hs, w_hs = await burst_clock(dut, beats, i, options.w_first, cycle)
         aw_done = aw_done or aw_hs
         if w_hs and i == len(beats) - 1:
             dut.i_s_wvalid.value = 0
@@ -134,3 +149,30 @@ async def read_burst(
         else:
             await RisingEdge(dut.i_clk)
     raise AssertionError(f"the burst ended after {len(got)} beats")
+
+
+def unserved_cases(addr: int) -> list[tuple[str, int, int, int, int]]:
+    """Lista os pedidos que não são atendidos e dão SLVERR.
+
+    Cada caso traz nome, tamanho, tipo de burst, endereço e beats.
+    """
+    return [
+        ("wrap", 2, WRAP, addr, 4),
+        ("fixed", 2, FIXED, addr, 4),
+        ("half-word size", 1, INCR, addr, 2),
+        ("byte size", 0, INCR, addr, 3),
+        ("8-byte size", 3, INCR, addr, 2),
+        ("unaligned", 2, INCR, addr + 2, 1),
+    ]
+
+
+async def write_unserved(
+    dut: Dut, addr: int, beats: int, size: int, burst: int
+) -> int:
+    """Escreve um burst que não é atendido e devolve a resposta."""
+    return await write_burst(
+        dut,
+        addr,
+        [(0xBAD00000 + i, 0xF) for i in range(beats)],
+        options=WriteBurstOptions(size=size, burst=burst),
+    )

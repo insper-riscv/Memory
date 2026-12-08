@@ -368,17 +368,16 @@ def main() -> int:
     )
     BLOCK.setup(BITWUZLA_SLOW, LONG_TAGS)
     print("nor_flash_ctrl")
-    try:
+
+    def build() -> None:
         netlist(SRC, "a", "A")
         netlist(SRC, "b", "B")
-    except common.FormalError as error:
-        print(error)
-        return 1
-    start_proofs()
-    start_mutants()
-    BLOCK.wait()
-    check_results()
-    return BLOCK.finish()
+
+    def start() -> None:
+        start_proofs()
+        start_mutants()
+
+    return common.run_block(BLOCK, build, start, check_results)
 
 
 if __name__ == "__main__":

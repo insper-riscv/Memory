@@ -6,11 +6,11 @@ e a porta de comandos na porta B, sobre um armazenamento de duas portas.
 """
 
 import cocotb
-from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
+from tests.python.unittests.startup import flash_idle, reset
 
 WREN, ERASE, PROGRAM = 1, 2, 3
 SIZE = 16384
@@ -30,18 +30,7 @@ PATTERN_AT = 2 * SECTOR + PAGE
 
 async def start(dut: Dut):
     """Inicia o clock, carrega o armazenamento e reinicia o DUT."""
-    cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
-    dut.i_rst.value = 1
-    for name in ("i_rden", "i_line", "i_advance", "i_cmd_valid", "i_buf_we"):
-        getattr(dut, name).value = 0
-    dut.i_addr.value = 0
-    dut.i_cmd_op.value = 0
-    dut.i_cmd_addr.value = 0
-    dut.i_buf_widx.value = 0
-    dut.i_buf_wdata.value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
-    dut.i_rst.value = 0
+    await reset(dut, flash_idle())
     await RisingEdge(dut.i_clk)
 
 
