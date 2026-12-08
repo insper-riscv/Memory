@@ -15,6 +15,7 @@ import cocotb
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import Prng, check_equal
+from tests.python.unittests.clocking import settle
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.flashface import finish_read
 from tests.python.unittests.startup import flash_idle, reset
@@ -106,8 +107,7 @@ async def read(dut: Dut, addr: int, line: int, timeout: int = 400):
     dut.i_rden.value = 1
     busy = 0
     for _ in range(timeout):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         busy += int(dut.o_busy.value)
         if int(dut.o_ready.value) == 1:
             return await finish_read(dut, line), busy

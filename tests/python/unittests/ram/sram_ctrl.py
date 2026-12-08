@@ -13,9 +13,9 @@ from dataclasses import dataclass
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import Prng, check_equal
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 
 REGION = 0x40000000
@@ -78,11 +78,9 @@ async def start(dut: Dut):
     dut.i_byteena.value = 0xF
     dut.i_wdata_x.value = 0
     dut.i_byteena_x.value = 0xFFF
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_rst.value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
 
 
 async def access(dut: Dut, addr: int, timeout: int = 400):
@@ -92,13 +90,11 @@ async def access(dut: Dut, addr: int, timeout: int = 400):
     """
     dut.i_addr.value = addr
     for n in range(1, timeout):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         if int(dut.o_ready.value) == 1:
             before = (int(dut.o_rdata.value), int(dut.o_rdata_x.value))
             # O ready se mantém e o dado fica até o pipeline avançar.
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
+            await settle(dut)
             check_equal(int(dut.o_ready.value), 1, "ready has to hold")
             check_equal(
                 (int(dut.o_rdata.value), int(dut.o_rdata_x.value)),
@@ -106,8 +102,7 @@ async def access(dut: Dut, addr: int, timeout: int = 400):
                 "data holds until advance",
             )
             dut.i_advance.value = 1
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
+            await settle(dut)
             result = (int(dut.o_rdata.value), int(dut.o_rdata_x.value), n)
             dut.i_advance.value = 0
             dut.i_rden.value = 0

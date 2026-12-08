@@ -10,6 +10,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal, check_true
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 
 BASE = 0x40000000
@@ -37,11 +38,9 @@ async def start(dut: Dut):
     dut.i_wdata_x.value = 0
     dut.i_byteena_x.value = 0xFFF
     dut.i_dbg_word_addr.value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_rst.value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
 
 
 async def finish(dut: Dut, addr: int, timeout: int = 100):
@@ -51,12 +50,10 @@ async def finish(dut: Dut, addr: int, timeout: int = 100):
     """
     dut.i_addr.value = addr
     for n in range(1, timeout):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         if int(dut.o_ready.value) == 1:
             dut.i_mem_advance.value = 1
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
+            await settle(dut)
             # O dado do acesso aparece na borda do advance.
             result = (int(dut.o_rdata.value), int(dut.o_rdata_x.value), n)
             dut.i_mem_advance.value = 0
@@ -104,12 +101,10 @@ async def instruction(
     dut.i_ins_line.value = int(line)
     dut.i_ins_rden.value = 1
     for n in range(1, timeout):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         if int(dut.o_ins_ready.value) == 1:
             dut.i_ins_advance.value = 1
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
+            await settle(dut)
             result = (
                 int(dut.o_ins_rdata.value),
                 int(dut.o_ins_rdata_x.value),
@@ -125,8 +120,7 @@ async def instruction(
 async def debug_word(dut: Dut, index: int) -> int:
     """Lê uma palavra do chip pela porta de debug."""
     dut.i_dbg_word_addr.value = index
-    await RisingEdge(dut.i_clk)
-    await Timer(1, unit="ns")
+    await settle(dut)
     return int(dut.o_dbg_word_data.value)
 
 
@@ -188,8 +182,7 @@ async def test_the_read_data_changes_on_advance(dut: Dut):
     check_equal(int(dut.o_ready.value), 1, "ready waits for advance")
     check_equal(int(dut.o_rdata.value), 0x1111, "the old word until advance")
     dut.i_mem_advance.value = 1
-    await RisingEdge(dut.i_clk)
-    await Timer(1, unit="ns")
+    await settle(dut)
     dut.i_mem_advance.value = 0
     dut.i_rden.value = 0
     check_equal(int(dut.o_rdata.value), 0x2222)

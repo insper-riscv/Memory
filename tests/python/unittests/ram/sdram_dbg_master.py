@@ -15,6 +15,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import Prng, check_equal, check_true
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 
 CLK_NS = 10
@@ -73,8 +74,7 @@ class Arbiter:
             wdata = int(dut.o_b_wdata.value)
             be = int(dut.o_b_be.value)
             self.log.append((we, addr, wdata, be))
-            for _ in range(ARBITER_DELAY):
-                await RisingEdge(dut.i_clk)
+            await wait_clocks(dut, ARBITER_DELAY)
             if we:
                 self.memory[addr] = merge(self.memory.get(addr, 0), wdata, be)
             dut.i_b_rdata.value = self.memory.get(addr, 0)
@@ -103,8 +103,7 @@ class Host:
         self.tog ^= 1
         dut.i_cmd_tog.value = self.tog
         for _ in range(TIMEOUT * 4):
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
+            await settle(dut)
             if int(dut.o_done_tog.value) == self.tog:
                 return (
                     int(dut.o_rsp_status.value),
@@ -131,13 +130,11 @@ async def start(
     dut.i_init_done.value = int(init_done)
     dut.i_rst.value = 1
     cocotb.start_soon(Clock(dut.i_clk, CLK_NS, unit="ns").start())
-    for _ in range(4):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 4)
     dut.i_rst.value = 0
     arbiter = Arbiter(dut, answer)
     cocotb.start_soon(arbiter.run())
-    for _ in range(4):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 4)
     return Host(dut), arbiter
 
 
@@ -231,8 +228,7 @@ async def test_status_reports_the_initialization(dut: Dut):
     status, _, _ = await host.command(OP_NOP)
     check_equal(status & INIT, 0, "not initialized")
     dut.i_init_done.value = 1
-    for _ in range(4):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 4)
     status, _, _ = await host.command(OP_NOP)
     check_equal(status & INIT, INIT, "initialized")
 
@@ -285,8 +281,7 @@ async def test_the_reset_drops_the_hold(dut: Dut):
     await host.command(OP_CONTROL, 0, 1, CTRL_HOLD)
     check_equal(int(dut.o_core_hold.value), 1)
     dut.i_rst.value = 1
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_rst.value = 0
     await Timer(1, unit="ns")
     check_equal(int(dut.o_core_hold.value), 0, "released by the reset")

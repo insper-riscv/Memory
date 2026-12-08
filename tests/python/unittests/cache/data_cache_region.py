@@ -19,6 +19,7 @@ from tests.python.unittests.cache.data_cache_flash import (
     word,
 )
 from tests.python.unittests.checks import check_equal, check_true
+from tests.python.unittests.clocking import wait_clocks
 from tests.python.unittests.dut import Dut
 
 SETTLE = 6  # Ciclos após o pulso até as linhas sumirem
@@ -32,8 +33,7 @@ async def pulse_region(dut: Dut, first: int, last: int):
     dut.i_inval_region.value = 1
     await RisingEdge(dut.i_clk)
     dut.i_inval_region.value = 0
-    for _ in range(SETTLE):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, SETTLE)
 
 
 @cocotb.test()

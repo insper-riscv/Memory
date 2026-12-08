@@ -12,6 +12,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal, check_true
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 
 WREN, ERASE, PROGRAM, PROTECT, UNPROTECT = 1, 2, 3, 4, 5
@@ -79,8 +80,7 @@ async def start(dut: Dut) -> Models:
     dut.i_cmd_addr.value = 0
     dut.i_mem_data.value = 0
     dut.i_buf_data.value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_rst.value = 0
     cocotb.start_soon(run_models(dut, models))
     await RisingEdge(dut.i_clk)
@@ -103,8 +103,7 @@ async def finish(dut: Dut, limit: int = 10000):
     while int(dut.o_busy.value) == 1:
         clocks += 1
         check_true(clocks <= limit, "busy never fell")
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
     return clocks
 
 
@@ -183,8 +182,7 @@ async def test_a_command_without_the_latch_is_ignored(dut: Dut):
     check_equal(int(dut.o_busy.value), 0)
     await command(dut, PROGRAM, 0)
     check_equal(int(dut.o_busy.value), 0)
-    for _ in range(20):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 20)
     check_equal(models.mem, before)
     check_equal(models.writes, [])
     check_equal(models.pulses, [])
@@ -298,8 +296,7 @@ async def test_the_invalidation_pulse_ends_each_operation(dut: Dut):
     async def watch():
         nonlocal pulses
         while True:
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
+            await settle(dut)
             if int(dut.o_inval_valid.value) == 1:
                 pulses += 1
                 check_equal(int(dut.o_busy.value), 0, "pulse with busy up")
@@ -311,8 +308,7 @@ async def test_the_invalidation_pulse_ends_each_operation(dut: Dut):
     await program(dut, models, PAGE * 5 + 4, [0])
     await RisingEdge(dut.i_clk)
     check_equal(models.pulses[1], (BASE + 5 * PAGE, BASE + 6 * PAGE - 1))
-    for _ in range(5):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 5)
     check_equal(pulses, 2)
 
 
@@ -330,8 +326,7 @@ async def test_the_pulse_comes_after_the_last_write(dut: Dut):
 
     cocotb.start_soon(watch())
     await erase(dut, 0)
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     check_equal(len(models.writes), SECTOR // 4)
     check_equal(seen, [SECTOR // 4])
 

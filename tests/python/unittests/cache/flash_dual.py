@@ -9,6 +9,7 @@ import cocotb
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal, check_true
+from tests.python.unittests.clocking import settle
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.startup import flash_idle, reset
 
@@ -40,8 +41,7 @@ async def read_line(dut: Dut, addr: int, timeout: int = 200):
     dut.i_line.value = 1
     dut.i_rden.value = 1
     for _ in range(timeout):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         if int(dut.o_ready.value) == 1:
             x = int(dut.o_rdata_x.value)
             words = [int(dut.o_rdata.value)]
@@ -70,8 +70,7 @@ async def wait_idle(dut: Dut, limit: int = 20000):
     for _ in range(limit):
         if int(dut.o_busy.value) == 0:
             return
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
     raise AssertionError("busy never fell")
 
 
@@ -167,8 +166,7 @@ async def test_the_pulse_marks_the_region_of_the_program(dut: Dut):
     await command(dut, PROGRAM, BASE + 3 * PAGE)
     first = last = None
     for _ in range(2000):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         if int(dut.o_inval_valid.value) == 1:
             first = int(dut.o_inval_first.value)
             last = int(dut.o_inval_last.value)

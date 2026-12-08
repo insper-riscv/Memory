@@ -9,9 +9,10 @@ from dataclasses import dataclass, field
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import RisingEdge, Timer
+from cocotb.triggers import RisingEdge
 
 from tests.python.unittests.checks import check_equal, check_true
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut, Signal
 from tests.python.unittests.ram.onchip_ram_port import drive
 
@@ -158,8 +159,7 @@ async def start(dut: Dut):
         ),
         0x22220000,
     )
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_rst.value = 0
     cocotb.start_soon(s.run())
     cocotb.start_soon(f.run())
@@ -199,13 +199,11 @@ async def request(
         i_wdata=0xCAFE0000 | (addr & 0xFFFF),
     )
     for n in range(options.timeout):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         if int(dut.o_ready.value) == 1:
             r, rx = int(dut.o_rdata.value), int(dut.o_rdata_x.value)
             dut.i_advance.value = 1
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
+            await settle(dut)
             dut.i_rden.value = 0
             dut.i_wren.value = 0
             dut.i_advance.value = 0
