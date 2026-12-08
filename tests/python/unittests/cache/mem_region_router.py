@@ -5,12 +5,15 @@ bit 29 do endereço.
 
 """
 
+from dataclasses import dataclass
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut, Signal
+from tests.python.unittests.ram.onchip_ram_port import drive
 
 FAST_CLOCKS = 2  # Ciclos que um store absorvido espera, no máximo
 
@@ -139,25 +142,39 @@ async def start(dut: Dut):
     return s, f
 
 
+@dataclass(frozen=True)
+class RequestOptions:
+    """Opções de request."""
+
+    rd: int = 0
+    wr: int = 0
+    line: int = 0
+    timeout: int = 100
+
+
+REQUEST_DEFAULT = RequestOptions()
+
+
 async def request(
     dut: Dut,
     addr: int,
-    rd: int = 0,
-    wr: int = 0,
-    line: int = 0,
-    timeout: int = 100,
+    *,
+    options: RequestOptions = REQUEST_DEFAULT,
 ):
     """Segura o pedido até o ready, avança um ciclo e o solta.
 
     Devolve (rdata, rdata_x, ciclos esperados).
 
     """
-    dut.i_addr.value = addr
-    dut.i_rden.value = rd
-    dut.i_wren.value = wr
-    dut.i_line.value = line
-    dut.i_wdata.value = 0xCAFE0000 | (addr & 0xFFFF)
-    for n in range(timeout):
+    drive(
+        dut,
+        i_addr=addr,
+        i_rden=options.rd,
+        i_wren=options.wr,
+        i_line=options.line,
+        i_wdata=0xCAFE0000 | (addr & 0xFFFF),
+    )
+    for n in range(options.timeout):
         await RisingEdge(dut.i_clk)
         await Timer(1, unit="ns")
         if int(dut.o_ready.value) == 1:
@@ -181,7 +198,9 @@ def line_words(tag: int, base: int) -> list[int]:
 async def test_line_read_goes_to_the_sdram(dut: Dut):
     """Verifica que a leitura de linha vai à sdram."""
     s, f = await start(dut)
-    r, rx, _ = await request(dut, SDRAM + 0x1230, rd=1, line=1)
+    r, rx, _ = await request(
+        dut, SDRAM + 0x1230, options=RequestOptions(rd=1, line=1)
+    )
     got = [r, rx & 0xFFFFFFFF, (rx >> 32) & 0xFFFFFFFF, rx >> 64]
     check_equal(got, line_words(0x11110000, SDRAM + 0x1230))
     check_true(len(s.requests) == 1 and f.requests == [])
@@ -191,7 +210,9 @@ async def test_line_read_goes_to_the_sdram(dut: Dut):
 async def test_line_read_goes_to_the_flash(dut: Dut):
     """Verifica que a leitura de linha vai à flash."""
     s, f = await start(dut)
-    r, rx, _ = await request(dut, FLASH + 0x400, rd=1, line=1)
+    r, rx, _ = await request(
+        dut, FLASH + 0x400, options=RequestOptions(rd=1, line=1)
+    )
     got = [r, rx & 0xFFFFFFFF, (rx >> 32) & 0xFFFFFFFF, rx >> 64]
     check_equal(got, line_words(0x22220000, FLASH + 0x400))
     check_true(len(f.requests) == 1 and s.requests == [])
@@ -201,7 +222,9 @@ async def test_line_read_goes_to_the_flash(dut: Dut):
 async def test_store_to_the_flash_is_absorbed(dut: Dut):
     """Verifica que um store na flash é absorvido."""
     s, f = await start(dut)
-    _, _, waited = await request(dut, FLASH + 0x80, wr=1)
+    _, _, waited = await request(
+        dut, FLASH + 0x80, options=RequestOptions(wr=1)
+    )
     check_true(waited <= FAST_CLOCKS, f"the absorbed store waited {waited}")
     check_true(s.requests == [] and f.requests == [])
 
@@ -210,13 +233,17 @@ async def test_store_to_the_flash_is_absorbed(dut: Dut):
 async def test_read_outside_the_window_is_zero(dut: Dut):
     """Verifica que uma leitura fora da janela é zero."""
     s, f = await start(dut)
-    r, rx, _ = await request(dut, FLASH + 0x100000, rd=1, line=1)
+    r, rx, _ = await request(
+        dut, FLASH + 0x100000, options=RequestOptions(rd=1, line=1)
+    )
     check_true(r == 0 and rx == 0)
-    r, rx, _ = await request(dut, FLASH + 0x3F00000, rd=1)
+    r, rx, _ = await request(
+        dut, FLASH + 0x3F00000, options=RequestOptions(rd=1)
+    )
     check_equal(r, 0)
     check_true(s.requests == [] and f.requests == [])
     # A última linha dentro da janela ainda chega ao chip.
-    await request(dut, FLASH + 0xFFFF0, rd=1, line=1)
+    await request(dut, FLASH + 0xFFFF0, options=RequestOptions(rd=1, line=1))
     check_equal(len(f.requests), 1)
 
 
@@ -224,7 +251,7 @@ async def test_read_outside_the_window_is_zero(dut: Dut):
 async def test_store_to_the_sdram_passes_through(dut: Dut):
     """Verifica que um store na sdram passa."""
     s, f = await start(dut)
-    await request(dut, SDRAM + 0x20, wr=1)
+    await request(dut, SDRAM + 0x20, options=RequestOptions(wr=1))
     check_true(s.requests == [(SDRAM + 0x20, "w", 0)] and f.requests == [])
 
 
@@ -240,7 +267,7 @@ async def test_mixed_sequence(dut: Dut):
         FLASH + 0x30,
     ]
     for a in plan:
-        r, _, _ = await request(dut, a, rd=1, line=1)
+        r, _, _ = await request(dut, a, options=RequestOptions(rd=1, line=1))
         tag = 0x22220000 if a & FLASH and not a & SDRAM else 0x11110000
         check_equal(r, word(tag, a & ~0xF))
     check_equal([a for a, _, _ in s.requests], [SDRAM + 0x10, SDRAM + 0x30])

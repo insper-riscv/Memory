@@ -4,6 +4,8 @@ O lado mestre de um burst de escrita e de um de leitura, feito pelo
 testbench contra uma porta escrava AXI4.
 """
 
+from dataclasses import dataclass
+
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.dut import Dut
@@ -48,13 +50,24 @@ async def burst_clock(
     return bool(aw_hs), bool(w_hs)
 
 
+@dataclass(frozen=True)
+class WriteBurstOptions:
+    """Opções de write_burst."""
+
+    w_first: bool = False
+    size: int = 2
+    burst: int = 1
+
+
+WRITEBURST_DEFAULT = WriteBurstOptions()
+
+
 async def write_burst(
     dut: Dut,
     addr: int,
     beats: list[tuple[int, int]],
-    w_first: bool = False,
-    size: int = 2,
-    burst: int = 1,
+    *,
+    options: WriteBurstOptions = WRITEBURST_DEFAULT,
 ):
     """Escreve um burst de len(beats) beats de (dado, strobes).
 
@@ -62,14 +75,14 @@ async def write_burst(
     """
     dut.i_s_awaddr.value = addr
     dut.i_s_awlen.value = len(beats) - 1
-    dut.i_s_awsize.value = size
-    dut.i_s_awburst.value = burst
-    dut.i_s_awvalid.value = 0 if w_first else 1
+    dut.i_s_awsize.value = options.size
+    dut.i_s_awburst.value = options.burst
+    dut.i_s_awvalid.value = 0 if options.w_first else 1
     aw_done = w_closed = False
     i = 0
     dut.i_s_wvalid.value = 1
     for cycle in range(200):
-        aw_hs, w_hs = await burst_clock(dut, beats, i, w_first, cycle)
+        aw_hs, w_hs = await burst_clock(dut, beats, i, options.w_first, cycle)
         aw_done = aw_done or aw_hs
         if w_hs and i == len(beats) - 1:
             dut.i_s_wvalid.value = 0

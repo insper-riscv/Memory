@@ -9,6 +9,7 @@ teste que termina também provou o tempo.
 """
 
 import math
+from dataclasses import dataclass
 
 import cocotb
 from cocotb.clock import Clock
@@ -124,23 +125,34 @@ async def load(dut: Dut, addr: int, line: bool = False):
     return await access(dut, addr)
 
 
+@dataclass(frozen=True)
+class StoreOptions:
+    """Opções de store."""
+
+    be: int = 0xF
+    words_x: int | None = None
+    be_x: int = 0xFFF
+
+
+STORE_DEFAULT = StoreOptions()
+
+
 async def store(
     dut: Dut,
     addr: int,
     value: int,
-    be: int = 0xF,
-    words_x: int | None = None,
-    be_x: int = 0xFFF,
+    *,
+    options: StoreOptions = STORE_DEFAULT,
 ):
     """Escreve uma palavra, ou uma linha com words_x preenchido.
 
     O words_x guarda as palavras 1 a 3 da linha.
     """
-    dut.i_line.value = int(words_x is not None)
+    dut.i_line.value = int(options.words_x is not None)
     dut.i_wdata.value = value
-    dut.i_byteena.value = be
-    dut.i_wdata_x.value = words_x or 0
-    dut.i_byteena_x.value = be_x
+    dut.i_byteena.value = options.be
+    dut.i_wdata_x.value = options.words_x or 0
+    dut.i_byteena_x.value = options.be_x
     dut.i_wren.value = 1
     return await access(dut, addr)
 
@@ -179,13 +191,15 @@ async def test_words_with_byte_enables(dut: Dut):
     for mask in range(16):
         off = 0x200 + 16 * mask
         value = prng.getrandbits(32)
-        await store(dut, base + off, value, be=mask)
+        await store(dut, base + off, value, options=StoreOptions(be=mask))
         CHIP.write(off, value, mask)
         word, _, _ = await load(dut, base + off)
         check_equal(hex(word), hex(CHIP.word(off)), f"mask {mask:#x}")
     # Stores em sequência na mesma palavra acumulam os bytes.
     for byte in range(4):
-        await store(dut, base + 0x300, 0x11223344, be=1 << byte)
+        await store(
+            dut, base + 0x300, 0x11223344, options=StoreOptions(be=1 << byte)
+        )
         CHIP.write(0x300, 0x11223344, 1 << byte)
     word, _, _ = await load(dut, base + 0x300)
     check_equal(hex(word), "0x11223344", "bytes accumulate")
@@ -200,9 +214,11 @@ async def store_line(
         dut,
         addr,
         words[0],
-        be=be0,
-        words_x=words[1] | (words[2] << 32) | (words[3] << 64),
-        be_x=be_x,
+        options=StoreOptions(
+            be=be0,
+            words_x=words[1] | (words[2] << 32) | (words[3] << 64),
+            be_x=be_x,
+        ),
     )
     CHIP.write(off, words[0], be0)
     for i in range(3):
@@ -241,7 +257,7 @@ async def test_random_accesses_match_the_reference(dut: Dut):
         kind = prng.randrange(4)
         if kind == 0:
             value, be = prng.getrandbits(32), prng.getrandbits(4)
-            await store(dut, base + off, value, be=be)
+            await store(dut, base + off, value, options=StoreOptions(be=be))
             CHIP.write(off, value, be)
         elif kind == 1:
             w0, x, _ = await load(dut, base + off, line=True)

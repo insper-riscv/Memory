@@ -13,6 +13,7 @@ from cocotb.triggers import ClockCycles, RisingEdge, Timer
 
 from tests.python.unittests.barramento.axi_burst import (
     OKAY,
+    WriteBurstOptions,
     read_burst,
     write_burst,
 )
@@ -208,8 +209,7 @@ async def test_what_is_not_served_is_slverr_without_an_access(dut: Dut):
             dut,
             a,
             [(0xBAD00000 + i, 0xF) for i in range(n)],
-            size=size,
-            burst=burst,
+            options=WriteBurstOptions(size=size, burst=burst),
         )
         check_equal(resp, SLVERR, f"{name}: write")
         got = await read_burst(dut, a, n, size=size, burst=burst)

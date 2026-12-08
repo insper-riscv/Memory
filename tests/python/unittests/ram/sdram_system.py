@@ -20,6 +20,8 @@ from tests.python.unittests.checks import (
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.ram.sdram_helpers import (
     CPU_NS,
+    AccessOptions,
+    LineAccessOptions,
     access,
     addr_bits,
     last_word,
@@ -62,7 +64,7 @@ async def test_byte_enables(dut: Dut):
     for be in range(16):
         word = 0x000100 + be
         await access(dut, True, word, base)
-        await access(dut, True, word, 0xA5B6C7D8, be)
+        await access(dut, True, word, 0xA5B6C7D8, options=AccessOptions(be=be))
         got, _ = await access(dut, False, word)
         want = merge(base, 0xA5B6C7D8, be)
         check_equal(
@@ -129,17 +131,23 @@ async def test_random_traffic(dut: Dut):
         hold = rng.choice([0, 0, 0, 1, 3])
         if w not in ref:  # A primeira escrita de uma palavra é inteira.
             v = rng.getrandbits(32)
-            await access(dut, True, w, v, 0xF, hold)
+            await access(
+                dut, True, w, v, options=AccessOptions(be=0xF, hold=hold)
+            )
             ref[w] = v
         elif rng.random() < HALF:
             v, be = (
                 rng.getrandbits(32),
                 rng.choice([0xF, 0xF, 0x3, 0xC, 0x1, 0x8, 0x6]),
             )
-            await access(dut, True, w, v, be, hold)
+            await access(
+                dut, True, w, v, options=AccessOptions(be=be, hold=hold)
+            )
             ref[w] = merge(ref[w], v, be)
         else:
-            got, _ = await access(dut, False, w, hold=hold)
+            got, _ = await access(
+                dut, False, w, options=AccessOptions(hold=hold)
+            )
             check_equal(
                 got,
                 ref[w],
@@ -185,7 +193,7 @@ async def test_read_data_changes_only_when_the_pipeline_advances(dut: Dut):
     first, _ = await access(dut, False, 0x10)
     check_equal(first, 0x11111111)
     second, _ = await access(
-        dut, False, 0x20, hold=6
+        dut, False, 0x20, options=AccessOptions(hold=6)
     )  # Afirma que rdata == first enquanto segura.
     check_equal(second, 0x22222222)
 
@@ -314,7 +322,7 @@ async def test_line_byte_enables(dut: Dut):
     await line_access(dut, True, base, old)
     new = [0xA1B2C3D4, 0x55667788, 0x99AABBCC, 0x0F1E2D3C]
     bes = [0x3, 0xC, 0x5, 0xA]
-    await line_access(dut, True, base, new, bes)
+    await line_access(dut, True, base, new, options=LineAccessOptions(bes=bes))
     got, _ = await line_access(dut, False, base)
     want = [merge(o, n, b) for o, n, b in zip(old, new, bes, strict=True)]
     check_equal(got, want, [hex(g) for g in got])
@@ -350,7 +358,9 @@ async def mixed_line_write(
     """
     words = [rng.getrandbits(32) for _ in range(4)]
     bes = [rng.choice([0xF, 0xF, 0x3, 0xC, 0x1]) for _ in range(4)]
-    await line_access(dut, True, base, words, bes)
+    await line_access(
+        dut, True, base, words, options=LineAccessOptions(bes=bes)
+    )
     for i in range(4):
         if base + i in mem:
             old = mem[base + i]

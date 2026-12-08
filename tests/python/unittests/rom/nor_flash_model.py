@@ -8,6 +8,8 @@ encerra a simulação).
 
 """
 
+from dataclasses import dataclass
+
 import cocotb
 from cocotb.triggers import RisingEdge, Timer
 
@@ -68,32 +70,46 @@ async def reset_pulse(dut: Dut, width: int, after: int = T_RH + 10):
     await Timer(after, unit="ns")
 
 
+@dataclass(frozen=True)
+class WriteCycleOptions:
+    """Opções de write_cycle."""
+
+    wp: int = T_WP
+    ds: int = T_DS
+    wph: int = T_WPH
+    gap: int = 0
+
+
+WRITECYCLE_DEFAULT = WriteCycleOptions()
+
+
 async def write_cycle(
     dut: Dut,
     addr: int,
     data: int,
-    wp: int = T_WP,
-    ds: int = T_DS,
-    wph: int = T_WPH,
-    gap: int = 0,
+    *,
+    options: WriteCycleOptions = WRITECYCLE_DEFAULT,
 ):
     """Faz um ciclo de escrita com WE# baixo por wp e alto por wph."""
     dut.i_fl_ce_n.value = 0
     dut.i_fl_oe_n.value = 1
     dut.i_fl_addr.value = addr
     dut.i_fl_dq.value = data
-    await Timer(max(ds - wp, 1), unit="ns")
+    await Timer(max(options.ds - options.wp, 1), unit="ns")
     dut.i_fl_we_n.value = 0
-    await Timer(wp, unit="ns")
+    await Timer(options.wp, unit="ns")
     dut.i_fl_we_n.value = 1
-    await Timer(wph + gap, unit="ns")
+    await Timer(options.wph + options.gap, unit="ns")
 
 
 async def command(dut: Dut, steps: list[tuple[int, int]]):
     """Escreve uma sequência de ciclos (endereço, dado)."""
     for addr, data in steps:
         await write_cycle(
-            dut, addr, data, wp=T_AH, wph=max(T_WC - T_AH, T_WPH)
+            dut,
+            addr,
+            data,
+            options=WriteCycleOptions(wp=T_AH, wph=max(T_WC - T_AH, T_WPH)),
         )
     dut.i_fl_ce_n.value = 1
     await Timer(1, unit="ns")
@@ -225,17 +241,19 @@ async def test_write_timing_violations(dut: Dut):
     """Verifica a largura do pulso, o tempo alto, o setup e o ciclo."""
     counter = Counter(dut)
     await idle(dut)
-    await write_cycle(dut, 0xAAA, 0xAA, wp=T_WP - 10)
+    await write_cycle(
+        dut, 0xAAA, 0xAA, options=WriteCycleOptions(wp=T_WP - 10)
+    )
     await Timer(2, unit="ns")
     check_equal(counter.count, 1, "short WE# pulse")
     await reset_pulse(dut, T_RP + 50)
     dut.i_fl_dq.value = 0
     await Timer(100, unit="ns")
-    await write_cycle(dut, 0xAAA, 0xAA, ds=20)
+    await write_cycle(dut, 0xAAA, 0xAA, options=WriteCycleOptions(ds=20))
     check_true(counter.count >= MIN_PULSES, "short data setup")
     n = counter.count
     await reset_pulse(dut, T_RP + 50)
-    await write_cycle(dut, 0xAAA, 0xAA, wph=10)
+    await write_cycle(dut, 0xAAA, 0xAA, options=WriteCycleOptions(wph=10))
     await write_cycle(dut, 0x555, 0x55)
     check_true(counter.count > n, "cycle shorter than t_wc")
 
