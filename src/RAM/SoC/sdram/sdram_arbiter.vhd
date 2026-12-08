@@ -129,16 +129,16 @@ entity sdram_arbiter is
         o_c_wdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
         -- Porta do controlador SDRAM: habilita de bytes das palavras 1 a 3.
         o_c_be_x    : out   std_logic_vector(3 * XLEN / 8 - 1 downto 0);
-        -- Porta do controlador SDRAM: palavras 1 a 3 do dado lido da linha.
-        i_c_rdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0);
         -- Porta do controlador SDRAM: acesso de linha larga de oito palavras ('1').
-        o_c_line_wide : out   std_logic := '0';
+        o_c_line_wide : out   std_logic;
         -- Porta do controlador SDRAM: palavras 4 a 7 do dado de escrita da linha larga.
-        o_c_wdata_y : out   std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
+        o_c_wdata_y : out   std_logic_vector(4 * XLEN - 1 downto 0);
         -- Porta do controlador SDRAM: habilita de bytes das palavras 4 a 7.
-        o_c_be_y    : out   std_logic_vector(4 * XLEN / 8 - 1 downto 0) := (others => '0');
+        o_c_be_y    : out   std_logic_vector(4 * XLEN / 8 - 1 downto 0);
         -- Porta do controlador SDRAM: palavras 4 a 7 do dado lido da linha larga.
-        i_c_rdata_y : in    std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0')
+        i_c_rdata_y : in    std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
+        -- Porta do controlador SDRAM: palavras 1 a 3 do dado lido da linha.
+        i_c_rdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0)
     );
 end entity sdram_arbiter;
 
@@ -214,6 +214,20 @@ begin
     o_ins_rdata   <= ins_rdata_i;
     o_ins_rdata_x <= ins_rdx_i;
     o_c_req_tog   <= c_req_i;
+
+    -- Só o mestre A pede linha larga; os dados dela são os do barramento do mestre A, estáveis da inversão de req_tog
+    -- até a resposta, e o pedido só é de linha larga enquanto o mestre A é o atendido.
+    gen_wide_c : if line_words = 8 generate
+        o_c_line_wide <= i_a_line_wide and not grant_b and not grant_i;
+        o_c_wdata_y   <= i_a_wdata_y;
+        o_c_be_y      <= i_a_be_y;
+    end generate gen_wide_c;
+
+    gen_no_wide_c : if line_words = 4 generate
+        o_c_line_wide <= '0';
+        o_c_wdata_y   <= (others => '0');
+        o_c_be_y      <= (others => '0');
+    end generate gen_no_wide_c;
 
     a_req_v(0)   <= i_a_req_tog;
     ins_req_v(0) <= i_ins_req_tog;
@@ -303,11 +317,6 @@ begin
                             o_c_line    <= i_a_line;
                             o_c_wdata_x <= i_a_wdata_x;
                             o_c_be_x    <= i_a_be_x;
-                            if line_words = 8 then
-                                o_c_line_wide <= i_a_line_wide;
-                                o_c_wdata_y   <= i_a_wdata_y;
-                                o_c_be_y      <= i_a_be_y;
-                            end if;
                             a_tog_l     <= a_s(0);
                             grant_b     <= '0';
                             grant_i     <= '0';
@@ -321,9 +330,6 @@ begin
                             o_c_line    <= i_ins_line;
                             o_c_wdata_x <= i_ins_wdata_x;
                             o_c_be_x    <= i_ins_be_x;
-                            if line_words = 8 then
-                                o_c_line_wide <= '0';
-                            end if;
                             ins_tog_l   <= ins_s(0);
                             grant_b     <= '0';
                             grant_i     <= '1';
@@ -337,9 +343,6 @@ begin
                             o_c_line    <= '0';
                             o_c_wdata_x <= (others => '0');
                             o_c_be_x    <= (others => '0');
-                            if line_words = 8 then
-                                o_c_line_wide <= '0';
-                            end if;
                             grant_b     <= '1';
                             grant_i     <= '0';
                             c_req_i     <= not c_req_i;

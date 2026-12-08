@@ -322,6 +322,31 @@ begin
     o_rdata_y   <= rdy_i;
     o_dram_cke  <= '1';
 
+    -- Os dados da linha larga ficam registrados enquanto um pedido espera em ST_IDLE (os barramentos estão estáveis
+    -- desde a inversão de req_tog), então valem no clock em que o pedido é aceito e depois dele.
+    gen_wide_regs : if line_words = 8 generate
+
+        proc_wide_regs : process (i_clk) is
+        begin
+
+            if rising_edge(i_clk) then
+                if st = ST_IDLE and req_eff /= ack_i then
+                    wide_l <= i_line_wide;
+                    wdy_l  <= i_wdata_y;
+                    bey_l  <= i_be_y;
+                end if;
+            end if;
+
+        end process proc_wide_regs;
+
+    end generate gen_wide_regs;
+
+    gen_no_wide_regs : if line_words = 4 generate
+        wide_l <= '0';
+        wdy_l  <= (others => '0');
+        bey_l  <= (others => '0');
+    end generate gen_no_wide_regs;
+
     proc_ctrl_fsm : process (i_clk) is
 
         -- Comando de quatro bits (cs_n & ras_n & cas_n & we_n) emitido neste clock.
@@ -642,11 +667,6 @@ begin
                                 wdx_l   <= i_wdata_x;
                                 bex_l   <= i_be_x;
                                 lcnt    <= 0;
-                                if line_words = 8 then
-                                    wide_l <= i_line_wide;
-                                    wdy_l  <= i_wdata_y;
-                                    bey_l  <= i_be_y;
-                                end if;
                                 if v_hit then
                                     -- acerto de linha: o READ ou o WRITE sai agora, sem ACTIVE nem tRCD
                                     issue_rw(i_we, i_addr, i_line, wide_in, 0, i_wdata, i_be, i_wdata_x, i_be_x, i_wdata_y,
@@ -687,11 +707,6 @@ begin
                             wdx_l                              <= i_wdata_x;
                             bex_l                              <= i_be_x;
                             lcnt                               <= 0;
-                            if line_words = 8 then
-                                wide_l <= i_line_wide;
-                                wdy_l  <= i_wdata_y;
-                                bey_l  <= i_be_y;
-                            end if;
                             cmd                                := CMD_ACTIVE;
                             o_dram_ba                          <= i_addr(WCOL + bank_bits - 1 downto WCOL);
                             o_dram_addr(row_bits - 1 downto 0) <= i_addr(ADDR_BITS - 1 downto WCOL + bank_bits);

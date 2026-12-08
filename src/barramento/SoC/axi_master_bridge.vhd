@@ -219,6 +219,10 @@ architecture rtl of axi_master_bridge is
     signal pending_y : std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
     -- Palavras 4 a 7 entregues ao core.
     signal rdy_q     : std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
+    -- Palavra do beat de escrita 4 a 7 (zero com line_words = 4).
+    signal wy_word   : word_st;
+    -- Habilita de bytes do beat de escrita 4 a 7 (zero com line_words = 4).
+    signal wy_be     : std_logic_vector(XLEN / 8 - 1 downto 0);
     -- O acesso em andamento é uma escrita.
     signal we_l      : std_logic                     := '0';
     -- O escravo respondeu com erro, ou faltou rlast na leitura.
@@ -251,10 +255,10 @@ begin
     o_m_wvalid  <= wv;
     o_m_wdata   <= wdata_l when beat = 0 else
                    word_x(wdx_l, beat) when line_words = 4 or beat < 4 else
-                   word_y(wdy_l, beat - 4);
+                   wy_word;
     o_m_wstrb   <= strb_l when beat = 0 else
                    be_x(bex_l, beat) when line_words = 4 or beat < 4 else
-                   be_y(bey_l, beat - 4);
+                   wy_be;
     o_m_wlast   <= '1' when beat = last_b else '0';
     o_m_arvalid <= arv;
     o_m_araddr  <= addr_l;
@@ -274,6 +278,34 @@ begin
     o_rdata_x <= rdx_q;
     o_rdata_y <= rdy_q;
     o_err     <= err_l when st = ST_DONE else '0';
+
+    gen_wide_regs : if line_words = 8 generate
+
+        proc_wide_regs : process (i_clk) is
+        begin
+
+            if rising_edge(i_clk) then
+                if st = ST_IDLE and (i_rden = '1' or i_wren = '1') then
+                    wdy_l <= i_wdata_y;
+                    bey_l <= i_byteena_y;
+                end if;
+            end if;
+
+        end process proc_wide_regs;
+
+    end generate gen_wide_regs;
+
+    gen_no_wide_regs : if line_words = 4 generate
+        wdy_l   <= (others => '0');
+        bey_l   <= (others => '0');
+        wy_word <= (others => '0');
+        wy_be   <= (others => '0');
+    end generate gen_no_wide_regs;
+
+    gen_wide_mux : if line_words = 8 generate
+        wy_word <= word_y(wdy_l, beat mod 4);
+        wy_be   <= be_y(bey_l, beat mod 4);
+    end generate gen_wide_mux;
 
     proc_bridge_fsm : process (i_clk) is
     begin
@@ -303,10 +335,6 @@ begin
                             we_l    <= i_wren;
                             beat    <= 0;
                             err_l   <= '0';
-                            if line_words = 8 then
-                                wdy_l <= i_wdata_y;
-                                bey_l <= i_byteena_y;
-                            end if;
                             if line_words = 8 and i_line = '1' and i_line_wide = '1' then
                                 last_b <= 7;
                             elsif i_line = '1' then

@@ -122,9 +122,9 @@ entity sdram_cpu_bridge is
         -- Porta do controlador SDRAM: acesso de linha larga de oito palavras ('1').
         o_c_line_wide : out   std_logic := '0';
         -- Porta do controlador SDRAM: palavras 4 a 7 do dado de escrita da linha larga.
-        o_c_wdata_y : out   std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
+        o_c_wdata_y : out   std_logic_vector(4 * XLEN - 1 downto 0);
         -- Porta do controlador SDRAM: habilita de bytes das palavras 4 a 7.
-        o_c_be_y    : out   std_logic_vector(4 * XLEN / 8 - 1 downto 0) := (others => '0');
+        o_c_be_y    : out   std_logic_vector(4 * XLEN / 8 - 1 downto 0);
         -- Porta do controlador SDRAM: palavras 4 a 7 do dado lido da linha larga.
         i_c_rdata_y : in    std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0')
     );
@@ -225,6 +225,39 @@ begin
     o_rdata_y <= pending_y when show_pend else rdy_q;
     o_c_line_wide <= wide_l;
 
+    -- Os registradores da linha larga seguem os mesmos eventos do processo principal: o pedido, a resposta do
+    -- controlador e a entrega ao core.
+    gen_wide_regs : if line_words = 8 generate
+
+        proc_wide_regs : process (i_clk_cpu) is
+        begin
+
+            if rising_edge(i_clk_cpu) then
+                if st = ST_IDLE and (i_rden = '1' or i_wren = '1') and init_sync(0) = '1' then
+                    wide_l      <= i_line_wide;
+                    o_c_wdata_y <= i_wdata_y;
+                    o_c_be_y    <= i_byteena_y;
+                end if;
+                if st = ST_WAIT and ack_sync(0) = req_i then
+                    pending_y <= i_c_rdata_y;
+                end if;
+                if st = ST_DONE and i_mem_advance = '1' and we_l = '0' then
+                    rdy_q <= pending_y;
+                end if;
+            end if;
+
+        end process proc_wide_regs;
+
+    end generate gen_wide_regs;
+
+    gen_no_wide_regs : if line_words = 4 generate
+        wide_l      <= '0';
+        o_c_wdata_y <= (others => '0');
+        o_c_be_y    <= (others => '0');
+        pending_y   <= (others => '0');
+        rdy_q       <= (others => '0');
+    end generate gen_no_wide_regs;
+
     proc_bridge_fsm : process (i_clk_cpu) is
     begin
 
@@ -246,11 +279,6 @@ begin
                             line_l      <= i_line;
                             o_c_wdata_x <= i_wdata_x;
                             o_c_be_x    <= i_byteena_x;
-                            if line_words = 8 then
-                                wide_l    <= i_line_wide;
-                                o_c_wdata_y <= i_wdata_y;
-                                o_c_be_y  <= i_byteena_y;
-                            end if;
                             we_l        <= i_wren;
                             req_i       <= not req_i;
                             st          <= ST_WAIT;
@@ -261,9 +289,6 @@ begin
                         if ack_sync(0) = req_i then
                             pending   <= i_c_rdata;
                             pending_x <= i_c_rdata_x;
-                            if line_words = 8 then
-                                pending_y <= i_c_rdata_y;
-                            end if;
                             st        <= ST_DONE;
                         end if;
 
@@ -273,9 +298,6 @@ begin
                             if we_l = '0' then
                                 rdata_q <= pending;
                                 rdx_q   <= pending_x;
-                                if line_words = 8 then
-                                    rdy_q <= pending_y;
-                                end if;
                             end if;
                             st <= ST_IDLE;
                         end if;

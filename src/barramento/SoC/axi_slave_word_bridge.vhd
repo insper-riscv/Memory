@@ -113,8 +113,6 @@ entity axi_slave_word_bridge is
         o_wdata_x     : out   std_logic_vector(3 * XLEN - 1 downto 0);
         -- Habilita de bytes das palavras 1 a 3 da linha.
         o_byteena_x   : out   std_logic_vector(3 * XLEN / 8 - 1 downto 0);
-        -- Palavras 1 a 3 do dado lido da linha.
-        i_rdata_x     : in    std_logic_vector(3 * XLEN - 1 downto 0);
         -- Acesso de linha larga, oito palavras seguidas ('1', junto com o_line).
         o_line_wide   : out   std_logic;
         -- Palavras 4 a 7 do dado de escrita da linha larga.
@@ -122,7 +120,9 @@ entity axi_slave_word_bridge is
         -- Habilita de bytes das palavras 4 a 7 da linha larga.
         o_byteena_y   : out   std_logic_vector(4 * XLEN / 8 - 1 downto 0);
         -- Palavras 4 a 7 do dado lido da linha larga.
-        i_rdata_y     : in    std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0')
+        i_rdata_y     : in    std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
+        -- Palavras 1 a 3 do dado lido da linha.
+        i_rdata_x     : in    std_logic_vector(3 * XLEN - 1 downto 0)
     );
 end entity axi_slave_word_bridge;
 
