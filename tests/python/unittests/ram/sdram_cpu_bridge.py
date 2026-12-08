@@ -8,7 +8,7 @@ core de 50 MHz e um de 100 MHz, ambos contra o clock de memória de
 142,857 MHz.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import cocotb
 from cocotb.clock import Clock
@@ -30,16 +30,17 @@ def word_of(addr: int) -> int:
     return 0x5A000000 | addr
 
 
+@dataclass(eq=False)
 class Controller:
     """O lado do controlador, que responde ao toggle de requisição.
 
     Guarda o design e um log vazio de requisições.
     """
 
-    def __init__(self, dut: Dut) -> None:
-        """Inicializa Controller."""
-        self.dut = dut
-        self.seen: list[tuple[int, int, int, int, int]] = []
+    dut: Dut
+    seen: list[tuple[int, int, int, int, int]] = field(
+        init=False, default_factory=list[tuple[int, int, int, int, int]]
+    )
 
     async def run(self) -> None:
         """Responde a toda requisição, um clock de memória por passo."""

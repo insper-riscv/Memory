@@ -256,10 +256,12 @@ def main() -> int:
             PROOFS,
             MUTANTS,
             EXPECTATIONS,
-            mutant_suffix=".v",
-            mutant_source=mutated,
-            bitwuzla_slow=BITWUZLA_SLOW,
-            timeout="3000",
+            tuning=common.Tuning(
+                mutant_suffix=".v",
+                mutant_source=mutated,
+                bitwuzla_slow=BITWUZLA_SLOW,
+                timeout="3000",
+            ),
         )
     )
 

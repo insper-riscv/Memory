@@ -5,6 +5,8 @@ de armazenamento com leitura registrada e um buffer de página.
 
 """
 
+from dataclasses import dataclass, field
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
@@ -24,23 +26,31 @@ ERASE_CLOCKS = ERASE_LATENCY + 1 + 3 * (SECTOR // 4)
 PROGRAM_CLOCKS = PROGRAM_LATENCY + 1 + 3 * (PAGE // 4)
 
 
+def initial(index: int) -> int:
+    """Devolve o armazenamento antes de qualquer comando."""
+    return (0xA5A50000 + index * 0x10001) & 0xFFFFFFFF
+
+
+@dataclass(eq=False)
 class Models:
     """Guarda o armazenamento e o buffer de página ligados à entidade.
 
     Os dois começam com dados conhecidos.
     """
 
-    def __init__(self) -> None:
-        """Inicializa Models."""
-        self.mem = [self.initial(i) for i in range(SIZE // 4)]
-        self.buf = [ERASED] * (PAGE // 4)
-        self.writes: list[tuple[int, int]] = []
-        self.pulses: list[tuple[int, int]] = []
-
-    @staticmethod
-    def initial(index: int) -> int:
-        """Devolve o armazenamento antes de qualquer comando."""
-        return (0xA5A50000 + index * 0x10001) & 0xFFFFFFFF
+    mem: list[int] = field(
+        init=False,
+        default_factory=lambda: [initial(i) for i in range(SIZE // 4)],
+    )
+    buf: list[int] = field(
+        init=False, default_factory=lambda: [ERASED] * (PAGE // 4)
+    )
+    writes: list[tuple[int, int]] = field(
+        init=False, default_factory=list[tuple[int, int]]
+    )
+    pulses: list[tuple[int, int]] = field(
+        init=False, default_factory=list[tuple[int, int]]
+    )
 
 
 async def run_models(dut: Dut, models: Models):

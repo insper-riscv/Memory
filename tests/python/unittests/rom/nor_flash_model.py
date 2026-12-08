@@ -8,7 +8,7 @@ encerra a simulação).
 
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import cocotb
 from cocotb.triggers import RisingEdge, Timer
@@ -33,13 +33,16 @@ def pattern(addr: int) -> int:
 MIN_PULSES = 2
 
 
+@dataclass(eq=False)
 class Counter:
     """Conta os pulsos de o_violation, observando-os desde a criação."""
 
-    def __init__(self, dut: Dut) -> None:
-        """Inicializa Counter."""
-        self.count = 0
-        cocotb.start_soon(self._watch(dut))
+    dut: Dut
+    count: int = field(init=False, default=0)
+
+    def __post_init__(self) -> None:
+        """Começa a vigiar os pulsos."""
+        cocotb.start_soon(self._watch(self.dut))
 
     async def _watch(self, dut: Dut) -> None:
         """Conta cada borda de subida."""

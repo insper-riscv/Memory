@@ -227,7 +227,7 @@ def main() -> int:
             PROOFS,
             MUTANTS,
             EXPECTATIONS,
-            timeout="1500",
+            tuning=common.Tuning(timeout="1500"),
         )
     )
 

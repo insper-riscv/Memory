@@ -4,7 +4,7 @@ Os empates se alternam e uma concessão nunca é cortada.
 
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import cocotb
 from cocotb.clock import Clock
@@ -21,6 +21,7 @@ def word(addr: int):
     return ((addr * 2654435761) ^ 0x33330000) & 0xFFFFFFFF
 
 
+@dataclass(eq=False)
 class Chip:
     """Modela um chip com latência que segura o ready até o advance.
 
@@ -28,11 +29,9 @@ class Chip:
 
     """
 
-    def __init__(self, dut: Dut):
-        """Inicializa Chip."""
-        self.dut = dut
-        self.log: list[int] = []
-        self.busy = False
+    dut: Dut
+    log: list[int] = field(init=False, default_factory=list[int])
+    busy: bool = field(init=False, default=False)
 
     async def run(self):
         """Dirige o lado escravo da porta, ciclo a ciclo."""

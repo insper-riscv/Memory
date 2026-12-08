@@ -7,6 +7,8 @@ de 64 bits é selecionado pela instrução 1. Um comando entra e saem o
 status, a última palavra e o dado lido do comando anterior.
 """
 
+from dataclasses import dataclass, field
+
 import cocotb
 from cocotb.triggers import Timer
 
@@ -31,6 +33,7 @@ RESPONSE_DATA = 0x600DF00D
 RESPONSE_STATUS = 0b110  # Erro e inicializado, como o master reporta.
 
 
+@dataclass(eq=False)
 class Master:
     """O lado do master de debug, que termina todo comando enviado.
 
@@ -39,17 +42,12 @@ class Master:
     palavra acessada, e sem memória a resposta é fixa.
     """
 
-    def __init__(
-        self,
-        dut: Dut,
-        delay: int = MASTER_DELAY,
-        memory: dict[int, int] | None = None,
-    ) -> None:
-        """Inicializa Master."""
-        self.dut = dut
-        self.delay = delay
-        self.memory = memory
-        self.commands: list[tuple[int, int, int, int]] = []
+    dut: Dut
+    delay: int = MASTER_DELAY
+    memory: dict[int, int] | None = None
+    commands: list[tuple[int, int, int, int]] = field(
+        init=False, default_factory=list[tuple[int, int, int, int]]
+    )
 
     def _respond(self) -> None:
         """Define o dado de resposta para o comando recém-recebido."""

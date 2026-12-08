@@ -8,6 +8,7 @@ tests.json.
 """
 
 import zlib
+from dataclasses import dataclass, field
 
 import cocotb
 from cocotb.clock import Clock
@@ -43,18 +44,19 @@ def merge(old: int, new: int, be: int) -> int:
     return out
 
 
+@dataclass(eq=False)
 class Arbiter:
     """Lado do árbitro, que serve o master B por um dicionário.
 
     Guarda o design, uma memória vazia e o log de requisições.
     """
 
-    def __init__(self, dut: Dut, answer: bool = True) -> None:
-        """Inicializa Arbiter."""
-        self.dut = dut
-        self.answer = answer
-        self.memory: dict[int, int] = {}
-        self.log: list[tuple[int, int, int, int]] = []
+    dut: Dut
+    answer: bool = True
+    memory: dict[int, int] = field(init=False, default_factory=dict[int, int])
+    log: list[tuple[int, int, int, int]] = field(
+        init=False, default_factory=list[tuple[int, int, int, int]]
+    )
 
     async def run(self) -> None:
         """Responde a toda requisição do master B, para sempre."""
@@ -79,16 +81,15 @@ class Arbiter:
             dut.i_b_ack_tog.value = req
 
 
+@dataclass(eq=False)
 class Host:
     """O lado do host, que envia comandos e lê a resposta.
 
     Guarda o design e o toggle de comando.
     """
 
-    def __init__(self, dut: Dut) -> None:
-        """Inicializa Host."""
-        self.dut = dut
-        self.tog = 0
+    dut: Dut
+    tog: int = field(init=False, default=0)
 
     async def command(
         self, op: int, addr: int = 0, data: int = 0, be: int = ALL
