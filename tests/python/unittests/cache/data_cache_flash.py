@@ -9,7 +9,13 @@ from dataclasses import dataclass, field
 import cocotb
 from cocotb.triggers import RisingEdge, Timer
 
-from tests.python.unittests.cache.memory_port import begin, release, serve
+from tests.python.unittests.cache.memory_port import (
+    access,
+    pulse_ready,
+    reset_core,
+    serve,
+    wait_clocks,
+)
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
 
@@ -48,14 +54,11 @@ class Memory:
         dut = self.dut
         addr = int(dut.o_d_addr.value)
         self.reads.append((addr, int(dut.o_d_line.value)))
-        for _ in range(LAT):
-            await RisingEdge(dut.i_clk)
+        await wait_clocks(dut, LAT)
         w = [word(addr + 4 * i, self.version) for i in range(4)]
         # Como na ponte da SDRAM, o dado muda uma borda depois do
         # ready, e não junto com ele.
-        dut.i_d_ready.value = 1
-        await RisingEdge(dut.i_clk)
-        dut.i_d_ready.value = 0
+        await pulse_ready(dut)
         dut.i_d_rdata.value = w[0]
         dut.i_d_rdata_x.value = w[1] | (w[2] << 32) | (w[3] << 64)
 
@@ -63,11 +66,8 @@ class Memory:
         """Responde a uma escrita após a latência."""
         dut = self.dut
         self.writes.append((int(dut.o_d_addr.value), int(dut.o_d_wdata.value)))
-        for _ in range(LAT):
-            await RisingEdge(dut.i_clk)
-        dut.i_d_ready.value = 1
-        await RisingEdge(dut.i_clk)
-        dut.i_d_ready.value = 0
+        await wait_clocks(dut, LAT)
+        await pulse_ready(dut)
 
     async def run(self):
         """Dirige o lado escravo da porta, ciclo a ciclo."""
@@ -76,51 +76,10 @@ class Memory:
 
 async def start(dut: Dut):
     """Inicia o clock e reinicia o DUT."""
-    begin(
-        dut,
-        (
-            "i_rden",
-            "i_wren",
-            "i_mem_advance",
-            "i_flush",
-            "i_invalidate",
-            "i_inval_region",
-            "i_d_ready",
-        ),
-    )
-    dut.i_addr.value = FLASH
-    await release(dut)
+    await reset_core(dut, FLASH)
     mem = Memory(dut)
     cocotb.start_soon(mem.run())
     return mem
-
-
-async def access(
-    dut: Dut, addr: int, wr: int | None = None, timeout: int = 300
-):
-    """Faz um acesso do núcleo.
-
-    Devolve (valor lido ou None, ciclos até o ready).
-
-    """
-    dut.i_addr.value = addr
-    if wr is None:
-        dut.i_rden.value = 1
-    else:
-        dut.i_wren.value = 1
-        dut.i_wdata.value = wr
-    for n in range(timeout):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
-        if int(dut.o_ready.value) == 1:
-            dut.i_mem_advance.value = 1
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
-            dut.i_rden.value = 0
-            dut.i_wren.value = 0
-            dut.i_mem_advance.value = 0
-            return (int(dut.o_rdata.value) if wr is None else None), n
-    raise AssertionError(f"no ready for {addr:#x}")
 
 
 @cocotb.test()
