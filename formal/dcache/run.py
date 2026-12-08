@@ -15,8 +15,6 @@ em FORMAL_WINDOWS (padrão "26 27": 64 MiB e 128 MiB); os mutantes rodam
 na largura padrão.
 """
 
-import os
-import sys
 from pathlib import Path
 
 from formal import common
@@ -30,25 +28,15 @@ BLOCK = common.Block(
     ROOT / "build/formal_dcache",
 )
 
-UTILS = ROOT / "src/common/src/utils_pkg.vhd"
-CONFIG = ROOT / "src/common/src/config_pkg.vhd"
-CACHE_PKG = ROOT / "src/cache/SoC/cache_pkg.vhd"
-DEFAULT_WINDOW = "26"
 
-
-def windows() -> list[str]:
-    """Larguras da janela de tag (FORMAL_WINDOWS; padrão "26 27")."""
-    return (os.environ.get("FORMAL_WINDOWS") or "26 27").split()
-
-
-def netlist(vhdl: Path, name: str, window: str = DEFAULT_WINDOW) -> None:
+def netlist(vhdl: Path, name: str, window: str = "26") -> None:
     """Gera o netlist e uma cópia que expõe a validade."""
     common.synthesize(
         BLOCK.out,
         common.Netlist(
             name,
             "dcache",
-            [UTILS, CONFIG, CACHE_PKG, vhdl],
+            [common.UTILS, common.CONFIG, common.CACHE_PKG, vhdl],
             generics=[
                 "-gsize_bits=256",
                 "-gwrite_through=true",
@@ -66,7 +54,7 @@ def netlist(vhdl: Path, name: str, window: str = DEFAULT_WINDOW) -> None:
 
 def netlists() -> None:
     """Gera o netlist de cada largura de janela."""
-    for window in windows():
+    for window in common.windows():
         netlist(SRC, f"dc_w{window}", window)
 
 
@@ -291,32 +279,9 @@ MUTANTS = (
 )
 
 
-def plan() -> common.Plan:
-    """O plano do bloco, com as provas de cada largura da janela."""
-    proofs = [
-        tuple(field.format(w=w) for field in proof)
-        for w in windows()
-        for proof in PROOFS
-    ]
-    expectations = [
-        tuple(field.format(w=w) for field in expectation)
-        for w in windows()
-        for expectation in EXPECTATIONS
-    ] + list(MUTANT_EXPECTATIONS)
-    return common.Plan(
-        BLOCK,
-        netlists,
-        lambda vhdl, tag, _variant: netlist(vhdl, tag),
-        proofs,
-        MUTANTS,
-        expectations,
-    )
-
-
-def main() -> int:
-    """Roda o bloco inteiro e devolve o código de saída."""
-    return common.run_plan(plan())
+TABLES = (PROOFS, MUTANTS, EXPECTATIONS, MUTANT_EXPECTATIONS)
+PLAN = common.window_plan(BLOCK, netlists, netlist, TABLES)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    common.run_cli(PLAN)

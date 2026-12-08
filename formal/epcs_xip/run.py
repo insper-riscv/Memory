@@ -16,7 +16,6 @@ tamanho de cada quadro que o adaptador envia e os dados que ele devolve
 (veja props.sv).
 """
 
-import sys
 from pathlib import Path
 
 from formal import common
@@ -30,8 +29,6 @@ BLOCK = common.Block(
     ROOT / "build/formal_epcs_xip",
 )
 
-UTILS = ROOT / "src/common/src/utils_pkg.vhd"
-CONFIG = ROOT / "src/common/src/config_pkg.vhd"
 SPI_SRC = ROOT / "src/ROM/SoC/epcs_spi.vhd"
 
 
@@ -45,7 +42,7 @@ def netlist(vhdl: Path, name: str, fast_read: str = "false") -> None:
         common.Netlist(
             name,
             "epcs_xip",
-            [UTILS, CONFIG, SPI_SRC, vhdl],
+            [common.UTILS, common.CONFIG, SPI_SRC, vhdl],
             generics=[
                 "-gwindow_bytes=64",
                 "-gchip_offset=128",
@@ -176,21 +173,12 @@ EXPECTATIONS = (
 )
 
 
-def main() -> int:
-    """Roda o bloco inteiro e devolve o código de saída."""
-    return common.run_plan(
-        common.Plan(
-            BLOCK,
-            netlists,
-            lambda vhdl, tag, _variant: netlist(vhdl, tag),
-            PROOFS,
-            MUTANTS,
-            EXPECTATIONS,
-            mutant_suffix=".v",
-            timeout="1500",
-        )
-    )
+TUNE = common.Tuning(mutant_suffix=".v", timeout="1500")
+adapted = common.plain(netlist)
+PLAN = common.Plan(
+    BLOCK, netlists, adapted, PROOFS, MUTANTS, EXPECTATIONS, TUNE
+)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    common.run_cli(PLAN)
