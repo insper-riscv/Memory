@@ -204,6 +204,10 @@ The chip model fails the simulation on any violation of timing, command order, p
 | `SdramDebugPort` | [sdram_debug_port.py](../../../tests/python/unittests/ram/sdram_debug_port.py) | accesses from the core and the host at the same time, a long fill and the wait bound of the core |
 | `DataCache`, `DataCacheWriteThrough` and `AxiSdramSlave` | `data_cache.py`, `data_cache_write_through.py` and [axi_sdram_slave.py](../../../tests/python/unittests/barramento/axi_sdram_slave.py) | word and line accesses coming from the cache and from the AXI slave, through the same subsystem |
 
+## 6. Wide line of eight words
+
+The generic `line_words` (4 or 8, default 4) enables the wide line request of eight words aligned to 32 bytes, asked with `line` together with `line_wide`, with words 4 to 7 on the `_y` signals (128 data bits and 16 byte-enable bits, word 4 in the lowest bits). With `line_words` equal to 4, no register or logic for the `_y` signals is generated and the behavior is the usual one. The ports are `i_line_wide`, `i_wdata_y`, `i_be_y` and `o_rdata_y`. The eight commands go out in the same opening of the chip row; see [sdram_line](sdram_line.md).
+
 ---
 
 Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

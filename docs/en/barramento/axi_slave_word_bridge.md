@@ -142,6 +142,10 @@ The formal proof treats the AXI4 master and the memory as free inputs bound by c
 
 The safety proof is bounded to 55 clocks from reset, which covers transactions of up to four beats. The content that reaches the memory is checked by the system test above, not by the proof. Six cover scenarios must be reachable (four-beat write and read, refused write and read, a two-beat write done word by word and a read that waits for a write), and six mutants of the VHDL must fail (a read that goes ahead of a write, AW accepted twice, early `rlast`, an unaligned address served, a response without waiting for `bready` and an advance without `i_ready`). The general method is in [formal.md](../formal/formal.md).
 
+## 6. Wide line of eight words
+
+The generic `line_words` (4 or 8, default 4) enables the wide line request of eight words aligned to 32 bytes, asked with `line` together with `line_wide`, with words 4 to 7 on the `_y` signals (128 data bits and 16 byte-enable bits, word 4 in the lowest bits). With `line_words` equal to 4, no register or logic for the `_y` signals is generated and the behavior is the usual one. An eight-beat INCR burst aligned to 32 bytes becomes one wide line access of the memory (`o_line` and `o_line_wide` at 1, with `o_wdata_y`, `o_byteena_y` and `i_rdata_y`); without the generic, or with another alignment, the eight-beat burst is served as eight word accesses.
+
 ---
 
 Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).
