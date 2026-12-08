@@ -94,7 +94,7 @@ Each run writes one line per check to `build/formal-results/result-<engine>.json
 | all equal, but different from the expected result | WRONG |
 | none (only errors and skips) | NO ANSWER |
 
-Every proof must be ok, so a broken engine does not stop the others from deciding, and a counterexample found by one engine is never hidden by the pass of another. The table of proofs by engine goes to the summary of the job. In the CI, the jobs `formal - <engine>` run the engines and the job `formal` aggregates their results; only `formal` is a required check, because a required check needs every one of its jobs to pass, which would make a single broken engine block the pull requests. On a push to `main` whose result is reused from the pull request (the job `reuse`), the engines and the aggregation are skipped, like the other jobs.
+Every proof must be ok, so a broken engine does not stop the others from deciding, and a counterexample found by one engine is never hidden by the pass of another. The table of proofs by engine goes to the summary of the job. In the CI, the jobs `VHDL: Formal (<engine>)` run the engines and the job `VHDL: Formal` aggregates their results; only `VHDL: Formal` is a required check, because a required check needs every one of its jobs to pass, which would make a single broken engine block the pull requests. On a push to `main` whose result is reused from the pull request (the job `CI: Reuse`), the engines and the aggregation are skipped, like the other jobs.
 
 ## 10. Proofs that an engine skips
 
