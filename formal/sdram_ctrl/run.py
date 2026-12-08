@@ -12,7 +12,6 @@ As provas são limitadas (só a inicialização leva cerca de cem clocks) e
 rodam lado a lado (veja formal/common.py).
 """
 
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -27,8 +26,6 @@ BLOCK = common.Block(
     ROOT / "build/formal_sdram_ctrl",
 )
 
-UTILS = ROOT / "src/common/src/utils_pkg.vhd"
-CONFIG = ROOT / "src/common/src/config_pkg.vhd"
 SDRAM_PKG = ROOT / "src/RAM/SoC/sdram/sdram_pkg.vhd"
 TIMING = ROOT / "src/ROM/SoC/chip_timing_pkg.vhd"
 SYNCHRONIZER = ROOT / "src/common/src/synchronizer.vhd"
@@ -66,7 +63,14 @@ def netlist(
         common.Netlist(
             name,
             "sdram_ctrl",
-            [UTILS, CONFIG, SDRAM_PKG, TIMING, synchronizer, vhdl],
+            [
+                common.UTILS,
+                common.CONFIG,
+                SDRAM_PKG,
+                TIMING,
+                synchronizer,
+                vhdl,
+            ],
             generics=[
                 f"-gtck_ps={options.clock_ps}",
                 f"-gdq_width={options.dq_width}",
@@ -423,19 +427,10 @@ EXPECTATIONS = (
 )
 
 
-def main() -> int:
-    """Roda o bloco inteiro e devolve o código de saída."""
-    return common.run_plan(
-        common.Plan(
-            BLOCK,
-            netlists,
-            mutant_netlist,
-            PROOFS,
-            MUTANTS,
-            EXPECTATIONS,
-        )
-    )
+PLAN = common.Plan(
+    BLOCK, netlists, mutant_netlist, PROOFS, MUTANTS, EXPECTATIONS
+)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    common.run_cli(PLAN)

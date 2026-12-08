@@ -40,6 +40,7 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import NoReturn
 
 ENGINES = ("yices", "bitwuzla", "abc-bmc3")
 SBY_PASS = 0
@@ -72,6 +73,26 @@ CARET_LINE = re.compile(r"^[ \t]*\^")
 END_WITH_SEMICOLON = re.compile(r";[ \t]*$")
 ALTERA_ATTRIBUTE = re.compile(r"^[ \t]*attribute[ \t]+altera_attribute")
 MODULE_END = re.compile(r"\);[ \t]*$")
+
+
+REPO = Path(__file__).resolve().parents[1]
+UTILS = REPO / "src/common/src/utils_pkg.vhd"
+CONFIG = REPO / "src/common/src/config_pkg.vhd"
+CACHE_PKG = REPO / "src/cache/SoC/cache_pkg.vhd"
+
+
+def windows() -> list[str]:
+    """Larguras da janela de tag (FORMAL_WINDOWS; padrão "26 27")."""
+    return (os.environ.get("FORMAL_WINDOWS") or "26 27").split()
+
+
+def per_window(rows: Sequence[Sequence[str]]) -> list[tuple[str, ...]]:
+    """Repete cada linha de provas para cada largura da janela."""
+    return [
+        tuple(field.format(w=w) for field in row)
+        for w in windows()
+        for row in rows
+    ]
 
 
 def leave_virtualenv() -> None:
@@ -698,6 +719,17 @@ class Plan:
     tuning: Tuning = TUNING_DEFAULT
 
 
+def plain(
+    netlist: Callable[[Path, str], None],
+) -> Callable[[Path, str, str], None]:
+    """Adapta o netlist de um bloco sem variantes ao ``Plan``."""
+
+    def adapter(vhdl: Path, tag: str, _variant: str) -> None:
+        netlist(vhdl, tag)
+
+    return adapter
+
+
 def start_mutants(plan: Plan, group: Sequence[Mutant]) -> None:
     """Inicia os mutantes do grupo, cada um na sua variante."""
     for mutant in group:
@@ -735,6 +767,56 @@ def run_plan(plan: Plan) -> int:
     block.wait()
     for expectation in plan.expectations:
         block.check(*expectation)
+    return block.finish()
+
+
+def window_plan(
+    block: Block,
+    netlists: Callable[[], None],
+    netlist: Callable[[Path, str], None],
+    tables: tuple[
+        Sequence[Sequence[str]],
+        Sequence[Sequence[Mutant]],
+        Sequence[Sequence[str]],
+        Sequence[Sequence[str]],
+    ],
+) -> Plan:
+    """Monta o plano de um bloco cujas provas se repetem por janela.
+
+    As ``tables`` são as provas, os mutantes, as expectativas de cada
+    janela e as dos mutantes, que não dependem dela.
+    """
+    proofs, mutants, expectations, mutant_expectations = tables
+    return Plan(
+        block,
+        netlists,
+        plain(netlist),
+        per_window(proofs),
+        mutants,
+        [*per_window(expectations), *mutant_expectations],
+    )
+
+
+def run_cli(plan: Plan) -> NoReturn:
+    """Roda o plano e sai com o código de saída."""
+    sys.exit(run_plan(plan))
+
+
+def run_block(
+    block: Block,
+    build: Callable[[], None],
+    start: Callable[[], None],
+    check: Callable[[], None],
+) -> int:
+    """Gera os netlists, roda as provas e confere os vereditos."""
+    try:
+        build()
+    except FormalError as error:
+        print(error)
+        return 1
+    start()
+    block.wait()
+    check()
     return block.finish()
 
 

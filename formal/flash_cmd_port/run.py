@@ -13,7 +13,6 @@ chip tem 64 bytes, com setores de 16 bytes e páginas de 8 bytes: a
 lógica não depende dos tamanhos.
 """
 
-import sys
 from pathlib import Path
 
 from formal import common
@@ -27,8 +26,6 @@ BLOCK = common.Block(
     ROOT / "build/formal_flash_cmd_port",
 )
 
-UTILS = ROOT / "src/common/src/utils_pkg.vhd"
-CONFIG = ROOT / "src/common/src/config_pkg.vhd"
 TIMING = ROOT / "src/ROM/SoC/chip_timing_pkg.vhd"
 
 
@@ -39,7 +36,7 @@ def netlist(vhdl: Path, name: str) -> None:
         common.Netlist(
             name,
             "flash_cmd_port",
-            [UTILS, CONFIG, TIMING, vhdl],
+            [common.UTILS, common.CONFIG, TIMING, vhdl],
             generics=[
                 "-gsize_bytes=64",
                 "-gsector_bytes=16",
@@ -181,19 +178,9 @@ EXPECTATIONS = (
 )
 
 
-def main() -> int:
-    """Roda o bloco inteiro e devolve o código de saída."""
-    return common.run_plan(
-        common.Plan(
-            BLOCK,
-            netlists,
-            lambda vhdl, tag, _variant: netlist(vhdl, tag),
-            PROOFS,
-            MUTANTS,
-            EXPECTATIONS,
-        )
-    )
+adapted = common.plain(netlist)
+PLAN = common.Plan(BLOCK, netlists, adapted, PROOFS, MUTANTS, EXPECTATIONS)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    common.run_cli(PLAN)
