@@ -42,7 +42,9 @@ entity sdram_system is
         -- Latência CAS do controlador e do modelo do chip.
         cas_ck          : natural := CAS_LATENCY;
         -- Verdadeiro: o controlador usa a política de página aberta.
-        open_page       : boolean := false
+        open_page       : boolean := false;
+        -- Palavras da linha larga da ponte de dados e do controlador: 4 ou 8.
+        line_words      : positive range 4 to 8 := 4
     );
     port (
         -- Clock do lado do controlador SDRAM.
@@ -78,6 +80,14 @@ entity sdram_system is
         i_byteena_x   : in    std_logic_vector(11 downto 0) := (others => '0');
         -- Palavras 1 a 3 do dado lido da linha.
         o_rdata_x     : out   std_logic_vector(95 downto 0);
+        -- Acesso de linha larga, oito palavras seguidas ('1', junto com i_line); só vale com line_words = 8.
+        i_line_wide   : in    std_logic                     := '0';
+        -- Palavras 4 a 7 do dado de escrita da linha larga.
+        i_wdata_y     : in    std_logic_vector(127 downto 0) := (others => '0');
+        -- Habilita de bytes das palavras 4 a 7 da linha larga.
+        i_byteena_y   : in    std_logic_vector(15 downto 0) := (others => '0');
+        -- Palavras 4 a 7 do dado lido da linha larga.
+        o_rdata_y     : out   std_logic_vector(127 downto 0);
 
         -- Porta do mestre I (ponte de instruções do core): endereço de palavra.
         i_ins_addr    : in    std_logic_vector(31 downto 0) := (others => '0');
@@ -162,6 +172,22 @@ architecture rtl of sdram_system is
     signal   c_rdx     : std_logic_vector(95 downto 0);
     -- Habilita de bytes das palavras 1 a 3 do controlador.
     signal   c_bex     : std_logic_vector(11 downto 0);
+    -- Acesso de linha larga do controlador.
+    signal   c_wide    : std_logic;
+    -- Palavras 4 a 7 de escrita de linha do controlador.
+    signal   c_wdy     : std_logic_vector(127 downto 0);
+    -- Palavras 4 a 7 lidas da linha do controlador.
+    signal   c_rdy     : std_logic_vector(127 downto 0);
+    -- Habilita de bytes das palavras 4 a 7 do controlador.
+    signal   c_bey     : std_logic_vector(15 downto 0);
+    -- Acesso de linha larga do mestre A (ponte de dados).
+    signal   a_wide    : std_logic;
+    -- Palavras 4 a 7 de escrita de linha do mestre A (ponte de dados).
+    signal   a_wdy     : std_logic_vector(127 downto 0);
+    -- Palavras 4 a 7 lidas da linha do mestre A (ponte de dados).
+    signal   a_rdy     : std_logic_vector(127 downto 0);
+    -- Habilita de bytes das palavras 4 a 7 do mestre A (ponte de dados).
+    signal   a_bey     : std_logic_vector(15 downto 0);
     -- Acesso de linha do mestre A (ponte de dados).
     signal   a_line    : std_logic;
     -- Palavras 1 a 3 de escrita de linha do mestre A (ponte de dados).
@@ -293,7 +319,8 @@ begin
         generic map (
             addr_bits => ADDR_BITS,
             fixed_msb   => data_fixed_msb,
-            word_offset => data_word_offset
+            word_offset => data_word_offset,
+            line_words  => line_words
         )
         port map (
             i_clk_cpu     => i_clk_cpu,
@@ -310,6 +337,10 @@ begin
             i_wdata_x     => i_wdata_x,
             i_byteena_x   => i_byteena_x,
             o_rdata_x     => o_rdata_x,
+            i_line_wide   => i_line_wide,
+            i_wdata_y     => i_wdata_y,
+            i_byteena_y   => i_byteena_y,
+            o_rdata_y     => o_rdata_y,
             o_req_tog     => a_req,
             i_ack_tog     => a_ack,
             i_init_done   => init_i,
@@ -321,7 +352,11 @@ begin
             o_c_line      => a_line,
             o_c_wdata_x   => a_wdx,
             o_c_be_x      => a_bex,
-            i_c_rdata_x   => a_rdx
+            i_c_rdata_x   => a_rdx,
+            o_c_line_wide => a_wide,
+            o_c_wdata_y   => a_wdy,
+            o_c_be_y      => a_bey,
+            i_c_rdata_y   => a_rdy
         );
 
     inst_ibridge : entity work.sdram_cpu_bridge
@@ -409,7 +444,8 @@ begin
 
     inst_arb : entity work.sdram_arbiter
         generic map (
-            addr_bits => ADDR_BITS
+            addr_bits  => ADDR_BITS,
+            line_words => line_words
         )
         port map (
             i_clk         => i_clk_mem,
@@ -425,6 +461,10 @@ begin
             i_a_wdata_x   => a_wdx,
             i_a_be_x      => a_bex,
             o_a_rdata_x   => a_rdx,
+            i_a_line_wide => a_wide,
+            i_a_wdata_y   => a_wdy,
+            i_a_be_y      => a_bey,
+            o_a_rdata_y   => a_rdy,
             i_ins_req_tog => i_req,
             o_ins_ack_tog => i_ack,
             i_ins_we      => i_we,
@@ -453,14 +493,18 @@ begin
             o_c_line      => c_line,
             o_c_wdata_x   => c_wdx,
             o_c_be_x      => c_bex,
-            i_c_rdata_x   => c_rdx
+            i_c_rdata_x   => c_rdx,
+            o_c_line_wide => c_wide,
+            o_c_wdata_y   => c_wdy,
+            o_c_be_y      => c_bey,
+            i_c_rdata_y   => c_rdy
         );
 
     inst_ctrl : entity work.sdram_ctrl
         generic map (
             tck_ps   => tck_ps, init_cycles => init_cycles, refresh_cycles => refresh_cycles,
             sync_req => false, dq_width => dq_width, row_bits => row_bits, bank_bits => bank_bits,
-            col_bits => col_bits, cas_ck => cas_ck, open_page => open_page
+            col_bits => col_bits, cas_ck => cas_ck, open_page => open_page, line_words => line_words
         )
         port map (
             i_clk         => i_clk_mem,
@@ -477,6 +521,10 @@ begin
             i_wdata_x     => c_wdx,
             i_be_x        => c_bex,
             o_rdata_x     => c_rdx,
+            i_line_wide   => c_wide,
+            i_wdata_y     => c_wdy,
+            i_be_y        => c_bey,
+            o_rdata_y     => c_rdy,
             o_dram_cke    => cke,
             o_dram_cs_n   => cs_n,
             o_dram_ras_n  => ras_n,

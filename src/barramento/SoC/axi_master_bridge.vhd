@@ -16,6 +16,9 @@
 -- 0 (os sinais são omitidos), tamanho de 4 bytes, sem lock e sem atributos de
 -- cache.
 --
+-- Com line_words = 8, line_wide = '1' (junto com line; addr alinhado em 32 bytes) é uma rajada de oito beats, e as
+-- palavras 4 a 7 viajam em wdata_y/byteena_y/rdata_y. Com line_words = 4 esses sinais não geram hardware.
+--
 -- Lado AXI, uma transação por vez (sem transações pendentes, logo sem regras de
 -- ordenação):
 --
@@ -38,6 +41,10 @@ use ieee.std_logic_1164.all;
 use work.config_pkg.all;
 
 entity axi_master_bridge is
+    generic (
+        -- Palavras de uma linha larga: 4 (sem os sinais _y) ou 8 (aceita também a rajada de oito beats).
+        line_words : positive range 4 to 8 := 4
+    );
     port (
         -- Clock do módulo.
         i_clk : in    std_logic;
@@ -68,6 +75,14 @@ entity axi_master_bridge is
         i_byteena_x   : in    std_logic_vector(3 * XLEN / 8 - 1 downto 0) := (others => '0');
         -- Palavras 1 a 3 do dado lido da linha.
         o_rdata_x     : out   std_logic_vector(3 * XLEN - 1 downto 0);
+        -- Acesso de linha larga, oito palavras seguidas ('1', junto com i_line); só vale com line_words = 8.
+        i_line_wide   : in    std_logic                     := '0';
+        -- Palavras 4 a 7 do dado de escrita da linha larga.
+        i_wdata_y     : in    std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
+        -- Habilita de bytes das palavras 4 a 7 da linha larga.
+        i_byteena_y   : in    std_logic_vector(4 * XLEN / 8 - 1 downto 0) := (others => '0');
+        -- Palavras 4 a 7 do dado lido da linha larga.
+        o_rdata_y     : out   std_logic_vector(4 * XLEN - 1 downto 0);
         -- Resposta de erro do barramento ('1').
         o_err         : out   std_logic;
 
@@ -154,6 +169,22 @@ architecture rtl of axi_master_bridge is
 
     end function be_x;
 
+    -- palavra k (0 a 3) das palavras 4 a 7 e seus quatro habilita de bytes
+
+    function word_y (v : std_logic_vector(4 * XLEN - 1 downto 0); k : natural) return word_st is
+    begin
+
+        return v(XLEN * (k + 1) - 1 downto XLEN * k);
+
+    end function word_y;
+
+    function be_y (v : std_logic_vector(4 * XLEN / 8 - 1 downto 0); k : natural) return std_logic_vector is
+    begin
+
+        return v(XLEN / 8 * (k + 1) - 1 downto XLEN / 8 * k);
+
+    end function be_y;
+
     -- Estados da ponte: livre, escrita, leitura e acesso concluído aguardando o avanço do pipeline.
     type state_t is (ST_IDLE, ST_WR, ST_RD, ST_DONE);
 
@@ -167,9 +198,9 @@ architecture rtl of axi_master_bridge is
     -- O endereço de leitura está sendo oferecido (ARVALID).
     signal arv       : std_logic                     := '0';
     -- Beat em W, ou o próximo beat de R.
-    signal beat      : natural range 0 to 3          := 0;
-    -- Último beat da transação: 3 para uma linha, 0 para uma palavra.
-    signal last_b    : natural range 0 to 3          := 0;
+    signal beat      : natural range 0 to line_words - 1 := 0;
+    -- Último beat da transação: 7 para uma linha larga, 3 para uma linha, 0 para uma palavra.
+    signal last_b    : natural range 0 to line_words - 1 := 0;
     -- Endereço do acesso, copiado ao iniciar.
     signal addr_l    : addr_st := (others => '0');
     -- Dado de escrita da palavra 0, copiado ao iniciar.
@@ -180,6 +211,14 @@ architecture rtl of axi_master_bridge is
     signal wdx_l     : std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
     -- Habilita de bytes das palavras 1 a 3, copiado ao iniciar.
     signal bex_l     : std_logic_vector(3 * XLEN / 8 - 1 downto 0) := (others => '0');
+    -- Palavras 4 a 7 de escrita, copiadas ao iniciar.
+    signal wdy_l     : std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
+    -- Habilita de bytes das palavras 4 a 7, copiado ao iniciar.
+    signal bey_l     : std_logic_vector(4 * XLEN / 8 - 1 downto 0) := (others => '0');
+    -- Palavras 4 a 7 lidas, à espera do avanço do pipeline.
+    signal pending_y : std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
+    -- Palavras 4 a 7 entregues ao core.
+    signal rdy_q     : std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
     -- O acesso em andamento é uma escrita.
     signal we_l      : std_logic                     := '0';
     -- O escravo respondeu com erro, ou faltou rlast na leitura.
@@ -203,17 +242,25 @@ begin
 
     o_m_awvalid <= awv;
     o_m_awaddr  <= addr_l;
-    o_m_awlen   <= "00000011" when last_b = 3 else "00000000";
+    o_m_awlen   <= "00000111" when line_words = 8 and last_b = 7 else
+                   "00000011" when last_b = 3 else
+                   "00000000";
     o_m_awsize  <= "010"; -- 4 bytes
     o_m_awburst <= "01";  -- INCR
     o_m_awprot  <= "000"; -- sem privilégio, seguro, dados
     o_m_wvalid  <= wv;
-    o_m_wdata   <= wdata_l when beat = 0 else word_x(wdx_l, beat);
-    o_m_wstrb   <= strb_l when beat = 0 else be_x(bex_l, beat);
+    o_m_wdata   <= wdata_l when beat = 0 else
+                   word_x(wdx_l, beat) when line_words = 4 or beat < 4 else
+                   word_y(wdy_l, beat - 4);
+    o_m_wstrb   <= strb_l when beat = 0 else
+                   be_x(bex_l, beat) when line_words = 4 or beat < 4 else
+                   be_y(bey_l, beat - 4);
     o_m_wlast   <= '1' when beat = last_b else '0';
     o_m_arvalid <= arv;
     o_m_araddr  <= addr_l;
-    o_m_arlen   <= "00000011" when last_b = 3 else "00000000";
+    o_m_arlen   <= "00000111" when line_words = 8 and last_b = 7 else
+                   "00000011" when last_b = 3 else
+                   "00000000";
     o_m_arsize  <= "010";
     o_m_arburst <= "01";
     o_m_arprot  <= "000";
@@ -225,6 +272,7 @@ begin
     o_ready   <= '1' when st = ST_DONE else '0';
     o_rdata   <= rdata_q;
     o_rdata_x <= rdx_q;
+    o_rdata_y <= rdy_q;
     o_err     <= err_l when st = ST_DONE else '0';
 
     proc_bridge_fsm : process (i_clk) is
@@ -255,7 +303,13 @@ begin
                             we_l    <= i_wren;
                             beat    <= 0;
                             err_l   <= '0';
-                            if i_line = '1' then
+                            if line_words = 8 then
+                                wdy_l <= i_wdata_y;
+                                bey_l <= i_byteena_y;
+                            end if;
+                            if line_words = 8 and i_line = '1' and i_line_wide = '1' then
+                                last_b <= 7;
+                            elsif i_line = '1' then
                                 last_b <= 3;
                             else
                                 last_b <= 0;
@@ -296,8 +350,10 @@ begin
                         if i_m_rvalid = '1' and arv = '0' then
                             if beat = 0 then
                                 pending <= i_m_rdata;
-                            else
+                            elsif line_words = 4 or beat < 4 then
                                 pending_x(XLEN * beat - 1 downto XLEN * (beat - 1)) <= i_m_rdata; -- aqui os beats 1 a 3
+                            else
+                                pending_y(XLEN * (beat - 4) + XLEN - 1 downto XLEN * (beat - 4)) <= i_m_rdata; -- beats 4 a 7
                             end if;
                             if i_m_rresp(1) = '1' then
                                 err_l <= '1';
@@ -319,6 +375,9 @@ begin
                             if we_l = '0' then
                                 rdata_q <= pending;
                                 rdx_q   <= pending_x;
+                                if line_words = 8 then
+                                    rdy_q <= pending_y;
+                                end if;
                             end if;
                             st <= ST_IDLE;
                         end if;

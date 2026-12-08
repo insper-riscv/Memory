@@ -14,6 +14,9 @@
 -- mestres A e I vêm do clock do core, então seus toggles são sincronizados aqui
 -- e seus barramentos ficam estáveis da inversão até a resposta. O mestre B está
 -- neste clock. O mestre I é opcional: sem conexão, nunca pede.
+--
+-- Com line_words = 8, o mestre A também pode pedir uma linha larga de oito palavras (line_wide), com as palavras 4 a 7
+-- em wdata_y, be_y e rdata_y; o mestre I e o B nunca a pedem. Com line_words = 4 esses sinais não geram hardware.
 -- =============================================================================
 
 library ieee;
@@ -23,7 +26,9 @@ use work.config_pkg.all;
 entity sdram_arbiter is
     generic (
         -- Bits do endereço de palavra de 32 bits do chip (linha, banco e coluna da palavra; 24 no padrão da DE0-CV).
-        addr_bits : natural := 24
+        addr_bits : natural := 24;
+        -- Palavras de uma linha larga do mestre A: 4 (sem os sinais _y) ou 8.
+        line_words : positive range 4 to 8 := 4
     );
     port (
         -- Clock do módulo.
@@ -54,6 +59,14 @@ entity sdram_arbiter is
         i_a_be_x    : in    std_logic_vector(3 * XLEN / 8 - 1 downto 0) := (others => '0');
         -- Porta do mestre A (ponte de dados do core): palavras 1 a 3 do dado lido da linha.
         o_a_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
+        -- Porta do mestre A (ponte de dados do core): acesso de linha larga de oito palavras ('1').
+        i_a_line_wide : in    std_logic                     := '0';
+        -- Porta do mestre A (ponte de dados do core): palavras 4 a 7 do dado de escrita da linha larga.
+        i_a_wdata_y : in    std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
+        -- Porta do mestre A (ponte de dados do core): habilita de bytes das palavras 4 a 7.
+        i_a_be_y    : in    std_logic_vector(4 * XLEN / 8 - 1 downto 0) := (others => '0');
+        -- Porta do mestre A (ponte de dados do core): palavras 4 a 7 do dado lido da linha larga.
+        o_a_rdata_y : out   std_logic_vector(4 * XLEN - 1 downto 0);
 
         -- Porta do mestre I (ponte de instruções do core): alternância que pede um acesso, cada inversão é um pedido
         -- novo.
@@ -117,7 +130,15 @@ entity sdram_arbiter is
         -- Porta do controlador SDRAM: habilita de bytes das palavras 1 a 3.
         o_c_be_x    : out   std_logic_vector(3 * XLEN / 8 - 1 downto 0);
         -- Porta do controlador SDRAM: palavras 1 a 3 do dado lido da linha.
-        i_c_rdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0)
+        i_c_rdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0);
+        -- Porta do controlador SDRAM: acesso de linha larga de oito palavras ('1').
+        o_c_line_wide : out   std_logic := '0';
+        -- Porta do controlador SDRAM: palavras 4 a 7 do dado de escrita da linha larga.
+        o_c_wdata_y : out   std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
+        -- Porta do controlador SDRAM: habilita de bytes das palavras 4 a 7.
+        o_c_be_y    : out   std_logic_vector(4 * XLEN / 8 - 1 downto 0) := (others => '0');
+        -- Porta do controlador SDRAM: palavras 4 a 7 do dado lido da linha larga.
+        i_c_rdata_y : in    std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0')
     );
 end entity sdram_arbiter;
 
@@ -172,6 +193,8 @@ architecture rtl of sdram_arbiter is
     signal b_rdata_i   : word_st := (others => '0');
     -- Palavras 1 a 3 lidas entregues ao mestre A (registradas).
     signal a_rdx_i     : std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
+    -- Palavras 4 a 7 lidas entregues ao mestre A (registradas).
+    signal a_rdy_i     : std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
 
 begin
 
@@ -185,6 +208,7 @@ begin
     o_b_ack_tog   <= b_ack_i;
     o_a_rdata     <= a_rdata_i;
     o_a_rdata_x   <= a_rdx_i;
+    o_a_rdata_y   <= a_rdy_i;
     o_b_rdata     <= b_rdata_i;
     o_ins_ack_tog <= ins_ack_i;
     o_ins_rdata   <= ins_rdata_i;
@@ -279,6 +303,11 @@ begin
                             o_c_line    <= i_a_line;
                             o_c_wdata_x <= i_a_wdata_x;
                             o_c_be_x    <= i_a_be_x;
+                            if line_words = 8 then
+                                o_c_line_wide <= i_a_line_wide;
+                                o_c_wdata_y   <= i_a_wdata_y;
+                                o_c_be_y      <= i_a_be_y;
+                            end if;
                             a_tog_l     <= a_s(0);
                             grant_b     <= '0';
                             grant_i     <= '0';
@@ -292,6 +321,9 @@ begin
                             o_c_line    <= i_ins_line;
                             o_c_wdata_x <= i_ins_wdata_x;
                             o_c_be_x    <= i_ins_be_x;
+                            if line_words = 8 then
+                                o_c_line_wide <= '0';
+                            end if;
                             ins_tog_l   <= ins_s(0);
                             grant_b     <= '0';
                             grant_i     <= '1';
@@ -305,6 +337,9 @@ begin
                             o_c_line    <= '0';
                             o_c_wdata_x <= (others => '0');
                             o_c_be_x    <= (others => '0');
+                            if line_words = 8 then
+                                o_c_line_wide <= '0';
+                            end if;
                             grant_b     <= '1';
                             grant_i     <= '0';
                             c_req_i     <= not c_req_i;
@@ -324,6 +359,9 @@ begin
                             else
                                 a_rdata_i <= i_c_rdata;
                                 a_rdx_i   <= i_c_rdata_x;
+                                if line_words = 8 then
+                                    a_rdy_i <= i_c_rdata_y;
+                                end if;
                                 a_ack_i   <= a_tog_l;
                             end if;
                             last_b <= grant_b;

@@ -8,6 +8,7 @@
 -- por vez):
 --
 --   rajada de quatro beats alinhada em 16 bytes  um acesso de linha da memória (o caminho rápido)
+--   rajada de oito beats alinhada em 32 bytes   um acesso de linha larga da memória (só com line_words = 8)
 --   qualquer outro comprimento                   um acesso de palavra por beat, em ordem
 --
 -- Qualquer outra coisa (tamanho diferente de 4 bytes, tipo de rajada diferente de
@@ -29,6 +30,10 @@ use ieee.numeric_std.all;
 use work.config_pkg.all;
 
 entity axi_slave_word_bridge is
+    generic (
+        -- Palavras de uma linha larga: 4 (sem a rajada de oito beats rápida) ou 8 (a atende como um acesso de linha larga).
+        line_words : positive range 4 to 8 := 4
+    );
     port (
         -- Clock do módulo.
         i_clk : in    std_logic;
@@ -109,7 +114,15 @@ entity axi_slave_word_bridge is
         -- Habilita de bytes das palavras 1 a 3 da linha.
         o_byteena_x   : out   std_logic_vector(3 * XLEN / 8 - 1 downto 0);
         -- Palavras 1 a 3 do dado lido da linha.
-        i_rdata_x     : in    std_logic_vector(3 * XLEN - 1 downto 0)
+        i_rdata_x     : in    std_logic_vector(3 * XLEN - 1 downto 0);
+        -- Acesso de linha larga, oito palavras seguidas ('1', junto com o_line).
+        o_line_wide   : out   std_logic;
+        -- Palavras 4 a 7 do dado de escrita da linha larga.
+        o_wdata_y     : out   std_logic_vector(4 * XLEN - 1 downto 0);
+        -- Habilita de bytes das palavras 4 a 7 da linha larga.
+        o_byteena_y   : out   std_logic_vector(4 * XLEN / 8 - 1 downto 0);
+        -- Palavras 4 a 7 do dado lido da linha larga.
+        i_rdata_y     : in    std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0')
     );
 end entity axi_slave_word_bridge;
 
@@ -132,7 +145,13 @@ architecture rtl of axi_slave_word_bridge is
     -- Beats ainda por mover, menos um.
     signal left_l  : unsigned(7 downto 0)          := (others => '0');
     -- Palavra da linha sendo guardada ou enviada.
-    signal k       : natural range 0 to 3          := 0;
+    signal k       : natural range 0 to line_words - 1 := 0;
+    -- A transação é um acesso de linha larga, de oito palavras.
+    signal wide_l  : std_logic                     := '0';
+    -- Palavras 4 a 7 de escrita da linha larga.
+    signal wdy_l   : std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
+    -- Habilita de bytes das palavras 4 a 7.
+    signal bey_l   : std_logic_vector(4 * XLEN / 8 - 1 downto 0) := (others => '0');
     -- Dado de escrita da palavra 0.
     signal wdata_l : word_st := (others => '0');
     -- Habilita de bytes da palavra 0.
@@ -144,6 +163,8 @@ architecture rtl of axi_slave_word_bridge is
     -- A transação será respondida com SLVERR.
     signal err_l   : std_logic                     := '0';
 
+    -- Última palavra da linha em atendimento.
+    signal last_k : natural range 0 to 7;
     -- A ponte aceita o endereço de escrita neste ciclo.
     signal awr : std_logic;
     -- A ponte aceita o endereço de leitura neste ciclo.
@@ -164,10 +185,25 @@ architecture rtl of axi_slave_word_bridge is
 
     end function is_bad;
 
+    function is_wide (a : addr_st; len : std_logic_vector(7 downto 0)) return std_logic is
+    begin
+
+        if line_words = 8 and len = "00000111" and a(4 downto 0) = "00000" then
+            return '1';
+        end if;
+
+        return '0';
+
+    end function is_wide;
+
     function is_line (a : addr_st; len : std_logic_vector(7 downto 0)) return std_logic is
     begin
 
         if len = "00000011" and a(3 downto 0) = "0000" then
+            return '1';
+        end if;
+
+        if is_wide(a, len) = '1' then
             return '1';
         end if;
 
@@ -183,6 +219,9 @@ begin
         report "este bloco só elabora com XLEN = 32"
         severity failure;
 
+    -- última palavra de uma linha em atendimento: a 7 da linha larga, a 3 da de quatro palavras
+    last_k <= 7 when line_words = 8 and wide_l = '1' else 3;
+
     awr         <= '1' when st = ST_IDLE else '0';
     arr         <= '1' when st = ST_IDLE and i_s_awvalid = '0' else '0';
     o_s_awready <= awr;
@@ -195,6 +234,9 @@ begin
     o_wdata_x     <= wdx_l;
     o_byteena_x   <= bex_l;
     o_line        <= fast_l;
+    o_line_wide   <= wide_l;
+    o_wdata_y     <= wdy_l;
+    o_byteena_y   <= bey_l;
     o_rden        <= '1' when (st = ST_ACC or st = ST_ADV) and we_l = '0' else '0';
     o_wren        <= '1' when (st = ST_ACC or st = ST_ADV) and we_l = '1' else '0';
     o_mem_advance <= '1' when st = ST_ADV else '0';
@@ -204,13 +246,17 @@ begin
 
     o_s_rvalid <= '1' when st = ST_RBEAT else '0';
     o_s_rresp  <= "10" when bad_l = '1' else "00";
-    o_s_rlast  <= '1' when st = ST_RBEAT and ((fast_l = '1' and k = 3) or (fast_l = '0' and left_l = 0)) else '0';
+    o_s_rlast  <= '1' when st = ST_RBEAT and ((fast_l = '1' and k = last_k) or (fast_l = '0' and left_l = 0)) else '0';
     -- o dado lido da memória só muda no seu próprio mem_advance, então fica válido enquanto um beat espera
     o_s_rdata  <= x"00000000" when bad_l = '1' else
                   i_rdata when (fast_l = '0' or k = 0) else
                   i_rdata_x(XLEN - 1 downto 0) when k = 1 else
                   i_rdata_x(2 * XLEN - 1 downto XLEN) when k = 2 else
-                  i_rdata_x(3 * XLEN - 1 downto 2 * XLEN);
+                  i_rdata_x(3 * XLEN - 1 downto 2 * XLEN) when line_words = 4 or k = 3 else
+                  i_rdata_y(XLEN - 1 downto 0) when k = 4 else
+                  i_rdata_y(2 * XLEN - 1 downto XLEN) when k = 5 else
+                  i_rdata_y(3 * XLEN - 1 downto 2 * XLEN) when k = 6 else
+                  i_rdata_y(4 * XLEN - 1 downto 3 * XLEN);
 
     proc_bridge_fsm : process (i_clk) is
     begin
@@ -221,6 +267,7 @@ begin
                 we_l   <= '0';
                 bad_l  <= '0';
                 fast_l <= '0';
+                wide_l <= '0';
                 err_l  <= '0';
                 k      <= 0;
             else
@@ -241,6 +288,9 @@ begin
                                 fast_l <= '0';
                             end if;
                             err_l <= is_bad(i_s_awaddr, i_s_awsize, i_s_awburst);
+                            if line_words = 8 then
+                                wide_l <= not is_bad(i_s_awaddr, i_s_awsize, i_s_awburst) and is_wide(i_s_awaddr, i_s_awlen);
+                            end if;
                             k     <= 0;
                             st    <= ST_WBEAT;
                         elsif i_s_arvalid = '1' then
@@ -255,6 +305,9 @@ begin
                                 fast_l <= '0';
                             end if;
                             k <= 0;
+                            if line_words = 8 then
+                                wide_l <= not is_bad(i_s_araddr, i_s_arsize, i_s_arburst) and is_wide(i_s_araddr, i_s_arlen);
+                            end if;
                             if is_bad(i_s_araddr, i_s_arsize, i_s_arburst) = '1' then
                                 st <= ST_RBEAT; -- os beats de erro não precisam de acesso
                             else
@@ -280,11 +333,23 @@ begin
                                 elsif k = 2 then
                                     wdx_l(2 * XLEN - 1 downto XLEN) <= i_s_wdata;
                                     bex_l(2 * XLEN / 8 - 1 downto XLEN / 8)   <= i_s_wstrb;
-                                else
+                                elsif line_words = 4 or k = 3 then
                                     wdx_l(3 * XLEN - 1 downto 2 * XLEN) <= i_s_wdata;
                                     bex_l(3 * XLEN / 8 - 1 downto 2 * XLEN / 8)  <= i_s_wstrb;
+                                elsif k = 4 then
+                                    wdy_l(XLEN - 1 downto 0) <= i_s_wdata;
+                                    bey_l(XLEN / 8 - 1 downto 0) <= i_s_wstrb;
+                                elsif k = 5 then
+                                    wdy_l(2 * XLEN - 1 downto XLEN) <= i_s_wdata;
+                                    bey_l(2 * XLEN / 8 - 1 downto XLEN / 8) <= i_s_wstrb;
+                                elsif k = 6 then
+                                    wdy_l(3 * XLEN - 1 downto 2 * XLEN) <= i_s_wdata;
+                                    bey_l(3 * XLEN / 8 - 1 downto 2 * XLEN / 8) <= i_s_wstrb;
+                                else
+                                    wdy_l(4 * XLEN - 1 downto 3 * XLEN) <= i_s_wdata;
+                                    bey_l(4 * XLEN / 8 - 1 downto 3 * XLEN / 8) <= i_s_wstrb;
                                 end if;
-                                if k = 3 then
+                                if k = last_k then
                                     k  <= 0;
                                     st <= ST_ACC;
                                 else
@@ -320,7 +385,7 @@ begin
                     when ST_RBEAT =>
 
                         if i_s_rready = '1' then
-                            if (fast_l = '1' and k = 3) or (fast_l = '0' and left_l = 0) then
+                            if (fast_l = '1' and k = last_k) or (fast_l = '0' and left_l = 0) then
                                 st <= ST_IDLE;
                                 k  <= 0;
                             elsif fast_l = '1' then
