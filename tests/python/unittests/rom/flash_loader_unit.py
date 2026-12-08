@@ -6,6 +6,8 @@ com uma cópia da memória em Python.
 
 """
 
+from dataclasses import dataclass, field
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
@@ -21,16 +23,22 @@ SETTLE_NS = 1  # Tempo para as saídas registradas assentarem após a borda.
 DONE_CLOCKS = 20  # Clocks que o carregador pode levar para responder.
 
 
+@dataclass(eq=False)
 class Flash:
     """Porta B da FLASH: leitura registrada e escrita com passagem.
 
     Começa com uma memória que guarda uma palavra conhecida por índice.
     """
 
-    def __init__(self) -> None:
-        """Inicializa Flash."""
-        self.mem = [0xC0DE0000 + i for i in range(1 << ADDR_WIDTH)]
-        self.writes: list[tuple[int, int]] = []
+    mem: list[int] = field(
+        init=False,
+        default_factory=lambda: [
+            0xC0DE0000 + i for i in range(1 << ADDR_WIDTH)
+        ],
+    )
+    writes: list[tuple[int, int]] = field(
+        init=False, default_factory=list[tuple[int, int]]
+    )
 
     async def run(self, dut: Dut) -> None:
         """Amostra a porta a cada borda, como a FLASH faz."""

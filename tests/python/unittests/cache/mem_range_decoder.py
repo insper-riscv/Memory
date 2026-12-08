@@ -11,6 +11,7 @@ o mestre vê.
 
 """
 
+from dataclasses import dataclass, field
 from typing import NamedTuple
 
 import cocotb
@@ -91,41 +92,55 @@ def words_of(slave: int, addr: int, line: int) -> list[int]:
     return [((slave + 1) << 28) | (addr & 0x03FFFFFC)]
 
 
+@dataclass
+class Channel:
+    """O estado de um escravo: o pedido em curso e o dado mostrado."""
+
+    writing: bool = False
+    left: int = 0
+    state: str = "idle"
+    pending: list[int] = field(default_factory=lambda: [0, 0, 0, 0])
+    data: list[int] = field(default_factory=lambda: [0, 0, 0, 0])
+
+
+@dataclass(eq=False)
 class Slaves:
     """Reúne os modelos dos escravos, dirigidos juntos ciclo a ciclo.
 
     Os modelos se ligam ao DUT.
     """
 
-    def __init__(self, dut: Dut, config: Config):
-        """Inicializa Slaves."""
-        self.dut = dut
-        self.config = config
-        count = len(config.late)
-        self.count = count
-        self.log: list[tuple[int, int, int]] = []
-        self.writes: list[tuple[int, int, int, int, int, int]] = []
-        self.writing = [False] * count
-        self.left = [0] * count
-        self.state = ["idle"] * count
-        self.pending: list[list[int]] = [[0, 0, 0, 0] for _ in range(count)]
-        self.data: list[list[int]] = [[0, 0, 0, 0] for _ in range(count)]
+    dut: Dut
+    config: Config
+    count: int = field(init=False)
+    log: list[tuple[int, int, int]] = field(
+        init=False, default_factory=list[tuple[int, int, int]]
+    )
+    writes: list[tuple[int, int, int, int, int, int]] = field(
+        init=False, default_factory=list[tuple[int, int, int, int, int, int]]
+    )
+    chans: list[Channel] = field(init=False)
+
+    def __post_init__(self) -> None:
+        """Cria um estado ocioso para cada escravo."""
+        self.count = len(self.config.late)
+        self.chans = [Channel() for _ in range(self.count)]
 
     def _drive(self) -> None:
         ready = busy = rdata = rdata_x = 0
         for i in range(self.count):
-            ready |= int(self.state[i] == "done") << i
-            busy |= int(self.state[i] == "wait") << i
-            rdata |= self.data[i][0] << (32 * i)
+            ready |= int(self.chans[i].state == "done") << i
+            busy |= int(self.chans[i].state == "wait") << i
+            rdata |= self.chans[i].data[0] << (32 * i)
             for k in range(3):
-                rdata_x |= self.data[i][k + 1] << (96 * i + 32 * k)
+                rdata_x |= self.chans[i].data[k + 1] << (96 * i + 32 * k)
         self.dut.i_s_ready.value = ready
         self.dut.i_s_busy.value = busy
         self.dut.i_s_rdata.value = rdata
         self.dut.i_s_rdata_x.value = rdata_x
 
     def _accept(self, i: int, wren: int, addr: int, line: int) -> None:
-        self.writing[i] = bool(wren)
+        self.chans[i].writing = bool(wren)
         if wren:
             self.writes.append(
                 (
@@ -139,26 +154,26 @@ class Slaves:
             )
         else:
             words = words_of(i, addr, line)
-            self.pending[i] = words + [0] * (4 - len(words))
+            self.chans[i].pending = words + [0] * (4 - len(words))
             self.log.append((i, addr, line))
-        self.state[i], self.left[i] = "wait", LATENCY[i]
+        self.chans[i].state, self.chans[i].left = "wait", LATENCY[i]
 
     def _step(self, i: int, request: tuple[int, int, int, int, int]) -> None:
         rden, wren, advance, addr, line = request
-        if self.state[i] == "idle" and (rden or wren):
+        if self.chans[i].state == "idle" and (rden or wren):
             self._accept(i, wren, addr, line)
-        elif self.state[i] == "wait":
-            self.left[i] -= 1
-            if self.left[i] == 0:
-                self.state[i] = "done"
+        elif self.chans[i].state == "wait":
+            self.chans[i].left -= 1
+            if self.chans[i].left == 0:
+                self.chans[i].state = "done"
                 self._show(i, early=True)
-        elif self.state[i] == "done" and advance:
-            self.state[i] = "idle"
+        elif self.chans[i].state == "done" and advance:
+            self.chans[i].state = "idle"
             self._show(i, early=False)
 
     def _show(self, i: int, early: bool) -> None:
-        if not self.writing[i] and not (early and self.config.late[i]):
-            self.data[i] = self.pending[i]
+        if not self.chans[i].writing and not (early and self.config.late[i]):
+            self.chans[i].data = self.chans[i].pending
 
     async def run(self) -> None:
         """Amostra o DUT a cada borda e dirige as respostas."""
@@ -400,7 +415,7 @@ class Master:
     def _tail(self, owner: int | None) -> list[int]:
         if owner is None:
             return [0, 0, 0]
-        return self.slaves.data[owner][1:]
+        return self.slaves.chans[owner].data[1:]
 
 
 async def master(dut: Dut) -> tuple[Config, Master]:

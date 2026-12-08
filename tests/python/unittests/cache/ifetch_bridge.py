@@ -7,6 +7,8 @@ latência uma vez por linha.
 
 """
 
+from dataclasses import dataclass, field
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
@@ -25,20 +27,19 @@ def word(addr: int, version: int = 0) -> int:
     return ((addr * 2654435761) ^ (0xA5A50000 + version)) & 0xFFFFFFFF
 
 
+@dataclass(eq=False)
 class Memory:
     """Responde a cada pedido após uma latência e os registra.
 
     O modelo se liga ao DUT.
     """
 
-    def __init__(self, dut: Dut, latency: int = LAT):
-        """Inicializa Memory."""
-        self.dut = dut
-        self.latency = latency
-        self.version = 0
-        self.requests: list[int] = []
-        self.lines: list[int] = []
-        self.misses = 0
+    dut: Dut
+    latency: int = LAT
+    version: int = field(init=False, default=0)
+    requests: list[int] = field(init=False, default_factory=list[int])
+    lines: list[int] = field(init=False, default_factory=list[int])
+    misses: int = field(init=False, default=0)
 
     async def run(self):
         """Dirige o lado escravo da porta, ciclo a ciclo."""

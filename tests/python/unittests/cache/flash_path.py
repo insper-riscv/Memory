@@ -4,6 +4,8 @@ Cobre a icache, dois roteadores de região, o árbitro da FLASH e o chip.
 
 """
 
+from dataclasses import dataclass
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
@@ -54,20 +56,31 @@ async def fetch(dut: Dut, addr: int, timeout: int = 400):
     raise AssertionError(f"no instruction for {addr:#x}")
 
 
+@dataclass(frozen=True)
+class BRequestOptions:
+    """Opções de b_request."""
+
+    rd: int = 0
+    wr: int = 0
+    line: int = 0
+    timeout: int = 400
+
+
+BREQUEST_DEFAULT = BRequestOptions()
+
+
 async def b_request(
     dut: Dut,
     addr: int,
-    rd: int = 0,
-    wr: int = 0,
-    line: int = 0,
-    timeout: int = 400,
+    *,
+    options: BRequestOptions = BREQUEST_DEFAULT,
 ):
     """Faz um pedido na porta B e devolve a resposta."""
     dut.i_b_addr.value = addr
-    dut.i_b_rden.value = rd
-    dut.i_b_wren.value = wr
-    dut.i_b_line.value = line
-    for n in range(timeout):
+    dut.i_b_rden.value = options.rd
+    dut.i_b_wren.value = options.wr
+    dut.i_b_line.value = options.line
+    for n in range(options.timeout):
         await RisingEdge(dut.i_clk)
         await Timer(1, unit="ns")
         if int(dut.o_b_ready.value) == 1:
@@ -102,7 +115,9 @@ async def test_instruction_fetch_from_the_flash(dut: Dut):
 async def test_b_reads_a_line_while_the_icache_is_idle(dut: Dut):
     """Verifica que b lê uma linha enquanto a icache está ociosa."""
     await start(dut)
-    r, rx, _ = await b_request(dut, FLASH + 0x400, rd=1, line=1)
+    r, rx, _ = await b_request(
+        dut, FLASH + 0x400, options=BRequestOptions(rd=1, line=1)
+    )
     got = [r] + [(rx >> (32 * i)) & 0xFFFFFFFF for i in range(3)]
     check_equal(got, [word(FLASH + 0x400 + 4 * i) for i in range(4)])
     check_equal(int(dut.o_chip_reqs.value), 1)
@@ -112,7 +127,9 @@ async def test_b_reads_a_line_while_the_icache_is_idle(dut: Dut):
 async def test_both_masters_at_once_get_their_own_data(dut: Dut):
     """Verifica que os dois mestres juntos recebem o próprio dado."""
     await start(dut)
-    b = cocotb.start_soon(b_request(dut, FLASH + 0x800, rd=1, line=1))
+    b = cocotb.start_soon(
+        b_request(dut, FLASH + 0x800, options=BRequestOptions(rd=1, line=1))
+    )
     data, _ = await fetch(dut, FLASH + 0x100)
     r, rx, _ = await b
     check_equal(data, word(FLASH + 0x100))
@@ -125,7 +142,9 @@ async def test_both_masters_at_once_get_their_own_data(dut: Dut):
 async def test_a_store_to_the_flash_never_reaches_the_chip(dut: Dut):
     """Verifica que um store na flash nunca chega ao chip."""
     await start(dut)
-    _, _, waited = await b_request(dut, FLASH + 0x900, wr=1)
+    _, _, waited = await b_request(
+        dut, FLASH + 0x900, options=BRequestOptions(wr=1)
+    )
     check_true(waited <= FAST_CLOCKS)
     check_equal(int(dut.o_chip_reqs.value), 0)
     check_equal(int(dut.o_sd_wren.value), 0)
@@ -135,7 +154,9 @@ async def test_a_store_to_the_flash_never_reaches_the_chip(dut: Dut):
 async def test_a_read_past_the_window_is_zero_and_skips_the_chip(dut: Dut):
     """Verifica que uma leitura além da janela é zero e pula o chip."""
     await start(dut)
-    r, rx, _ = await b_request(dut, FLASH + 0x200000, rd=1, line=1)
+    r, rx, _ = await b_request(
+        dut, FLASH + 0x200000, options=BRequestOptions(rd=1, line=1)
+    )
     check_true(r == 0 and rx == 0)
     check_equal(int(dut.o_chip_reqs.value), 0)
 

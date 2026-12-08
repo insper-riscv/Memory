@@ -17,6 +17,7 @@ from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.barramento.axi_burst import (
     OKAY,
+    WriteBurstOptions,
     read_burst,
     write_burst,
 )
@@ -165,8 +166,7 @@ async def test_what_it_does_not_serve_is_slverr_and_touches_nothing(dut: Dut):
             dut,
             a,
             [(0xBAD00000 + i, 0xF) for i in range(n)],
-            size=size,
-            burst=burst,
+            options=WriteBurstOptions(size=size, burst=burst),
         )
         check_equal(resp, SLVERR, f"{name}: write answered {resp}")
         got = await read_burst(dut, a, n, size=size, burst=burst)

@@ -8,6 +8,8 @@ core de 50 MHz e um de 100 MHz, ambos contra o clock de memória de
 142,857 MHz.
 """
 
+from dataclasses import dataclass, field
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
@@ -28,16 +30,17 @@ def word_of(addr: int) -> int:
     return 0x5A000000 | addr
 
 
+@dataclass(eq=False)
 class Controller:
     """O lado do controlador, que responde ao toggle de requisição.
 
     Guarda o design e um log vazio de requisições.
     """
 
-    def __init__(self, dut: Dut) -> None:
-        """Inicializa Controller."""
-        self.dut = dut
-        self.seen: list[tuple[int, int, int, int, int]] = []
+    dut: Dut
+    seen: list[tuple[int, int, int, int, int]] = field(
+        init=False, default_factory=list[tuple[int, int, int, int, int]]
+    )
 
     async def run(self) -> None:
         """Responde a toda requisição, um clock de memória por passo."""
@@ -101,17 +104,33 @@ async def settle(dut: Dut) -> None:
     await Timer(1, unit="ns")
 
 
+@dataclass(frozen=True)
+class AccessOptions:
+    """Opções de access."""
+
+    be: int = 0xF
+    line: bool = False
+
+
+ACCESS_DEFAULT = AccessOptions()
+
+
 async def access(
     dut: Dut,
     we: bool,
     word: int,
     wdata: int = 0,
-    be: int = 0xF,
-    line: bool = False,
+    *,
+    options: AccessOptions = ACCESS_DEFAULT,
 ) -> tuple[int, int]:
     """Faz um acesso e devolve (dado, ciclos de core até o ready)."""
-    _set(dut, i_addr=0x40000000 | (word << 2), i_wdata=wdata, i_byteena=be)
-    _set(dut, i_line=int(line), i_wren=int(we), i_rden=int(not we))
+    _set(
+        dut,
+        i_addr=0x40000000 | (word << 2),
+        i_wdata=wdata,
+        i_byteena=options.be,
+    )
+    _set(dut, i_line=int(options.line), i_wren=int(we), i_rden=int(not we))
     cycles = 0
     while True:
         await RisingEdge(dut.i_clk_cpu)
@@ -143,7 +162,7 @@ async def read_word(dut: Dut, word: int) -> int:
 async def run_read_write(dut: Dut, cpu_ps: int) -> None:
     """Escreve uma palavra, a lê de volta e confere as requisições."""
     controller = await start(dut, cpu_ps)
-    await access(dut, True, 0x1234, 0xCAFEBABE, 0x5)
+    await access(dut, True, 0x1234, 0xCAFEBABE, options=AccessOptions(be=0x5))
     await advance(dut)
     we, addr, wdata, be, line = controller.seen[-1]
     check_equal((we, addr, wdata, be, line), (1, 0x1234, 0xCAFEBABE, 5, 0))
@@ -157,7 +176,7 @@ async def run_read_write(dut: Dut, cpu_ps: int) -> None:
 async def run_line(dut: Dut, cpu_ps: int) -> None:
     """Lê uma linha e confere que as quatro palavras chegam ao core."""
     controller = await start(dut, cpu_ps)
-    await access(dut, False, 0x2000, line=True)
+    await access(dut, False, 0x2000, options=AccessOptions(line=True))
     await advance(dut)
     words = [int(dut.o_rdata.value)]
     extra = int(dut.o_rdata_x.value)
