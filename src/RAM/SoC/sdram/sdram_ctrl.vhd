@@ -36,13 +36,6 @@
 -- A palavra 0 viaja em wdata/be/rdata e as palavras 1 a 3 em
 -- wdata_x/be_x/rdata_x (32 bits cada, a palavra 1 nos bits mais baixos). As
 -- quatro palavras estão na mesma linha porque a linha é alinhada em 16 bytes.
---
--- Com line_words = 8, um pedido de linha larga (line = '1' e line_wide = '1') move oito palavras, os 32 bytes
--- alinhados que contêm o endereço, na mesma abertura: oito comandos READ ou WRITE com dois clocks de intervalo (o
--- último com auto-precharge na página fechada), e as palavras 4 a 7 viajam em wdata_y/be_y/rdata_y. Os 32 bytes
--- alinhados cabem numa linha do chip (a coluna da palavra perde mais um bit baixo), e o comando da oitava palavra sai
--- 14 clocks depois do ACTIVE mais tRCD, bem depois de tRAS. O pedido de linha de quatro palavras continua valendo
--- (as instruções o usam), e line_wide é ignorado com line_words = 4.
 -- =============================================================================
 
 library ieee;
@@ -77,9 +70,7 @@ entity sdram_ctrl is
         cas_ck         : natural range 2 to 3 := CAS_LATENCY;
         -- Verdadeiro: política de página aberta (acompanha a linha aberta de cada banco, sem auto-precharge); falso:
         -- política de página fechada (todo acesso usa auto-precharge).
-        open_page      : boolean := false;
-        -- Palavras de uma linha larga: 4 (só o pedido de linha de quatro palavras) ou 8 (aceita também a de oito).
-        line_words     : positive range 4 to 8 := 4
+        open_page      : boolean := false
     );
     port (
         -- Clock do módulo.
@@ -111,14 +102,6 @@ entity sdram_ctrl is
         i_be_x      : in    std_logic_vector(3 * XLEN / 8 - 1 downto 0) := (others => '0');
         -- Palavras 1 a 3 do dado lido da linha.
         o_rdata_x   : out   std_logic_vector(3 * XLEN - 1 downto 0);
-        -- Linha larga, oito palavras seguidas ('1', junto com i_line); só vale com line_words = 8.
-        i_line_wide : in    std_logic                     := '0';
-        -- Palavras 4 a 7 do dado de escrita da linha larga.
-        i_wdata_y   : in    std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
-        -- Habilita de bytes das palavras 4 a 7 da escrita de linha larga.
-        i_be_y      : in    std_logic_vector(4 * XLEN / 8 - 1 downto 0) := (others => '0');
-        -- Palavras 4 a 7 do dado lido da linha larga.
-        o_rdata_y   : out   std_logic_vector(4 * XLEN - 1 downto 0);
 
         -- Habilita de clock (CKE) do chip.
         o_dram_cke    : out   std_logic;
@@ -186,31 +169,18 @@ architecture rtl of sdram_ctrl is
         max_natural(C_RC,
             max_natural(C_RCD + 3 * BEATS + cas_ck + BEATS + 2,
                 C_RCD + 4 * BEATS + C_WR + C_RP));
-    -- O mesmo intervalo para uma linha larga, de oito palavras.
-    constant ACT_TO_ACT_WIDE : natural :=
-        max_natural(C_RC,
-            max_natural(C_RCD + 7 * BEATS + cas_ck + BEATS + 2,
-                C_RCD + 8 * BEATS + C_WR + C_RP));
 
     -- Coluna do chip do comando READ ou WRITE: a coluna da palavra (ou a da palavra lcnt da linha) seguida dos bits que
     -- a rajada percorre.
 
-    function chip_col (
-        colword : std_logic_vector;
-        lcnt    : natural;
-        line    : std_logic;
-        wide    : std_logic
-    ) return std_logic_vector is
+    function chip_col (colword : std_logic_vector; lcnt : natural; line : std_logic) return std_logic_vector is
 
         -- Coluna montada do chip.
         variable col : std_logic_vector(col_bits - 1 downto 0) := (others => '0');
 
     begin
 
-        if line = '1' and wide = '1' then
-            col(col_bits - 1 downto col_bits - WCOL + 3)    := colword(WCOL - 1 downto 3);
-            col(col_bits - WCOL + 2 downto col_bits - WCOL) := std_logic_vector(to_unsigned(lcnt, 3));
-        elsif line = '1' then
+        if line = '1' then
             col(col_bits - 1 downto col_bits - WCOL + 2)    := colword(WCOL - 1 downto 2);
             col(col_bits - WCOL + 1 downto col_bits - WCOL) := std_logic_vector(to_unsigned(lcnt, 2));
         else
@@ -278,14 +248,6 @@ architecture rtl of sdram_ctrl is
     signal rdata_i : word_st            := (others => '0');
     -- Palavras 1 a 3 lidas (registradas).
     signal rdx_i   : std_logic_vector(3 * XLEN - 1 downto 0)            := (others => '0');
-    -- Palavras 4 a 7 lidas (registradas).
-    signal rdy_i   : std_logic_vector(4 * XLEN - 1 downto 0)            := (others => '0');
-    -- O pedido em atendimento é de linha larga.
-    signal wide_l  : std_logic                                := '0';
-    -- Palavras 4 a 7 de escrita do pedido em atendimento.
-    signal wdy_l   : std_logic_vector(4 * XLEN - 1 downto 0)            := (others => '0');
-    -- Habilita de bytes das palavras 4 a 7 do pedido em atendimento.
-    signal bey_l   : std_logic_vector(4 * XLEN / 8 - 1 downto 0)            := (others => '0');
     -- O pedido em atendimento é de linha.
     signal line_l  : std_logic                                := '0';
     -- Palavras 1 a 3 de escrita do pedido em atendimento.
@@ -293,7 +255,7 @@ architecture rtl of sdram_ctrl is
     -- Habilita de bytes das palavras 1 a 3 do pedido em atendimento.
     signal bex_l   : std_logic_vector(3 * XLEN / 8 - 1 downto 0)            := (others => '0');
     -- Palavra da linha para a qual vai o próximo comando.
-    signal lcnt    : natural range 0 to line_words - 1        := 0;
+    signal lcnt    : natural range 0 to 3                     := 0;
     -- A inicialização terminou (registrado).
     signal init_i  : std_logic                                := '0';
 
@@ -319,33 +281,7 @@ begin
     o_init_done <= init_i;
     o_rdata     <= rdata_i;
     o_rdata_x   <= rdx_i;
-    o_rdata_y   <= rdy_i;
     o_dram_cke  <= '1';
-
-    -- Os dados da linha larga ficam registrados enquanto um pedido espera em ST_IDLE (os barramentos estão estáveis
-    -- desde a inversão de req_tog), então valem no clock em que o pedido é aceito e depois dele.
-    gen_wide_regs : if line_words = 8 generate
-
-        proc_wide_regs : process (i_clk) is
-        begin
-
-            if rising_edge(i_clk) then
-                if st = ST_IDLE and req_eff /= ack_i then
-                    wide_l <= i_line_wide;
-                    wdy_l  <= i_wdata_y;
-                    bey_l  <= i_be_y;
-                end if;
-            end if;
-
-        end process proc_wide_regs;
-
-    end generate gen_wide_regs;
-
-    gen_no_wide_regs : if line_words = 4 generate
-        wide_l <= '0';
-        wdy_l  <= (others => '0');
-        bey_l  <= (others => '0');
-    end generate gen_no_wide_regs;
 
     proc_ctrl_fsm : process (i_clk) is
 
@@ -357,8 +293,6 @@ begin
         variable v_bank : natural range 0 to NBANKS - 1;
         -- O pedido da entrada acerta a linha aberta do seu banco (página aberta).
         variable v_hit  : boolean;
-        -- O pedido da entrada é de linha larga (sempre '0' com line_words = 4).
-        variable wide_in : std_logic;
 
         -- estado seguinte depois de n clocks: o comando saiu nesta borda, o seguinte
         -- sai n bordas depois
@@ -378,18 +312,6 @@ begin
             end if;
 
         end procedure goto_after;
-
-        -- última palavra de um acesso de linha: a 7 de uma linha larga, a 3 de uma de quatro palavras
-        function last_word (wide : std_logic) return natural is
-        begin
-
-            if line_words = 8 and wide = '1' then
-                return 7;
-            end if;
-
-            return 3;
-
-        end function last_word;
 
         function to_unsigned_bit (b : boolean) return std_logic is
         begin
@@ -411,25 +333,22 @@ begin
             acc_we   : std_logic;
             acc_addr : std_logic_vector(ADDR_BITS - 1 downto 0);
             acc_line : std_logic;
-            acc_wide : std_logic;
-            acc_lc   : natural range 0 to 7;
+            acc_lc   : natural range 0 to 3;
             acc_wd   : word_st;
             acc_be   : std_logic_vector(XLEN / 8 - 1 downto 0);
             acc_wdx  : std_logic_vector(3 * XLEN - 1 downto 0);
             acc_bex  : std_logic_vector(3 * XLEN / 8 - 1 downto 0);
-            acc_wdy  : std_logic_vector(4 * XLEN - 1 downto 0);
-            acc_bey  : std_logic_vector(4 * XLEN / 8 - 1 downto 0);
             acc_tog  : std_logic
         ) is
         begin
 
             o_dram_ba                          <= acc_addr(WCOL + bank_bits - 1 downto WCOL);
-            o_dram_addr(col_bits - 1 downto 0) <= chip_col(acc_addr(WCOL - 1 downto 0), acc_lc, acc_line, acc_wide);
+            o_dram_addr(col_bits - 1 downto 0) <= chip_col(acc_addr(WCOL - 1 downto 0), acc_lc, acc_line);
             -- A10: na página fechada o auto-precharge do último comando do acesso; na aberta nunca
             if open_page then
                 o_dram_addr(10) <= '0';
             elsif acc_line = '1' then
-                o_dram_addr(10) <= to_unsigned_bit(acc_lc = last_word(acc_wide));
+                o_dram_addr(10) <= to_unsigned_bit(acc_lc = 3);
             else
                 o_dram_addr(10) <= '1';
             end if;
@@ -459,26 +378,6 @@ begin
                         o_dram_dq_out <= acc_wdx(64 + dq_width - 1 downto 64);
                         o_dram_dqm    <= not acc_bex(8 + DQB - 1 downto 8);
 
-                    when 4 =>
-
-                        o_dram_dq_out <= acc_wdy(dq_width - 1 downto 0);
-                        o_dram_dqm    <= not acc_bey(DQB - 1 downto 0);
-
-                    when 5 =>
-
-                        o_dram_dq_out <= acc_wdy(32 + dq_width - 1 downto 32);
-                        o_dram_dqm    <= not acc_bey(4 + DQB - 1 downto 4);
-
-                    when 6 =>
-
-                        o_dram_dq_out <= acc_wdy(64 + dq_width - 1 downto 64);
-                        o_dram_dqm    <= not acc_bey(8 + DQB - 1 downto 8);
-
-                    when 7 =>
-
-                        o_dram_dq_out <= acc_wdy(96 + dq_width - 1 downto 96);
-                        o_dram_dqm    <= not acc_bey(12 + DQB - 1 downto 12);
-
                 end case;
                 o_dram_dq_oe <= '1';
                 -- o último beat sai BEATS - 1 clocks depois do comando e o PRECHARGE espera tWR por ele
@@ -487,7 +386,7 @@ begin
                 end if;
                 if BEATS = 2 then
                     st <= ST_WRITE2;
-                elsif acc_line = '1' and acc_lc /= last_word(acc_wide) then
+                elsif acc_line = '1' and acc_lc /= 3 then
                     lcnt <= acc_lc + 1;
                     st   <= ST_RW;
                 else
@@ -500,7 +399,7 @@ begin
                     rd_t   <= 1;
                     rd_run <= '1';
                 end if;
-                if acc_line = '1' and acc_lc /= last_word(acc_wide) then
+                if acc_line = '1' and acc_lc /= 3 then
                     if BEATS = 2 then
                         st <= ST_RDGAP;
                     else
@@ -518,10 +417,6 @@ begin
 
         if rising_edge(i_clk) then
             cmd           := CMD_NOP;
-            wide_in       := '0';
-            if line_words = 8 then
-                wide_in := i_line_wide;
-            end if;
             o_dram_ba     <= (others => '0');
             o_dram_addr   <= (others => '0');
             o_dram_dqm    <= (others => '0');
@@ -569,18 +464,15 @@ begin
                 if rd_run = '1' then
                     rd_t <= rd_t + 1;
 
-                    for m in 0 to line_words * BEATS - 1 loop
+                    for m in 0 to 4 * BEATS - 1 loop
 
                         if rd_t = cas_ck + 2 + capture_extra + m then
                             if m * dq_width < 32 then
                                 rdata_i(m * dq_width + dq_width - 1 downto m * dq_width) <= i_dram_dq_in;
-                            elsif m * dq_width < 128 then
-                                rdx_i(m * dq_width - 32 + dq_width - 1 downto m * dq_width - 32) <= i_dram_dq_in;
                             else
-                                rdy_i(m * dq_width - 128 + dq_width - 1 downto m * dq_width - 128) <= i_dram_dq_in;
+                                rdx_i(m * dq_width - 32 + dq_width - 1 downto m * dq_width - 32) <= i_dram_dq_in;
                             end if;
-                            if (line_l = '0' and m = BEATS - 1) or (wide_l = '0' and m = 4 * BEATS - 1)
-                               or m = line_words * BEATS - 1 then
+                            if (line_l = '0' and m = BEATS - 1) or m = 4 * BEATS - 1 then
                                 ack_i  <= tog_l;
                                 rd_run <= '0';
                                 st     <= ST_IDLE;
@@ -669,8 +561,7 @@ begin
                                 lcnt    <= 0;
                                 if v_hit then
                                     -- acerto de linha: o READ ou o WRITE sai agora, sem ACTIVE nem tRCD
-                                    issue_rw(i_we, i_addr, i_line, wide_in, 0, i_wdata, i_be, i_wdata_x, i_be_x, i_wdata_y,
-                                             i_be_y, req_eff);
+                                    issue_rw(i_we, i_addr, i_line, 0, i_wdata, i_be, i_wdata_x, i_be_x, req_eff);
                                 elsif open_q(v_bank) = '1' then
                                     -- erro de linha: fecha a linha do banco (depois de tRAS e tWR) e reabre em seguida
                                     if pre_cnt = 0 then
@@ -710,9 +601,7 @@ begin
                             cmd                                := CMD_ACTIVE;
                             o_dram_ba                          <= i_addr(WCOL + bank_bits - 1 downto WCOL);
                             o_dram_addr(row_bits - 1 downto 0) <= i_addr(ADDR_BITS - 1 downto WCOL + bank_bits);
-                            if i_line = '1' and wide_in = '1' then
-                                act_cnt <= ACT_TO_ACT_WIDE;
-                            elsif i_line = '1' then
+                            if i_line = '1' then
                                 act_cnt <= ACT_TO_ACT_LINE;
                             else
                                 act_cnt <= ACT_TO_ACT;
@@ -723,7 +612,7 @@ begin
                     when ST_RW =>
 
                         -- a coluna da palavra lcnt de uma linha (uma palavra avulsa mantém a sua coluna)
-                        issue_rw(we_l, addr_l, line_l, wide_l, lcnt, wdata_l, be_l, wdx_l, bex_l, wdy_l, bey_l, tog_l);
+                        issue_rw(we_l, addr_l, line_l, lcnt, wdata_l, be_l, wdx_l, bex_l, tog_l);
 
                     when ST_RDGAP =>
 
@@ -735,15 +624,12 @@ begin
                         if lcnt = 0 then
                             o_dram_dq_out <= wdata_l(31 downto 32 - dq_width);
                             o_dram_dqm    <= not be_l(3 downto 4 - DQB);
-                        elsif line_words = 4 or lcnt < 4 then
+                        else
                             o_dram_dq_out <= wdx_l(32 * (lcnt - 1) + 31 downto 32 * (lcnt - 1) + 32 - dq_width);
                             o_dram_dqm    <= not bex_l(4 * (lcnt - 1) + 3 downto 4 * (lcnt - 1) + 4 - DQB);
-                        else
-                            o_dram_dq_out <= wdy_l(32 * (lcnt - 4) + 31 downto 32 * (lcnt - 4) + 32 - dq_width);
-                            o_dram_dqm    <= not bey_l(4 * (lcnt - 4) + 3 downto 4 * (lcnt - 4) + 4 - DQB);
                         end if;
                         o_dram_dq_oe <= '1';
-                        if line_l = '1' and lcnt /= last_word(wide_l) then
+                        if line_l = '1' and lcnt /= 3 then
                             lcnt <= lcnt + 1;
                             st   <= ST_RW;
                         else
