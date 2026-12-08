@@ -1,0 +1,41 @@
+name: lint
+
+# One run per commit: a pull request (a new commit cancels the run of the previous one) or a push to main.
+# Cheap checks, so they have no reuse gate. The display name of the job is not required by the Only-PR ruleset yet.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: lint-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # The guides of the organization for every language of this repository except Python and VHDL, which `Python: Lint`
+  # and `VHDL: Syntax` of ci.yml check. A bare `check-guides` also runs the Python guide, which refuses the
+  # [tool.*] settings that pyproject.toml overrides, so the languages are listed. One job (one checkout, one image pull)
+  # runs them all; each step reports on its own.
+  guides:
+    name: "Repository: Guides"
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    container:
+      image: ghcr.io/insper-riscv/ci-vhdl:latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Without it git refuses the workspace of the container and `git ls-files` (the list of files) comes back empty.
+      - name: Trust the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Markdown
+        run: riscv-tools --root . check-guides --lang markdown
+
+      - name: Shell scripts (shellcheck, shfmt, 100 lines)
+        if: ${{ !cancelled() }}
+        run: riscv-tools --root . check-guides --lang bash

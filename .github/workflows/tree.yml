@@ -1,0 +1,34 @@
+name: tree
+
+on:
+  # Push only to main: on another branch the pull_request already runs the same workflow.
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: tree-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Checks the tree of the repository against the rules of the Capstone (riscv-tools check-tree): standard files, the
+  # mirror between docs/pt-br and docs/en, the position of the VHDL files and the paths.yaml manifest. The same
+  # command is in `make paths`, which `VHDL: Syntax` runs after the submodules; this job needs none, so it is quick.
+  tree:
+    name: "Repository: Tree"
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    container:
+      image: ghcr.io/insper-riscv/ci-vhdl:latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Trust the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Check the tree
+        run: riscv-tools --root . check-tree --kind memory
