@@ -164,7 +164,7 @@ def main() -> int:
             PROOFS,
             MUTANTS,
             EXPECTATIONS,
-            mutant_suffix=".v",
+            tuning=common.Tuning(mutant_suffix=".v"),
         )
     )
 

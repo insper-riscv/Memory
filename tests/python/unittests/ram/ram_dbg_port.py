@@ -6,6 +6,8 @@ após alguns clocks e muda seu único registrador de leitura no advance de
 uma leitura.
 """
 
+from dataclasses import dataclass, field
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, RisingEdge
@@ -36,18 +38,17 @@ DELAY = 3
 LIMIT = 100
 
 
+@dataclass(eq=False)
 class Chip:
     """Chip de RAM de 32 bits que responde após DELAY clocks.
 
     Começa com um armazenamento vazio.
     """
 
-    def __init__(self, dut: Dut) -> None:
-        """Inicializa Chip."""
-        self.dut = dut
-        self.words: dict[int, int] = {}
-        self.waited = 0
-        self.ready = False
+    dut: Dut
+    words: dict[int, int] = field(init=False, default_factory=dict[int, int])
+    waited: int = field(init=False, default=0)
+    ready: bool = field(init=False, default=False)
 
     def _complete(self) -> None:
         """Consome o acesso no advance da porta."""

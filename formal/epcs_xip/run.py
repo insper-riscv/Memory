@@ -186,8 +186,7 @@ def main() -> int:
             PROOFS,
             MUTANTS,
             EXPECTATIONS,
-            mutant_suffix=".v",
-            timeout="1500",
+            tuning=common.Tuning(mutant_suffix=".v", timeout="1500"),
         )
     )
 

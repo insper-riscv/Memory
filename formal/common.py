@@ -660,6 +660,26 @@ def synthesize(out: Path, spec: Netlist) -> None:
 
 
 @dataclass(frozen=True)
+class Tuning:
+    """O que um bloco ajusta além das provas: sufixo, fonte e tempos.
+
+    ``mutant_suffix`` e ``mutant_source`` dizem onde está o netlist de
+    cada mutante; ``bitwuzla_slow`` e ``long_tags`` são as listas de
+    provas que o ``Block.setup`` recebe, e ``timeout`` é o tempo de uma
+    prova em segundos.
+    """
+
+    mutant_suffix: str = "_dbg.v"
+    mutant_source: Callable[[str], Path] | None = None
+    bitwuzla_slow: str = ""
+    long_tags: str = ""
+    timeout: str = ""
+
+
+TUNING_DEFAULT = Tuning()
+
+
+@dataclass(frozen=True)
 class Plan:
     """O que um bloco prova: netlists, provas, mutantes e vereditos.
 
@@ -675,11 +695,7 @@ class Plan:
     proofs: Sequence[Sequence[str]]
     mutants: Sequence[Sequence[Mutant]]
     expectations: Sequence[Sequence[str]]
-    mutant_suffix: str = "_dbg.v"
-    mutant_source: Callable[[str], Path] | None = None
-    bitwuzla_slow: str = ""
-    long_tags: str = ""
-    timeout: str = ""
+    tuning: Tuning = TUNING_DEFAULT
 
 
 def start_mutants(plan: Plan, group: Sequence[Mutant]) -> None:
@@ -691,20 +707,20 @@ def start_mutants(plan: Plan, group: Sequence[Mutant]) -> None:
         ) -> None:
             plan.mutant_netlist(vhdl, tag, variant)
 
-        make_source = plan.mutant_source
+        make_source = plan.tuning.mutant_source
         source = make_source(mutant.variant) if make_source else None
-        plan.block.mutant(mutant, netlist, plan.mutant_suffix, source)
+        plan.block.mutant(mutant, netlist, plan.tuning.mutant_suffix, source)
 
 
 def run_plan(plan: Plan) -> int:
     """Roda o bloco inteiro e devolve o código de saída."""
     leave_virtualenv()
-    if plan.timeout:
+    if plan.tuning.timeout:
         os.environ["FORMAL_TIMEOUT"] = (
-            os.environ.get("FORMAL_TIMEOUT") or plan.timeout
+            os.environ.get("FORMAL_TIMEOUT") or plan.tuning.timeout
         )
     block = plan.block
-    block.setup(plan.bitwuzla_slow, plan.long_tags)
+    block.setup(plan.tuning.bitwuzla_slow, plan.tuning.long_tags)
     print(block.name)
     try:
         plan.netlists()
