@@ -10,11 +10,11 @@ latência uma vez por linha.
 from dataclasses import dataclass, field
 
 import cocotb
-from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
+from tests.python.unittests.startup import fetch_idle, reset
 
 BASE = 0x40000000
 FLASH = 0x20000000
@@ -71,16 +71,7 @@ class Memory:
 
 async def start(dut: Dut):
     """Inicia o clock e reinicia o DUT."""
-    cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
-    dut.i_rst.value = 1
-    dut.i_addr.value = BASE
-    dut.i_sel.value = 1
-    dut.i_invalidate.value = 0
-    dut.i_d_ready.value = 0
-    dut.i_d_rdata.value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
-    dut.i_rst.value = 0
+    await reset(dut, fetch_idle(BASE))
     mem = Memory(dut)
     cocotb.start_soon(mem.run())
     return mem
