@@ -14,6 +14,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal, check_true
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 
 CLK_NS = 10
@@ -107,8 +108,7 @@ async def start(dut: Dut) -> Controller:
     dut.i_c_rdata_x.value = 0
     dut.i_rst.value = 1
     cocotb.start_soon(Clock(dut.i_clk, CLK_NS, unit="ns").start())
-    for _ in range(4):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 4)
     dut.i_rst.value = 0
     await RisingEdge(dut.i_clk)
     controller = Controller(dut)
@@ -144,8 +144,7 @@ async def wait_ack(dut: Dut, master: str, toggle: int) -> int:
     for cycles in range(TIMEOUT):
         if int(ack.value) == toggle:
             return cycles
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
     raise AssertionError(f"master {master} never got its answer")
 
 
@@ -259,8 +258,7 @@ async def test_reset_clears_the_acknowledges(dut: Dut):
     dut.i_rst.value = 1
     for name in ("a", "b", "ins"):
         getattr(dut, f"i_{name}_req_tog").value = 0
-    for _ in range(4):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 4)
     await Timer(1, unit="ns")
     for master in MASTERS:
         ack = getattr(dut, f"o_{PORTS[master][1]}")

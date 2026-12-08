@@ -15,8 +15,9 @@ import cocotb
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import Prng, check_equal
+from tests.python.unittests.clocking import settle
 from tests.python.unittests.dut import Dut
-from tests.python.unittests.flashface import finish_read
+from tests.python.unittests.flashface import command, finish_read
 from tests.python.unittests.startup import flash_idle, reset
 
 WREN, ERASE, PROGRAM, PROTECT, UNPROTECT = 1, 2, 3, 4, 5
@@ -106,22 +107,11 @@ async def read(dut: Dut, addr: int, line: int, timeout: int = 400):
     dut.i_rden.value = 1
     busy = 0
     for _ in range(timeout):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         busy += int(dut.o_busy.value)
         if int(dut.o_ready.value) == 1:
             return await finish_read(dut, line), busy
     raise AssertionError(f"no ready for {addr:#x}")
-
-
-async def command(dut: Dut, op: int, addr: int = 0):
-    """Envia um comando durante um clock."""
-    dut.i_cmd_valid.value = 1
-    dut.i_cmd_op.value = op
-    dut.i_cmd_addr.value = addr
-    await RisingEdge(dut.i_clk)
-    dut.i_cmd_valid.value = 0
-    await Timer(1, unit="ns")
 
 
 async def fill_buffer(dut: Dut, words: list[int]):

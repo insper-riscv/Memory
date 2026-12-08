@@ -5,11 +5,14 @@ simuladas, com as duas portas, bytes, linhas, a janela e o contrato do
 bridge (o ready fica alto até o advance e o dado muda no advance).
 """
 
+from collections.abc import Awaitable, Callable
+
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal, check_true
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 
 BASE = 0x40000000
@@ -37,11 +40,9 @@ async def start(dut: Dut):
     dut.i_wdata_x.value = 0
     dut.i_byteena_x.value = 0xFFF
     dut.i_dbg_word_addr.value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_rst.value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
 
 
 async def finish(dut: Dut, addr: int, timeout: int = 100):
@@ -51,12 +52,10 @@ async def finish(dut: Dut, addr: int, timeout: int = 100):
     """
     dut.i_addr.value = addr
     for n in range(1, timeout):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         if int(dut.o_ready.value) == 1:
             dut.i_mem_advance.value = 1
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
+            await settle(dut)
             # O dado do acesso aparece na borda do advance.
             result = (int(dut.o_rdata.value), int(dut.o_rdata_x.value), n)
             dut.i_mem_advance.value = 0
@@ -104,12 +103,10 @@ async def instruction(
     dut.i_ins_line.value = int(line)
     dut.i_ins_rden.value = 1
     for n in range(1, timeout):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         if int(dut.o_ins_ready.value) == 1:
             dut.i_ins_advance.value = 1
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
+            await settle(dut)
             result = (
                 int(dut.o_ins_rdata.value),
                 int(dut.o_ins_rdata_x.value),
@@ -125,8 +122,7 @@ async def instruction(
 async def debug_word(dut: Dut, index: int) -> int:
     """Lê uma palavra do chip pela porta de debug."""
     dut.i_dbg_word_addr.value = index
-    await RisingEdge(dut.i_clk)
-    await Timer(1, unit="ns")
+    await settle(dut)
     return int(dut.o_dbg_word_data.value)
 
 
@@ -157,19 +153,9 @@ async def test_byte_enables_keep_the_other_bytes(dut: Dut):
 async def test_a_line_is_written_and_read_back(dut: Dut):
     """Verifica que uma linha escrita e lida move quatro palavras."""
     await start(dut)
-    a = BASE + 0x200
-    words = [word(a + 4 * i) for i in range(4)]
-    await store(
-        dut,
-        a,
-        words[0],
-        words_x=words[1] | (words[2] << 32) | (words[3] << 64),
+    await line_roundtrip(
+        dut, BASE + 0x200, (BASE + 0x200) // 4 % (1 << 18), debug_word
     )
-    for i, w in enumerate(words):
-        check_equal(await debug_word(dut, a // 4 % (1 << 18) + i), w)
-    value, extra, _ = await load(dut, a + 8, line=True)
-    check_equal(value, words[0], "a line starts at the 16-byte boundary")
-    check_equal(extra, words[1] | (words[2] << 32) | (words[3] << 64))
 
 
 @cocotb.test()
@@ -188,8 +174,7 @@ async def test_the_read_data_changes_on_advance(dut: Dut):
     check_equal(int(dut.o_ready.value), 1, "ready waits for advance")
     check_equal(int(dut.o_rdata.value), 0x1111, "the old word until advance")
     dut.i_mem_advance.value = 1
-    await RisingEdge(dut.i_clk)
-    await Timer(1, unit="ns")
+    await settle(dut)
     dut.i_mem_advance.value = 0
     dut.i_rden.value = 0
     check_equal(int(dut.o_rdata.value), 0x2222)
@@ -228,3 +213,28 @@ async def test_outside_the_window_reads_zero_and_drops_stores(dut: Dut):
     check_equal(value, 0xAAAA5555, "the last word of the window is kept")
     value, _, _ = await load(dut, BASE)
     check_equal(value, 0, "the store outside did not wrap around")
+
+
+async def line_roundtrip(
+    dut: Dut,
+    addr: int,
+    first_word: int,
+    debug: Callable[[Dut, int], Awaitable[int]],
+):
+    """Escreve uma linha, confere o chip e lê a linha de volta.
+
+    O ``first_word`` é o índice, na memória de depuração, da primeira
+    palavra da linha.
+    """
+    words = [word(addr + 4 * i) for i in range(4)]
+    await store(
+        dut,
+        addr,
+        words[0],
+        words_x=words[1] | (words[2] << 32) | (words[3] << 64),
+    )
+    for i, w in enumerate(words):
+        check_equal(await debug(dut, first_word + i), w)
+    value, extra, _ = await load(dut, addr + 8, line=True)
+    check_equal(value, words[0], "a line starts at the 16-byte boundary")
+    check_equal(extra, words[1] | (words[2] << 32) | (words[3] << 64))

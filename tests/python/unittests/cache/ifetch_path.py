@@ -15,6 +15,7 @@ from tests.python.unittests.cache.flash_path import (
     word,
 )
 from tests.python.unittests.checks import check_equal, check_true, log_info
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 
 FIRST_LATENCY = 24  # Ciclos até a primeira palavra do chip
@@ -61,13 +62,11 @@ async def b_request(dut: Dut, addr: int, timeout: int = 400):
     dut.i_b_rden.value = 1
     dut.i_b_line.value = 1
     for _ in range(timeout):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         if int(dut.o_b_ready.value) == 1:
             r, rx = int(dut.o_b_rdata.value), int(dut.o_b_rdata_x.value)
             dut.i_b_advance.value = 1
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
+            await settle(dut)
             dut.i_b_rden.value = 0
             dut.i_b_advance.value = 0
             return [r] + [(rx >> (32 * i)) & 0xFFFFFFFF for i in range(3)]
@@ -144,15 +143,13 @@ async def test_the_pc_holds_while_ready_is_low(dut: Dut):
     dut.i_sel.value = 1
     low = 0
     for _ in range(FIRST_LATENCY // 2):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         low += 1 - int(dut.o_ready.value)
     check_equal(low, FIRST_LATENCY // 2)
     data, _ = await fetch(dut, a)
     check_equal(data, word(a))
     for _ in range(30):  # O núcleo para em outro ponto e nada muda
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         check_equal(int(dut.o_ready.value), 1)
         check_equal(int(dut.o_data.value), word(a))
     check_equal(chip_requests(dut), 1)
@@ -179,8 +176,7 @@ async def test_fence_i_during_the_wait_drops_the_arriving_word(dut: Dut):
     await start(dut)
     a = FLASH + 0xE00
     dut.i_addr.value = a
-    for _ in range(10):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 10)
     await pulse_invalidate(dut)
     data, _ = await fetch(dut, a)
     check_equal(data, word(a))
@@ -207,8 +203,7 @@ async def test_a_sdram_address_goes_to_the_sdram_side(dut: Dut):
     dut.i_sel.value = 1
     seen = 0
     for _ in range(30):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         seen |= int(dut.o_si_rden.value)
     check_equal(seen, 1, "the fetch has to be steered to the SDRAM side")
     check_equal(chip_requests(dut), 0)

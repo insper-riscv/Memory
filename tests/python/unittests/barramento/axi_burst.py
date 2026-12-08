@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from cocotb.triggers import RisingEdge, Timer
 
+from tests.python.unittests.clocking import settle
 from tests.python.unittests.dut import Dut
 
 INCR, FIXED, WRAP = 1, 0, 2  # Tipos de burst do AXI4
@@ -24,8 +25,7 @@ async def write_response(dut: Dut, tries: int):
         await Timer(1, unit="ns")
         if int(dut.o_s_bvalid.value):
             resp = int(dut.o_s_bresp.value)
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
+            await settle(dut)
             dut.i_s_bready.value = 0
             return resp
         await RisingEdge(dut.i_clk)
@@ -45,8 +45,7 @@ async def burst_clock(
     await Timer(1, unit="ns")
     aw_hs = int(dut.i_s_awvalid.value) and int(dut.o_s_awready.value)
     w_hs = int(dut.i_s_wvalid.value) and int(dut.o_s_wready.value)
-    await RisingEdge(dut.i_clk)
-    await Timer(1, unit="ns")
+    await settle(dut)
     if aw_hs:
         dut.i_s_awvalid.value = 0
     return bool(aw_hs), bool(w_hs)
@@ -111,8 +110,7 @@ async def _request_read(dut: Dut, addr: int, n: int, size: int, burst: int):
     for _ in range(60):
         await Timer(1, unit="ns")
         hs = int(dut.o_s_arready.value)
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         if hs:
             break
     else:
@@ -141,8 +139,7 @@ async def read_burst(
                 )
             )
             last = got[-1][2]
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
+            await settle(dut)
             if last:
                 dut.i_s_rready.value = 0
                 return got

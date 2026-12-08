@@ -13,6 +13,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal, check_true
+from tests.python.unittests.clocking import wait_clocks
 from tests.python.unittests.dut import Dut
 
 OP_HALT, OP_RUN, OP_WRITE, OP_READ, OP_SUMMARY = 1, 2, 3, 4, 5
@@ -68,8 +69,7 @@ async def start(dut: Dut) -> Flash:
     await Timer(SETTLE_NS, unit="ns")
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     cocotb.start_soon(flash.run(dut))
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_rst.value = 0
     await idle(dut, 1)
     return flash
@@ -97,8 +97,7 @@ def status(dut: Dut) -> int:
 
 async def idle(dut: Dut, clocks: int = 4) -> None:
     """Deixa alguns clocks passarem."""
-    for _ in range(clocks):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, clocks)
     await Timer(SETTLE_NS, unit="ns")
 
 

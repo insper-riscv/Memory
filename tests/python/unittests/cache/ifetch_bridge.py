@@ -13,6 +13,7 @@ import cocotb
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal, check_true
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.startup import fetch_idle, reset
 
@@ -146,8 +147,7 @@ async def test_a_held_address_makes_no_new_request(dut: Dut):
     a = BASE + 0x340
     await fetch(dut, a)
     for _ in range(50):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         check_equal(int(dut.o_ready.value), 1)
         check_equal(int(dut.o_data.value), word(a))
     check_equal(len(mem.requests), 1)
@@ -182,8 +182,7 @@ async def test_not_selected_never_ready_or_requests(dut: Dut):
     dut.i_sel.value = 0
     asked = 0
     for _ in range(40):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         asked |= int(dut.o_d_rden.value) | int(dut.o_ready.value)
     check_equal(asked, 0)
     check_equal(mem.requests, [])
@@ -227,8 +226,7 @@ async def test_address_change_during_a_request(dut: Dut):
     mem = await start(dut)
     a, b = BASE + 0x500, BASE + 0x900
     dut.i_addr.value = a
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     data, _ = await fetch(dut, b)
     check_equal(data, word(b))
     check_equal(mem.requests, [a, b])

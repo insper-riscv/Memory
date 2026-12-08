@@ -23,6 +23,7 @@ from tests.python.unittests.checks import (
     check_equal,
     check_true,
 )
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 
 MASK32 = 0xFFFFFFFF
@@ -199,8 +200,7 @@ class Slaves:
 
 async def tick(dut: Dut) -> None:
     """Avança um ciclo e deixa a lógica combinacional assentar."""
-    await RisingEdge(dut.i_clk)
-    await Timer(1, unit="ns")
+    await settle(dut)
 
 
 async def start(dut: Dut) -> tuple[Config, Slaves]:
@@ -213,8 +213,7 @@ async def start(dut: Dut) -> tuple[Config, Slaves]:
     for name in (*inputs, *writes):
         getattr(dut, name).value = 0
     slaves = Slaves(dut, config)
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_rst.value = 0
     cocotb.start_soon(slaves.run())
     await tick(dut)

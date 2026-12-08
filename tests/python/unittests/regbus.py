@@ -4,6 +4,7 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 
 BUSY, DONE, ERR = 1, 2, 4
@@ -17,8 +18,7 @@ async def start(dut: Dut) -> None:
     dut.i_read.value = 0
     dut.i_address.value = 0
     dut.i_data_in.value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_rst.value = 0
     await RisingEdge(dut.i_clk)
 
@@ -43,8 +43,7 @@ async def reg_read(dut: Dut, reg: int) -> int:
 async def wait_done(dut: Dut, limit: int = 400000) -> int:
     """Espera o flag busy do registrador 0 cair e devolve o status."""
     for _ in range(limit):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         status = await reg_read(dut, 0)
         if not status & BUSY:
             return status
