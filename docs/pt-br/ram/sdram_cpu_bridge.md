@@ -138,6 +138,10 @@ A prova formal de `formal/sdram_cpu_bridge` verifica o endereço com os padrões
 
 A instância de instruções usa a mesma descrição da instância de dados, e só o teste de janela a dirige.
 
+## 6. Linha larga de oito palavras
+
+O generic `line_words` (4 ou 8, padrão 4) habilita o pedido de linha larga de oito palavras alinhadas em 32 bytes, pedido por `line` junto com `line_wide`, com as palavras 4 a 7 nos sinais `_y` (128 bits de dado e 16 de habilita de bytes, a palavra 4 nos bits mais baixos). Com `line_words` igual a 4, nenhum registrador nem lógica dos sinais `_y` é gerado e o comportamento é o de sempre. O lado do núcleo ganha `i_line_wide`, `i_wdata_y`, `i_byteena_y` e `o_rdata_y`, e o lado do controlador `o_c_line_wide`, `o_c_wdata_y`, `o_c_be_y` e `i_c_rdata_y`, com o mesmo contrato das palavras extras de 1 a 3 (`rdata_y` só muda em `mem_advance`).
+
 ---
 
 Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

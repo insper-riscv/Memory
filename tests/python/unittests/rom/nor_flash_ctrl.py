@@ -12,11 +12,12 @@ também provou o tempo.
 import math
 
 import cocotb
-from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import Prng, check_equal
 from tests.python.unittests.dut import Dut
+from tests.python.unittests.flashface import finish_read
+from tests.python.unittests.startup import flash_idle, reset
 
 WREN, ERASE, PROGRAM, PROTECT, UNPROTECT = 1, 2, 3, 4, 5
 SIZE = 65536
@@ -80,18 +81,7 @@ def generic(dut: Dut, name: str) -> int:
 async def start(dut: Dut):
     """Inicia o clock e reinicia o DUT."""
     period = generic(dut, "clk_period_ns")
-    cocotb.start_soon(Clock(dut.i_clk, period, unit="ns").start())
-    dut.i_rst.value = 1
-    for name in ("i_rden", "i_line", "i_advance", "i_cmd_valid", "i_buf_we"):
-        getattr(dut, name).value = 0
-    dut.i_addr.value = 0
-    dut.i_cmd_op.value = 0
-    dut.i_cmd_addr.value = 0
-    dut.i_buf_widx.value = 0
-    dut.i_buf_wdata.value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
-    dut.i_rst.value = 0
+    await reset(dut, flash_idle(), period)
     await RisingEdge(dut.i_clk)
     await wait_idle(dut)
 
@@ -120,23 +110,7 @@ async def read(dut: Dut, addr: int, line: int, timeout: int = 400):
         await Timer(1, unit="ns")
         busy += int(dut.o_busy.value)
         if int(dut.o_ready.value) == 1:
-            check_equal(int(dut.o_busy.value), 0, "busy and ready together")
-            words = [int(dut.o_rdata.value)]
-            if line:
-                x = int(dut.o_rdata_x.value)
-                words += [(x >> (32 * i)) & MASK32 for i in range(3)]
-            # O dado e o ready se mantêm até o pedido avançar.
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
-            check_equal(int(dut.o_ready.value), 1, "ready has to hold")
-            check_equal(int(dut.o_rdata.value), words[0], "data has to hold")
-            dut.i_rden.value = 0
-            dut.i_advance.value = 1
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
-            dut.i_advance.value = 0
-            check_equal(int(dut.o_ready.value), 0, "ready drops on advance")
-            return words, busy
+            return await finish_read(dut, line), busy
     raise AssertionError(f"no ready for {addr:#x}")
 
 

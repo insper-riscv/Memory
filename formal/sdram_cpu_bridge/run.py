@@ -11,7 +11,6 @@ Roda da raiz do repositório::
 As provas rodam lado a lado (veja formal/common.py).
 """
 
-import sys
 from pathlib import Path
 
 from formal import common
@@ -25,8 +24,6 @@ BLOCK = common.Block(
     ROOT / "build/formal_sdram_cpu_bridge",
 )
 
-UTILS = ROOT / "src/common/src/utils_pkg.vhd"
-CONFIG = ROOT / "src/common/src/config_pkg.vhd"
 SYNCHRONIZER = ROOT / "src/common/src/synchronizer.vhd"
 # Os generics de cada variante do netlist: a janela da ponte no chip
 # (bit mais significativo forçado e offset) e a ponte que mostra o dado
@@ -52,7 +49,7 @@ def netlist(vhdl: Path, name: str, variant: str = "") -> None:
         common.Netlist(
             name,
             "sdram_cpu_bridge",
-            [UTILS, CONFIG, synchronizer, vhdl],
+            [common.UTILS, common.CONFIG, synchronizer, vhdl],
             generics=GENERICS[variant],
             exposed=["st:1", "ack_sync", "init_sync", "req_i"],
             marker=(
@@ -212,19 +209,8 @@ EXPECTATIONS = (
 )
 
 
-def main() -> int:
-    """Roda o bloco inteiro e devolve o código de saída."""
-    return common.run_plan(
-        common.Plan(
-            BLOCK,
-            netlists,
-            netlist,
-            PROOFS,
-            MUTANTS,
-            EXPECTATIONS,
-        )
-    )
+PLAN = common.Plan(BLOCK, netlists, netlist, PROOFS, MUTANTS, EXPECTATIONS)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    common.run_cli(PLAN)

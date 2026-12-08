@@ -71,10 +71,9 @@ def run_cocotb_test(
     repo_root = Path(__file__).resolve().parents[2]
     sys.path.append(str(repo_root))
 
-    sim = os.getenv("SIM", "ghdl")
     vhdl_sources = [repo_root / src for src in sources]
 
-    runner = get_runner(sim)
+    runner = get_runner(os.getenv("SIM", "ghdl"))
 
     build_dir = _build_dir(tests_root, test_module, toplevel)
     build_dir.mkdir(parents=True, exist_ok=True)
@@ -94,14 +93,13 @@ def run_cocotb_test(
     )
 
     wave_file = build_dir / "waves.ghw"
-    plusargs = [f"--wave={wave_file}"]
 
     results_xml = runner.test(
         hdl_toplevel=toplevel,
         hdl_toplevel_lang="vhdl",
         test_module=test_module,
         build_dir=build_dir,
-        plusargs=plusargs,
+        plusargs=[f"--wave={wave_file}"],
         test_args=sim_args.get("test_args") or [],
     )
 

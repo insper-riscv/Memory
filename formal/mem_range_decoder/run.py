@@ -295,17 +295,16 @@ def main() -> int:
     common.leave_virtualenv()
     BLOCK.setup()
     print("mem_range_decoder")
-    try:
+
+    def build() -> None:
         for variant, name, _defines, _suffix in PROOFS:
             netlist(SRC, name, variant)
-    except common.FormalError as error:
-        print(error)
-        return 1
-    start_proofs()
-    start_mutants()
-    BLOCK.wait()
-    check_results()
-    return BLOCK.finish()
+
+    def start() -> None:
+        start_proofs()
+        start_mutants()
+
+    return common.run_block(BLOCK, build, start, check_results)
 
 
 if __name__ == "__main__":

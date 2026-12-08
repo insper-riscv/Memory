@@ -10,6 +10,8 @@ from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.dut import Dut
 
+INCR, FIXED, WRAP = 1, 0, 2  # Tipos de burst do AXI4
+
 # Clocks em que o W é oferecido antes do AW em um burst.
 AW_DELAY = 2
 OKAY = 0
@@ -147,3 +149,30 @@ async def read_burst(
         else:
             await RisingEdge(dut.i_clk)
     raise AssertionError(f"the burst ended after {len(got)} beats")
+
+
+def unserved_cases(addr: int) -> list[tuple[str, int, int, int, int]]:
+    """Lista os pedidos que não são atendidos e dão SLVERR.
+
+    Cada caso traz nome, tamanho, tipo de burst, endereço e beats.
+    """
+    return [
+        ("wrap", 2, WRAP, addr, 4),
+        ("fixed", 2, FIXED, addr, 4),
+        ("half-word size", 1, INCR, addr, 2),
+        ("byte size", 0, INCR, addr, 3),
+        ("8-byte size", 3, INCR, addr, 2),
+        ("unaligned", 2, INCR, addr + 2, 1),
+    ]
+
+
+async def write_unserved(
+    dut: Dut, addr: int, beats: int, size: int, burst: int
+) -> int:
+    """Escreve um burst que não é atendido e devolve a resposta."""
+    return await write_burst(
+        dut,
+        addr,
+        [(0xBAD00000 + i, 0xF) for i in range(beats)],
+        options=WriteBurstOptions(size=size, burst=burst),
+    )

@@ -7,12 +7,14 @@ latência uma vez por linha.
 
 """
 
+from dataclasses import dataclass, field
+
 import cocotb
-from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
+from tests.python.unittests.startup import fetch_idle, reset
 
 BASE = 0x40000000
 FLASH = 0x20000000
@@ -25,20 +27,19 @@ def word(addr: int, version: int = 0) -> int:
     return ((addr * 2654435761) ^ (0xA5A50000 + version)) & 0xFFFFFFFF
 
 
+@dataclass(eq=False)
 class Memory:
     """Responde a cada pedido após uma latência e os registra.
 
     O modelo se liga ao DUT.
     """
 
-    def __init__(self, dut: Dut, latency: int = LAT):
-        """Inicializa Memory."""
-        self.dut = dut
-        self.latency = latency
-        self.version = 0
-        self.requests: list[int] = []
-        self.lines: list[int] = []
-        self.misses = 0
+    dut: Dut
+    latency: int = LAT
+    version: int = field(init=False, default=0)
+    requests: list[int] = field(init=False, default_factory=list[int])
+    lines: list[int] = field(init=False, default_factory=list[int])
+    misses: int = field(init=False, default=0)
 
     async def run(self):
         """Dirige o lado escravo da porta, ciclo a ciclo."""
@@ -70,16 +71,7 @@ class Memory:
 
 async def start(dut: Dut):
     """Inicia o clock e reinicia o DUT."""
-    cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
-    dut.i_rst.value = 1
-    dut.i_addr.value = BASE
-    dut.i_sel.value = 1
-    dut.i_invalidate.value = 0
-    dut.i_d_ready.value = 0
-    dut.i_d_rdata.value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
-    dut.i_rst.value = 0
+    await reset(dut, fetch_idle(BASE))
     mem = Memory(dut)
     cocotb.start_soon(mem.run())
     return mem

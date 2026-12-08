@@ -204,6 +204,10 @@ O modelo do chip reprova a simulação em qualquer violação de tempo, ordem de
 | `SdramDebugPort` | [sdram_debug_port.py](../../../tests/python/unittests/ram/sdram_debug_port.py) | acessos do núcleo e do hospedeiro ao mesmo tempo, preenchimento longo e limite de espera do núcleo |
 | `DataCache`, `DataCacheWriteThrough` e `AxiSdramSlave` | `data_cache.py`, `data_cache_write_through.py` e [axi_sdram_slave.py](../../../tests/python/unittests/barramento/axi_sdram_slave.py) | acessos de palavra e de linha vindos da cache e do escravo AXI, pelo mesmo subsistema |
 
+## 6. Linha larga de oito palavras
+
+O generic `line_words` (4 ou 8, padrão 4) habilita o pedido de linha larga de oito palavras alinhadas em 32 bytes, pedido por `line` junto com `line_wide`, com as palavras 4 a 7 nos sinais `_y` (128 bits de dado e 16 de habilita de bytes, a palavra 4 nos bits mais baixos). Com `line_words` igual a 4, nenhum registrador nem lógica dos sinais `_y` é gerado e o comportamento é o de sempre. As portas são `i_line_wide`, `i_wdata_y`, `i_be_y` e `o_rdata_y`. Os oito comandos saem na mesma abertura da linha do chip; veja [sdram_line](sdram_line.md).
+
 ---
 
 Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

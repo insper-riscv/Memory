@@ -13,9 +13,10 @@ from cocotb.triggers import ClockCycles, RisingEdge, Timer
 
 from tests.python.unittests.barramento.axi_burst import (
     OKAY,
-    WriteBurstOptions,
     read_burst,
+    unserved_cases,
     write_burst,
+    write_unserved,
 )
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
@@ -24,7 +25,6 @@ from tests.python.unittests.dut import Dut
 LAST_BEAT = 3
 SIGNALS = ("awvalid", "wvalid", "arvalid", "bready", "rready")
 SLVERR = 2
-INCR, FIXED, WRAP = 1, 0, 2
 BASE = 0x40000000
 # Clocks que a memória leva para responder a um acesso.
 LATENCY = 2
@@ -196,21 +196,8 @@ async def test_what_is_not_served_is_slverr_without_an_access(dut: Dut):
     """Verifica os erros de tamanho, tipo e endereço desalinhado."""
     memory = await setup(dut)
     addr = BASE + 0x4000
-    cases = [
-        ("wrap", 2, WRAP, addr, 4),
-        ("fixed", 2, FIXED, addr, 4),
-        ("half-word size", 1, INCR, addr, 2),
-        ("byte size", 0, INCR, addr, 3),
-        ("8-byte size", 3, INCR, addr, 2),
-        ("unaligned", 2, INCR, addr + 2, 1),
-    ]
-    for name, size, burst, a, n in cases:
-        resp = await write_burst(
-            dut,
-            a,
-            [(0xBAD00000 + i, 0xF) for i in range(n)],
-            options=WriteBurstOptions(size=size, burst=burst),
-        )
+    for name, size, burst, a, n in unserved_cases(addr):
+        resp = await write_unserved(dut, a, n, size, burst)
         check_equal(resp, SLVERR, f"{name}: write")
         got = await read_burst(dut, a, n, size=size, burst=burst)
         check_equal(

@@ -4,10 +4,12 @@ Os loads são guardados na cache, e os stores na FLASH nunca a alteram.
 
 """
 
+from dataclasses import dataclass, field
+
 import cocotb
-from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
+from tests.python.unittests.cache.memory_port import begin, release, serve
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
 
@@ -24,6 +26,7 @@ def word(addr: int, version: int = 0):
     return ((addr * 2654435761) ^ (0x77770000 + version)) & 0xFFFFFFFF
 
 
+@dataclass(eq=False)
 class Memory:
     """Modela o lado da memória.
 
@@ -31,12 +34,14 @@ class Memory:
     pedido e se liga ao DUT.
     """
 
-    def __init__(self, dut: Dut):
-        """Inicializa Memory."""
-        self.dut = dut
-        self.version = 0
-        self.reads: list[tuple[int, int]] = []
-        self.writes: list[tuple[int, int]] = []
+    dut: Dut
+    version: int = field(init=False, default=0)
+    reads: list[tuple[int, int]] = field(
+        init=False, default_factory=list[tuple[int, int]]
+    )
+    writes: list[tuple[int, int]] = field(
+        init=False, default_factory=list[tuple[int, int]]
+    )
 
     async def _answer_read(self):
         """Responde a uma leitura de linha após a latência."""
@@ -66,38 +71,25 @@ class Memory:
 
     async def run(self):
         """Dirige o lado escravo da porta, ciclo a ciclo."""
-        dut = self.dut
-        dut.i_d_ready.value = 0
-        while True:
-            await RisingEdge(dut.i_clk)
-            if int(dut.o_d_rden.value) == 1:
-                await self._answer_read()
-            elif int(dut.o_d_wren.value) == 1:
-                await self._answer_write()
+        await serve(self.dut, self._answer_read, self._answer_write)
 
 
 async def start(dut: Dut):
     """Inicia o clock e reinicia o DUT."""
-    cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
-    dut.i_rst.value = 1
-    for n in (
-        "i_rden",
-        "i_wren",
-        "i_mem_advance",
-        "i_flush",
-        "i_invalidate",
-        "i_inval_region",
-        "i_d_ready",
-    ):
-        getattr(dut, n).value = 0
+    begin(
+        dut,
+        (
+            "i_rden",
+            "i_wren",
+            "i_mem_advance",
+            "i_flush",
+            "i_invalidate",
+            "i_inval_region",
+            "i_d_ready",
+        ),
+    )
     dut.i_addr.value = FLASH
-    dut.i_wdata.value = 0
-    dut.i_byteena.value = 0xF
-    dut.i_d_rdata.value = 0
-    dut.i_d_rdata_x.value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
-    dut.i_rst.value = 0
+    await release(dut)
     mem = Memory(dut)
     cocotb.start_soon(mem.run())
     return mem

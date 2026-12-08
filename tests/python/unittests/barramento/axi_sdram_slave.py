@@ -17,9 +17,10 @@ from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.barramento.axi_burst import (
     OKAY,
-    WriteBurstOptions,
     read_burst,
+    unserved_cases,
     write_burst,
+    write_unserved,
 )
 from tests.python.unittests.checks import check_equal, check_true, log_info
 from tests.python.unittests.dut import Dut
@@ -34,7 +35,6 @@ from tests.python.unittests.ram.sdram_helpers import (
 LAST_BEAT = 3
 
 SLVERR = 2
-INCR, FIXED, WRAP = 1, 0, 2
 BASE = 0x40000000
 
 
@@ -152,22 +152,8 @@ async def test_what_it_does_not_serve_is_slverr_and_touches_nothing(dut: Dut):
     addr = BASE + 0x4000
     check_equal(await write_burst(dut, addr, [(0x77777777, 0xF)]), OKAY)
     before = await model_word(dut, word_of(addr))
-    # Cada caso traz nome, tamanho, tipo de burst, endereço e beats.
-    cases = [
-        ("wrap", 2, WRAP, addr, 4),
-        ("fixed", 2, FIXED, addr, 4),
-        ("half-word size", 1, INCR, addr, 2),
-        ("byte size", 0, INCR, addr, 3),
-        ("8-byte size", 3, INCR, addr, 2),
-        ("unaligned", 2, INCR, addr + 2, 1),
-    ]
-    for name, size, burst, a, n in cases:
-        resp = await write_burst(
-            dut,
-            a,
-            [(0xBAD00000 + i, 0xF) for i in range(n)],
-            options=WriteBurstOptions(size=size, burst=burst),
-        )
+    for name, size, burst, a, n in unserved_cases(addr):
+        resp = await write_unserved(dut, a, n, size, burst)
         check_equal(resp, SLVERR, f"{name}: write answered {resp}")
         got = await read_burst(dut, a, n, size=size, burst=burst)
         check_equal(

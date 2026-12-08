@@ -1,7 +1,10 @@
 """Acesso às portas da block_ram nos testes do alvo ASIC."""
 
+from collections.abc import Callable, Sequence
+
 from cocotb.triggers import Timer
 
+from tests.python.unittests.checks import check_equal
 from tests.python.unittests.dut import Dut
 
 
@@ -22,3 +25,20 @@ def idle(dut: Dut) -> None:
         getattr(dut, f"i_wren_{port}").value = 0
         getattr(dut, f"i_address_{port}").value = 0
         getattr(dut, f"i_data_{port}").value = 0
+
+
+async def read_both_ports(
+    dut: Dut,
+    words: Sequence[int],
+    quiet: Callable[[Dut], None] = idle,
+) -> None:
+    """Leia o conteúdo inicial nas duas portas, em endereços opostos."""
+    quiet(dut)
+    dut.i_rden_a.value = 1
+    dut.i_rden_b.value = 1
+    for address, word in enumerate(words):
+        dut.i_address_a.value = address
+        dut.i_address_b.value = 15 - address
+        await cycle(dut)
+        check_equal(int(dut.o_q_a.value), word, f"porta A em {address}")
+        check_equal(int(dut.o_q_b.value), words[15 - address], "porta B")

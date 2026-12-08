@@ -7,7 +7,7 @@ quebrada (o modelo roda aqui com abort_on_violation falso, para o teste
 poder ver o pulso).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import cocotb
 from cocotb.triggers import RisingEdge, Timer
@@ -20,16 +20,19 @@ T_AA, T_RC, T_WC, T_SCE, T_AW, T_PWE, T_SD = 10, 10, 10, 8, 8, 8, 6
 MIN_PULSES = 2
 
 
+@dataclass(eq=False)
 class Counter:
     """Conta os pulsos de o_violation.
 
     Começa a vigiar os pulsos.
     """
 
-    def __init__(self, dut: Dut) -> None:
-        """Inicializa Counter."""
-        self.count = 0
-        cocotb.start_soon(self._watch(dut))
+    dut: Dut
+    count: int = field(init=False, default=0)
+
+    def __post_init__(self) -> None:
+        """Começa a vigiar os pulsos."""
+        cocotb.start_soon(self._watch(self.dut))
 
     async def _watch(self, dut: Dut) -> None:
         """Conta cada borda de subida."""

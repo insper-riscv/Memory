@@ -101,6 +101,10 @@ In the simulation top of the subsystem the arbiter connects the blocks below, al
 
 The formal properties deal with word 0 (`we`, address, data, enables and read data). The extra line buses are free inputs with no property of their own. The simulation tests of the subsystem do not drive master I, and the formal proof covers it.
 
+## 6. Wide line of eight words
+
+The generic `line_words` (4 or 8, default 4) enables the wide line request of eight words aligned to 32 bytes, asked with `line` together with `line_wide`, with words 4 to 7 on the `_y` signals (128 data bits and 16 byte-enable bits, word 4 in the lowest bits). With `line_words` equal to 4, no register or logic for the `_y` signals is generated and the behavior is the usual one. Only master A (the data bridge) asks for the wide line (`i_a_line_wide`, `i_a_wdata_y`, `i_a_be_y`, `o_a_rdata_y`); masters I and B never ask for it, and the arbiter forwards `o_c_line_wide`, `o_c_wdata_y`, `o_c_be_y` and `i_c_rdata_y` to the controller.
+
 ---
 
 Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

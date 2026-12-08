@@ -145,6 +145,10 @@ The formal proof uses the netlist synthesized from the VHDL, treats the core and
 
 The safety proof is by induction with no depth limit. Seven cover scenarios (word and line reads and writes, W still offered after AW is accepted, AW still offered after W is accepted, and an error response) must be reachable, and six mutants of the VHDL must fail (B accepted without waiting for AW and W, wrong `wstrb`, W without waiting for `wready`, `ready` without `i_mem_advance`, `wlast` always at `'1'` and wrong `arlen`). The general method is in [formal.md](../formal/formal.md).
 
+## 6. Wide line of eight words
+
+The generic `line_words` (4 or 8, default 4) enables the wide line request of eight words aligned to 32 bytes, asked with `line` together with `line_wide`, with words 4 to 7 on the `_y` signals (128 data bits and 16 byte-enable bits, word 4 in the lowest bits). With `line_words` equal to 4, no register or logic for the `_y` signals is generated and the behavior is the usual one. An access with `i_line_wide` is an eight-beat INCR burst (`awlen` and `arlen` equal to 7). The new ports are `i_line_wide`, `i_wdata_y`, `i_byteena_y` and `o_rdata_y`.
+
 ---
 
 Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

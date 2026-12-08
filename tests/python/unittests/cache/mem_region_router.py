@@ -5,7 +5,7 @@ bit 29 do endereço.
 
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import cocotb
 from cocotb.clock import Clock
@@ -27,6 +27,30 @@ def word(tag: int, addr: int) -> int:
     return ((addr * 2654435761) ^ tag) & 0xFFFFFFFF
 
 
+@dataclass(frozen=True)
+class RequestPins:
+    """Os sinais do pedido que a porta escrava recebe.
+
+    A porta da FLASH não tem habilitação de escrita.
+    """
+
+    addr: Signal
+    rden: Signal
+    wren: Signal | None
+    line: Signal
+    advance: Signal
+
+
+@dataclass(frozen=True)
+class ReplyPins:
+    """Os sinais da resposta que a porta escrava dá."""
+
+    ready: Signal
+    rdata: Signal
+    rdata_x: Signal
+
+
+@dataclass(eq=False)
 class Slave:
     """Responde a um pedido após LAT bordas e segura o ready.
 
@@ -34,33 +58,27 @@ class Slave:
 
     """
 
-    # Os sinais da porta escrava, ligados pelo testbench quando o modelo
-    # existe, e a porta da FLASH não tem habilitação de escrita.
-    addr: Signal
-    rden: Signal
-    wren: Signal | None
-    line: Signal
-    advance: Signal
-    dut_ready: Signal
-    dut_rdata: Signal
-    dut_rdata_x: Signal
-
-    def __init__(
-        self, dut: Dut, prefix: str, tag: int, writes: bool = False
-    ) -> None:
-        """Inicializa Slave."""
-        self.dut, self.p, self.tag, self.writes = dut, prefix, tag, writes
-        self.requests: list[tuple[int, str, int]] = []
-        self.count = 0
+    dut: Dut
+    request: RequestPins
+    reply: ReplyPins
+    tag: int
+    requests: list[tuple[int, str, int]] = field(
+        init=False, default_factory=list[tuple[int, str, int]]
+    )
+    count: int = field(init=False, default=0)
 
     def _accept(self) -> str:
         """Registra um pedido que chega com o modelo ocioso."""
-        rd = int(self.rden.value) == 1
-        wr = self.wren is not None and int(self.wren.value) == 1
+        rd = int(self.request.rden.value) == 1
+        wr = (
+            self.request.wren is not None and int(self.request.wren.value) == 1
+        )
         if not (rd or wr):
             return "idle"
-        addr = int(self.addr.value)
-        self.requests.append((addr, "w" if wr else "r", int(self.line.value)))
+        addr = int(self.request.addr.value)
+        self.requests.append(
+            (addr, "w" if wr else "r", int(self.request.line.value))
+        )
         self.count = LAT
         return "wait"
 
@@ -71,23 +89,23 @@ class Slave:
             return "wait"
         addr = self.requests[-1][0] & ~0xF
         w = [word(self.tag, addr + 4 * i) for i in range(4)]
-        self.dut_rdata.value = w[0]
-        self.dut_rdata_x.value = w[1] | (w[2] << 32) | (w[3] << 64)
-        self.dut_ready.value = 1
+        self.reply.rdata.value = w[0]
+        self.reply.rdata_x.value = w[1] | (w[2] << 32) | (w[3] << 64)
+        self.reply.ready.value = 1
         return "done"
 
     def _release(self) -> str:
         """Derruba o ready quando o solicitante avançou."""
-        if int(self.advance.value) != 1:
+        if int(self.request.advance.value) != 1:
             return "done"
-        self.dut_ready.value = 0
+        self.reply.ready.value = 0
         return "idle"
 
     async def run(self):
         """Dirige o lado escravo da porta, ciclo a ciclo."""
         state = "idle"
         self.count = 0
-        self.dut_ready.value = 0
+        self.reply.ready.value = 0
         steps = {
             "idle": self._accept,
             "wait": self._answer,
@@ -108,31 +126,37 @@ async def start(dut: Dut):
     dut.i_wdata.value = 0
     dut.i_byteena.value = 0xF
     dut.i_wdata_x.value = 0
-    s = Slave(dut, "o_s_", 0x11110000)
-    s.addr, s.rden, s.wren, s.line, s.advance = (
-        dut.o_s_addr,
-        dut.o_s_rden,
-        dut.o_s_wren,
-        dut.o_s_line,
-        dut.o_s_advance,
+    s = Slave(
+        dut,
+        RequestPins(
+            dut.o_s_addr,
+            dut.o_s_rden,
+            dut.o_s_wren,
+            dut.o_s_line,
+            dut.o_s_advance,
+        ),
+        ReplyPins(
+            dut.i_s_ready,
+            dut.i_s_rdata,
+            dut.i_s_rdata_x,
+        ),
+        0x11110000,
     )
-    s.dut_ready, s.dut_rdata, s.dut_rdata_x = (
-        dut.i_s_ready,
-        dut.i_s_rdata,
-        dut.i_s_rdata_x,
-    )
-    f = Slave(dut, "o_f_", 0x22220000)
-    f.addr, f.rden, f.wren, f.line, f.advance = (
-        dut.o_f_addr,
-        dut.o_f_rden,
-        None,
-        dut.o_f_line,
-        dut.o_f_advance,
-    )
-    f.dut_ready, f.dut_rdata, f.dut_rdata_x = (
-        dut.i_f_ready,
-        dut.i_f_rdata,
-        dut.i_f_rdata_x,
+    f = Slave(
+        dut,
+        RequestPins(
+            dut.o_f_addr,
+            dut.o_f_rden,
+            None,
+            dut.o_f_line,
+            dut.o_f_advance,
+        ),
+        ReplyPins(
+            dut.i_f_ready,
+            dut.i_f_rdata,
+            dut.i_f_rdata_x,
+        ),
+        0x22220000,
     )
     for _ in range(3):
         await RisingEdge(dut.i_clk)
