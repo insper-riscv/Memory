@@ -7,6 +7,8 @@ cache. A janela tem 4 KB e a cache 4 kbit (512 bytes), então palavras
 separadas por 512 bytes conflitam na cache.
 """
 
+from dataclasses import dataclass
+
 import cocotb
 
 from tests.python.unittests.checks import (
@@ -32,15 +34,31 @@ TIMEOUT = 100  # Clocks que o ready pode levar.
 FLUSH_LIMIT = 2000  # Clocks que um flush pode levar.
 
 
+@dataclass(frozen=True)
+class AccessOptions:
+    """Opções de access."""
+
+    be: int = 0xF
+    hold: int = 0
+
+
+ACCESS_DEFAULT = AccessOptions()
+
+
 async def access(
-    dut: Dut, we: bool, w: int, data: int = 0, be: int = 0xF, hold: int = 0
+    dut: Dut,
+    we: bool,
+    w: int,
+    data: int = 0,
+    *,
+    options: AccessOptions = ACCESS_DEFAULT,
 ):
     """Faz um acesso do core à palavra w e devolve (dado, clocks)."""
     drive(
         dut,
         i_addr=BASE + 4 * w,
         i_wdata=data,
-        i_byteena=be,
+        i_byteena=options.be,
         i_wren=int(we),
         i_rden=int(not we),
     )
@@ -51,7 +69,7 @@ async def access(
         if int(dut.o_ready.value):
             break
         check_true(clocks < TIMEOUT, "ready never came")
-    for _ in range(hold):
+    for _ in range(options.hold):
         check_equal(int(dut.o_ready.value), 1, "ready dropped")
         await clock_edges(dut)
     await advance(dut)
@@ -85,11 +103,13 @@ class Mirror:
     async def write(self, w: int, data: int, be: int = 0xF):
         """Escreve uma palavra através da cache."""
         self.mem[w] = merge(self.mem.get(w, 0), data, be)
-        await access(self.dut, True, w, data, be)
+        await access(self.dut, True, w, data, options=AccessOptions(be=be))
 
     async def read(self, w: int, hold: int = 0):
         """Lê uma palavra através da cache e a compara."""
-        got, _ = await access(self.dut, False, w, hold=hold)
+        got, _ = await access(
+            self.dut, False, w, options=AccessOptions(hold=hold)
+        )
         want = self.mem.get(w, 0)
         check_equal(got, want, f"word {w:#x}: {got:#010x} != {want:#010x}")
 

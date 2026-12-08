@@ -6,7 +6,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict, Unpack
 
 # O cocotb 2.0 separou a API do runner de testes do pacote principal
 # e a levou para o cocotb-tools, importado como cocotb_tools.runner.
@@ -52,13 +52,19 @@ def _build_dir(tests_root: Path, test_module: str, toplevel: str) -> Path:
     return tests_root / "python/sim_build" / group / name
 
 
+class SimArgs(TypedDict, total=False):
+    """Argumentos extras do compilador e do simulador."""
+
+    build_args: list[str] | None
+    test_args: list[str] | None
+
+
 def run_cocotb_test(
     toplevel: str,
     sources: list[str],
     test_module: str,
     parameters: dict[str, bool | int | str] | None = None,
-    build_args: list[str] | None = None,
-    test_args: list[str] | None = None,
+    **sim_args: Unpack[SimArgs],
 ) -> None:
     """Compila o projeto e roda um módulo de teste cocotb."""
     tests_root = Path(__file__).resolve().parents[1]
@@ -84,7 +90,7 @@ def run_cocotb_test(
         always=True,
         build_dir=build_dir,
         parameters=parameters or {},
-        build_args=build_args or [],
+        build_args=sim_args.get("build_args") or [],
     )
 
     wave_file = build_dir / "waves.ghw"
@@ -96,7 +102,7 @@ def run_cocotb_test(
         test_module=test_module,
         build_dir=build_dir,
         plusargs=plusargs,
-        test_args=test_args or [],
+        test_args=sim_args.get("test_args") or [],
     )
 
     print(f"Waves: {wave_file} (gerado)")

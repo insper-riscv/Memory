@@ -8,6 +8,7 @@ por vez, segura o endereço e o dado estáveis enquanto um valid está
 alto e só aceita a resposta depois que seu pedido foi aceito.
 """
 
+from dataclasses import dataclass
 from typing import Any
 
 import cocotb
@@ -16,6 +17,7 @@ from cocotb.triggers import ClockCycles, RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal
 from tests.python.unittests.dut import Dut
+from tests.python.unittests.ram.onchip_ram_port import drive
 
 SETTLE_NS = 1
 BASE = 0x40000000
@@ -207,25 +209,38 @@ def request(dut: Dut, write: bool | None) -> None:
         getattr(dut, name).value = int(level)
 
 
+@dataclass(frozen=True)
+class AccessOptions:
+    """Opções de access."""
+
+    line: bool = False
+    data: int = 0
+    be: int = 0xF
+    data_x: int = 0
+    be_x: int = 0
+    advance_after: int = 0
+
+
+ACCESS_DEFAULT = AccessOptions()
+
+
 async def access(
     dut: Dut,
     addr: int,
     *,
     write: bool,
-    line: bool = False,
-    data: int = 0,
-    be: int = 0xF,
-    data_x: int = 0,
-    be_x: int = 0,
-    advance_after: int = 0,
+    options: AccessOptions = ACCESS_DEFAULT,
 ):
     """Roda um acesso e devolve (rdata, rdata_x, err, clocks)."""
-    dut.i_addr.value = addr
-    dut.i_wdata.value = data
-    dut.i_byteena.value = be
-    dut.i_wdata_x.value = data_x
-    dut.i_byteena_x.value = be_x
-    dut.i_line.value = int(line)
+    drive(
+        dut,
+        i_addr=addr,
+        i_wdata=options.data,
+        i_byteena=options.be,
+        i_wdata_x=options.data_x,
+        i_byteena_x=options.be_x,
+        i_line=int(options.line),
+    )
     request(dut, write)
     clocks = 1
     while True:
@@ -237,7 +252,7 @@ async def access(
         if clocks >= CLOCKS:
             raise AssertionError("the access never finished")
     err = int(dut.o_err.value)
-    for _ in range(advance_after):
+    for _ in range(options.advance_after):
         await RisingEdge(dut.i_clk)
         await Timer(SETTLE_NS, unit="ns")
         check_equal(int(dut.o_ready.value), 1, "ready waits for advance")
@@ -254,7 +269,10 @@ async def test_a_word_write_is_one_beat(dut: Dut):
     """Verifica os campos AW e W de uma escrita de palavra e seu fim."""
     slave = await setup(dut)
     _, _, err, _ = await access(
-        dut, BASE + 0x1236, write=True, data=0xCAFEF00D, be=0x6
+        dut,
+        BASE + 0x1236,
+        write=True,
+        options=AccessOptions(data=0xCAFEF00D, be=0x6),
     )
     check_equal(slave.aw, [(BASE + 0x1234, 0, 2, 1, 0)], "word aligned INCR")
     check_equal(slave.w, [(0xCAFEF00D, 0x6, 1)])
@@ -297,11 +315,13 @@ async def test_a_line_write_is_a_burst_of_four(dut: Dut):
         dut,
         BASE + 0x2000,
         write=True,
-        line=True,
-        data=words[0],
-        be=strobes[0],
-        data_x=words[1] | (words[2] << 32) | (words[3] << 64),
-        be_x=strobes[1] | (strobes[2] << 4) | (strobes[3] << 8),
+        options=AccessOptions(
+            line=True,
+            data=words[0],
+            be=strobes[0],
+            data_x=words[1] | (words[2] << 32) | (words[3] << 64),
+            be_x=strobes[1] | (strobes[2] << 4) | (strobes[3] << 8),
+        ),
     )
     check_equal(slave.aw, [(BASE + 0x2000, 3, 2, 1, 0)])
     check_equal(
@@ -315,7 +335,9 @@ async def test_a_line_read_is_a_burst_of_four(dut: Dut):
     """Verifica o pedido de burst e as quatro palavras entregues."""
     slave = await setup(dut)
     base = BASE + 0x3000
-    value, extra, err, _ = await access(dut, base, write=False, line=True)
+    value, extra, err, _ = await access(
+        dut, base, write=False, options=AccessOptions(line=True)
+    )
     check_equal(slave.ar, [(base, 3, 2, 1, 0)])
     check_equal(value, word_at(base))
     check_equal(
@@ -336,13 +358,17 @@ async def test_a_slow_slave_sees_stable_requests(dut: Dut):
         dut,
         base,
         write=True,
-        line=True,
-        data=0xA,
-        be=0xF,
-        data_x=0xB | (0xC << 32) | (0xD << 64),
-        be_x=0xFFF,
+        options=AccessOptions(
+            line=True,
+            data=0xA,
+            be=0xF,
+            data_x=0xB | (0xC << 32) | (0xD << 64),
+            be_x=0xFFF,
+        ),
     )
-    value, _, err, _ = await access(dut, base, write=False, line=True)
+    value, _, err, _ = await access(
+        dut, base, write=False, options=AccessOptions(line=True)
+    )
     check_equal(len(slave.w), 4)
     check_equal(value, word_at(base))
     check_equal(err, 0)
@@ -353,7 +379,9 @@ async def test_a_slow_slave_sees_stable_requests(dut: Dut):
 async def test_the_ready_waits_for_the_advance(dut: Dut):
     """Verifica se o ready fica alto até o advance."""
     slave = await setup(dut)
-    await access(dut, BASE + 0x80, write=False, advance_after=6)
+    await access(
+        dut, BASE + 0x80, write=False, options=AccessOptions(advance_after=6)
+    )
     check_equal(len(slave.ar), 1, "one request for one access")
 
 
@@ -361,18 +389,18 @@ async def test_the_ready_waits_for_the_advance(dut: Dut):
 async def test_an_error_response_is_reported(dut: Dut):
     """Verifica o err com SLVERR em B, em R e com rlast errado."""
     slave = await setup(dut)
-    cases: list[tuple[str, dict[str, Any], dict[str, Any], int]] = [
-        ("SLVERR in B", {"bresp": SLVERR}, {"write": True, "data": 1}, 1),
-        ("SLVERR in R", {"rresp": SLVERR}, {"write": False}, 1),
-        ("early rlast", {"rlast_at": 1}, {"write": False, "line": True}, 1),
-        ("no rlast", {"rlast_at": 5}, {"write": False, "line": True}, 1),
-        ("a good access", {}, {"write": False, "line": True}, 0),
+    cases: list[tuple[str, dict[str, Any], bool, AccessOptions, int]] = [
+        ("SLVERR in B", {"bresp": SLVERR}, True, AccessOptions(data=1), 1),
+        ("SLVERR in R", {"rresp": SLVERR}, False, AccessOptions(), 1),
+        ("early rlast", {"rlast_at": 1}, False, AccessOptions(line=True), 1),
+        ("no rlast", {"rlast_at": 5}, False, AccessOptions(line=True), 1),
+        ("a good access", {}, False, AccessOptions(line=True), 0),
     ]
-    for name, fields, kwargs, want in cases:
+    for name, fields, write, options, want in cases:
         slave.bresp, slave.rresp, slave.rlast_at = OKAY, OKAY, None
         for field, value in fields.items():
             setattr(slave, field, value)
-        err = (await access(dut, BASE + 0x20, **kwargs))[2]
+        err = (await access(dut, BASE + 0x20, write=write, options=options))[2]
         check_equal(err, want, name)
 
 
@@ -381,7 +409,9 @@ async def test_a_response_before_the_request_is_not_taken(dut: Dut):
     """Verifica se o bready espera AW e W serem aceitos."""
     slave = await setup(dut, stall=4)
     slave.early_b = True
-    await access(dut, BASE + 0x90, write=True, data=0x1234)
+    await access(
+        dut, BASE + 0x90, write=True, options=AccessOptions(data=0x1234)
+    )
     check_equal(len(slave.w), 1)
     check_equal(slave.early_taken, [])
     check_equal(slave.problems, [])
