@@ -109,7 +109,11 @@ entity dcache is
         -- a ela é atendido por RAMs de bloco da própria cache em dois clocks, como um acerto, e nunca vai à memória.
         scratch_kib   : natural range 0 to 256       := 0;
         -- Base em KiB da memória interna, um múltiplo do tamanho dela.
-        scratch_base_kib : natural                   := 0
+        scratch_base_kib : natural                   := 0;
+        -- Palavras de cada linha da cache, 4 (16 bytes) ou 8 (32 bytes). Com 8 a falta traz e a escrita de volta move a
+        -- linha numa só abertura da SDRAM (pedido de linha larga, o_d_line_wide); a FLASH continua em pedidos de quatro
+        -- palavras, dois por falta.
+        line_words    : positive range 4 to 8        := 4
     );
     port (
         -- Clock do módulo.
@@ -176,7 +180,13 @@ entity dcache is
         -- Lado da memória: palavras 1 a 3 do dado de escrita da linha.
         o_d_wdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
         -- Lado da memória: palavras 1 a 3 do dado lido da linha.
-        i_d_rdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0')
+        i_d_rdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
+        -- Lado da memória: acesso de linha de oito palavras ('1', junto com o_d_line); só sobe com line_words = 8.
+        o_d_line_wide : out   std_logic;
+        -- Lado da memória: palavras 4 a 7 do dado de escrita da linha larga.
+        o_d_wdata_y : out   std_logic_vector(4 * XLEN - 1 downto 0);
+        -- Lado da memória: palavras 4 a 7 do dado lido da linha larga.
+        i_d_rdata_y : in    std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0')
     );
 end entity dcache;
 
@@ -245,14 +255,22 @@ architecture rtl of dcache is
     -- A fila está vazia e o bloco de escrita parado: um pedido de leitura à memória pode sair.
     signal wb_idle : std_logic;
 
+    -- Bits do número da palavra dentro da linha (2 com quatro palavras, 3 com oito).
+    constant WORD_BITS  : natural := log2_exact(line_words);
+    -- Bits do deslocamento de byte dentro da linha (4 com quatro palavras, 5 com oito).
+    constant LINE_LOG   : natural := WORD_BITS + 2;
+    -- Última palavra da linha.
+    constant LAST_WORD  : natural := line_words - 1;
     -- Bits do índice da linha.
-    constant INDEX_BITS : natural := index_bits_of(size_bits);
+    constant INDEX_BITS : natural := index_bits_of(size_bits, line_words);
     -- Linhas da cache.
     constant LINES      : natural := 2 ** INDEX_BITS;
-    -- Bits da tag: a região (FLASH ou não) e os bits window_bits-1 até INDEX_BITS + 4.
-    constant TAG_BITS   : natural := window_bits - 3 - INDEX_BITS;
+    -- Bits da tag: a região (FLASH ou não) e os bits window_bits-1 até INDEX_BITS + LINE_LOG.
+    constant TAG_BITS   : natural := window_bits + 1 - INDEX_BITS - LINE_LOG;
     -- Primeiro bit da tag no endereço, logo acima do índice e do deslocamento dentro da linha.
-    constant TAG_LOW    : natural := INDEX_BITS + 4;
+    constant TAG_LOW    : natural := INDEX_BITS + LINE_LOG;
+    -- Deslocamento de byte zero dentro da linha, o fim dos endereços de linha.
+    constant ZERO_OFF   : std_logic_vector(LINE_LOG - 1 downto 0) := (others => '0');
 
     -- Bits baixos do índice que escolhem a linha dentro do grupo, antes do registrador de validade e sujeira.
     constant SEL_BITS  : natural  := (INDEX_BITS + 1) / 2;
@@ -261,8 +279,8 @@ architecture rtl of dcache is
     -- Grupos de linhas, escolhidos depois do registrador.
     constant GROUPS    : positive := LINES / GROUP_LEN;
 
-    -- Memória de dados: quatro palavras por linha, um byte por faixa.
-    type lane_t is array(0 to 4 * LINES - 1) of std_logic_vector(7 downto 0);
+    -- Memória de dados: as palavras de cada linha, um byte por faixa.
+    type lane_t is array(0 to line_words * LINES - 1) of std_logic_vector(7 downto 0);
 
     -- Memória de tags: uma tag por linha.
     type tag_t is array(0 to LINES - 1) of std_logic_vector(TAG_BITS - 1 downto 0);
@@ -276,9 +294,9 @@ architecture rtl of dcache is
     signal dirty   : std_logic_vector(LINES - 1 downto 0) := (others => '0');
 
     -- Endereço de leitura da memória de dados.
-    signal ram_ra : std_logic_vector(INDEX_BITS + 1 downto 0);
+    signal ram_ra : std_logic_vector(INDEX_BITS + WORD_BITS - 1 downto 0);
     -- Endereço de escrita da memória de dados.
-    signal ram_wa : std_logic_vector(INDEX_BITS + 1 downto 0);
+    signal ram_wa : std_logic_vector(INDEX_BITS + WORD_BITS - 1 downto 0);
     -- Palavra lida da memória de dados (leitura registrada).
     signal ram_rd : word_st;
     -- Dado de escrita da memória de dados.
@@ -298,7 +316,7 @@ architecture rtl of dcache is
     -- Escrita de um acerto de store na memória de dados, registrada: vale no ciclo seguinte ao S_LOOK.
     signal wr_q   : std_logic                         := '0';
     -- Endereço da palavra da escrita registrada.
-    signal wr_a_q : std_logic_vector(INDEX_BITS + 1 downto 0) := (others => '0');
+    signal wr_a_q : std_logic_vector(INDEX_BITS + WORD_BITS - 1 downto 0) := (others => '0');
     -- Dado da escrita registrada.
     signal wr_d_q : word_st                            := (others => '0');
     -- Habilita de bytes da escrita registrada.
@@ -315,7 +333,15 @@ architecture rtl of dcache is
     -- Linha em processamento.
     signal cur_idx    : std_logic_vector(INDEX_BITS - 1 downto 0);
     -- Palavra da linha em preenchimento.
-    signal cnt        : unsigned(1 downto 0)              := (others => '0');
+    signal cnt        : unsigned(WORD_BITS - 1 downto 0)  := (others => '0');
+    -- Segunda metade de uma linha de FLASH em duas buscas de quatro palavras (sempre '0' com line_words = 4).
+    signal cnt_hi     : std_logic;
+    -- O preenchimento em andamento é de uma linha da FLASH em duas buscas de quatro palavras (só com line_words = 8).
+    signal seq4       : std_logic;
+    -- A palavra em preenchimento vem das palavras 4 a 7 do pedido de linha larga.
+    signal fill_y     : std_logic;
+    -- Deslocamento de byte dentro da linha do pedido de preenchimento.
+    signal line_off   : std_logic_vector(LINE_LOG - 1 downto 0);
     -- Um flush está em andamento.
     signal flushing   : std_logic                         := '0';
     -- Há um pedido de flush pendente.
@@ -353,8 +379,10 @@ architecture rtl of dcache is
     signal d_be_i    : std_logic_vector(XLEN / 8 - 1 downto 0)      := (others => '1');
     -- Pedido de linha ao lado da memória (registrado).
     signal d_line_i  : std_logic                         := '0';
+    -- Pedido de linha larga, de oito palavras, ao lado da memória (registrado).
+    signal d_wide_i  : std_logic                         := '0';
     -- Linha em escrita de volta à memória.
-    signal wb_q      : std_logic_vector(4 * XLEN - 1 downto 0)    := (others => '0');
+    signal wb_q      : std_logic_vector(line_words * XLEN - 1 downto 0) := (others => '0');
     -- Palavra da linha que acabou de chegar da memória.
     signal fill_w    : word_st;
     -- Endereço do pedido ao lado da memória (registrado).
@@ -392,6 +420,10 @@ begin
         report "este bloco só elabora com XLEN = 32"
         severity failure;
 
+    assert line_words = 4 or line_words = 8
+        report "line_words deve ser 4 ou 8"
+        severity failure;
+
     assert write_buffer = 0 or write_through
         report "write_buffer exige write_through"
         severity failure;
@@ -422,12 +454,12 @@ begin
     wb_idle <= '1' when write_buffer = 0 or (wb_cnt = 0 and dr = DR_IDLE) else '0';
 
     req_tag <= is_rom & i_addr(window_bits - 1 downto TAG_LOW);
-    req_idx <= i_addr(INDEX_BITS + 3 downto 4);
+    req_idx <= i_addr(INDEX_BITS + LINE_LOG - 1 downto LINE_LOG);
     cur_idx <= std_logic_vector(f_idx) when flushing = '1' else req_idx;
     hit     <= valid_rd and not rq_q when tag_rd = req_tag else '0';
 
     -- endereços de leitura: a palavra do acesso enquanto é consultada, a palavra em movimento nos outros casos
-    ram_ra <= i_addr(INDEX_BITS + 3 downto 2) when (st = S_IDLE or st = S_LOOK) else cur_idx & std_logic_vector(cnt);
+    ram_ra <= i_addr(INDEX_BITS + LINE_LOG - 1 downto 2) when (st = S_IDLE or st = S_LOOK) else cur_idx & std_logic_vector(cnt);
     tag_ra <= cur_idx;
 
     -- porta de escrita: o acerto de um store escreve a palavra no ciclo seguinte ao S_LOOK, a partir do que ficou registrado
@@ -435,13 +467,33 @@ begin
     -- registradores, e não a habilitação de escrita das RAMs
     ram_we <= '1' when wr_q = '1' or st = S_FILL_GET else '0';
     ram_wa <= wr_a_q when wr_q = '1' else req_idx & std_logic_vector(cnt);
-    fill_w <= i_d_rdata when cnt = "00" else
-              i_d_rdata_x(XLEN - 1 downto 0) when cnt = "01" else
-              i_d_rdata_x(2 * XLEN - 1 downto XLEN) when cnt = "10" else
+    -- com line_words = 8, as palavras 4 a 7 do pedido de linha larga; uma linha da FLASH vem em dois pedidos de quatro
+    -- palavras, e a segunda metade usa de novo i_d_rdata e i_d_rdata_x
+    gen_fill_y : if line_words = 8 generate
+        cnt_hi   <= cnt(2);
+        seq4     <= is_rom;
+        fill_y   <= cnt(2) and not is_rom;
+        line_off <= (cnt(2) and is_rom) & "0000";
+    end generate gen_fill_y;
+
+    gen_no_fill_y : if line_words = 4 generate
+        cnt_hi   <= '0';
+        seq4     <= '0';
+        fill_y   <= '0';
+        line_off <= ZERO_OFF;
+    end generate gen_no_fill_y;
+
+    fill_w <= i_d_rdata_y(XLEN - 1 downto 0) when fill_y = '1' and cnt(1 downto 0) = "00" else
+              i_d_rdata_y(2 * XLEN - 1 downto XLEN) when fill_y = '1' and cnt(1 downto 0) = "01" else
+              i_d_rdata_y(3 * XLEN - 1 downto 2 * XLEN) when fill_y = '1' and cnt(1 downto 0) = "10" else
+              i_d_rdata_y(4 * XLEN - 1 downto 3 * XLEN) when fill_y = '1' else
+              i_d_rdata when cnt(1 downto 0) = "00" else
+              i_d_rdata_x(XLEN - 1 downto 0) when cnt(1 downto 0) = "01" else
+              i_d_rdata_x(2 * XLEN - 1 downto XLEN) when cnt(1 downto 0) = "10" else
               i_d_rdata_x(3 * XLEN - 1 downto 2 * XLEN);
     ram_wd <= wr_d_q when wr_q = '1' else fill_w;
     ram_be <= wr_b_q when wr_q = '1' else (others => '1');
-    tag_we <= '1' when st = S_FILL_GET and cnt = "11" else '0';
+    tag_we <= '1' when st = S_FILL_GET and cnt = LAST_WORD else '0';
     tag_wa <= req_idx;
     tag_wd <= req_tag;
 
@@ -450,7 +502,7 @@ begin
     begin
 
         if rising_edge(i_clk) then
-            wr_a_q <= i_addr(INDEX_BITS + 3 downto 2);
+            wr_a_q <= i_addr(INDEX_BITS + LINE_LOG - 1 downto 2);
             wr_d_q <= i_wdata;
             wr_b_q <= i_byteena;
             scr_wa_q <= i_addr(SCR_BITS + 1 downto 2);
@@ -552,7 +604,7 @@ begin
         scr_rd <= (others => '0');
     end generate gen_no_scr;
 
-    o_miss       <= '1' when st = S_FILL_REQ else '0';
+    o_miss       <= '1' when st = S_FILL_REQ and not (seq4 = '1' and cnt_hi = '1') else '0';
     o_ready      <= '1' when st = S_DONE else '0';
     o_rdata      <= rdata_q;
     o_busy       <= flush_pend or flushing;
@@ -566,14 +618,24 @@ begin
     o_d_wren    <= d_wren_i;
     o_d_line    <= d_line_i;
     o_d_wdata_x <= wb_q(4 * XLEN - 1 downto XLEN);
+    o_d_line_wide <= d_wide_i;
+
+    gen_wdata_y : if line_words = 8 generate
+        o_d_wdata_y <= wb_q(8 * XLEN - 1 downto 4 * XLEN);
+    end generate gen_wdata_y;
+
+    gen_no_wdata_y : if line_words = 4 generate
+        o_d_wdata_y <= (others => '0');
+    end generate gen_no_wdata_y;
+
     o_d_advance <= i_d_ready;
 
     proc_cache_fsm : process (i_clk) is
 
         -- Índice de linha usado no processo.
         variable ci      : integer range 0 to LINES - 1;
-        -- Linhas da região pedida menos uma, em linhas de 16 bytes.
-        variable span_m1 : unsigned(27 downto 0);
+        -- Linhas da região pedida menos uma, em linhas da cache.
+        variable span_m1 : unsigned(31 - LINE_LOG downto 0);
         -- Um store entra na fila neste ciclo.
         variable push_v  : boolean;
         -- Um store sai da fila neste ciclo.
@@ -586,6 +648,7 @@ begin
             push_v := false;
             pop_v  := false;
             if i_rst = '1' then
+                d_wide_i   <= '0';
                 dr         <= DR_IDLE;
                 wb_cnt     <= 0;
                 wb_rd      <= 0;
@@ -606,10 +669,10 @@ begin
                 ci   := to_integer(unsigned(cur_idx));
                 rq_v <= '0';
                 if i_inval_region = '1'
-                   and unsigned(i_inval_last(31 downto 4)) >= unsigned(i_inval_first(31 downto 4)) then
-                    span_m1  := unsigned(i_inval_last(31 downto 4)) - unsigned(i_inval_first(31 downto 4));
+                   and unsigned(i_inval_last(31 downto LINE_LOG)) >= unsigned(i_inval_first(31 downto LINE_LOG)) then
+                    span_m1  := unsigned(i_inval_last(31 downto LINE_LOG)) - unsigned(i_inval_first(31 downto LINE_LOG));
                     rq_v     <= '1';
-                    rq_first <= unsigned(i_inval_first(INDEX_BITS + 3 downto 4));
+                    rq_first <= unsigned(i_inval_first(INDEX_BITS + LINE_LOG - 1 downto LINE_LOG));
                     rq_off   <= span_m1(INDEX_BITS - 1 downto 0);
                     if span_m1 >= LINES - 1 then
                         rq_all <= '1';
@@ -740,7 +803,7 @@ begin
                     when S_WB_CAP =>
 
                         wb_q(XLEN * to_integer(cnt) + XLEN - 1 downto XLEN * to_integer(cnt)) <= ram_rd;
-                        if cnt = "11" then
+                        if cnt = LAST_WORD then
                             st <= S_WB_REQ;
                         else
                             cnt <= cnt + 1;
@@ -751,14 +814,17 @@ begin
 
                         if tag_rd(TAG_BITS - 1) = '1' then
                             d_addr_i <= base_flash(5 downto window_bits - 26) & tag_rd(TAG_BITS - 2 downto 0)
-                                        & cur_idx & "0000";
+                                        & cur_idx & ZERO_OFF;
                         else
                             d_addr_i <= base_sdram(5 downto window_bits - 26) & tag_rd(TAG_BITS - 2 downto 0)
-                                        & cur_idx & "0000";
+                                        & cur_idx & ZERO_OFF;
                         end if;
                         d_wdata_i <= wb_q(XLEN - 1 downto 0);
                         d_line_i  <= '1';
                         d_wren_i  <= '1';
+                        if line_words = 8 then
+                            d_wide_i <= '1';
+                        end if;
                         st        <= S_WB_WAIT;
 
                     when S_WB_WAIT =>
@@ -766,6 +832,7 @@ begin
                         if i_d_ready = '1' then
                             d_wren_i  <= '0';
                             d_line_i  <= '0';
+                            d_wide_i  <= '0';
                             cnt       <= (others => '0');
                             dirty(ci) <= '0';
                             if flushing = '1' then
@@ -782,12 +849,15 @@ begin
                         if wb_idle = '1' then
                             if req_tag(TAG_BITS - 1) = '1' then
                             d_addr_i <= base_flash(5 downto window_bits - 26) & req_tag(TAG_BITS - 2 downto 0)
-                                        & req_idx & "0000";
+                                        & req_idx & line_off;
                         else
                             d_addr_i <= base_sdram(5 downto window_bits - 26) & req_tag(TAG_BITS - 2 downto 0)
-                                        & req_idx & "0000";
+                                        & req_idx & line_off;
                         end if;
                             d_line_i <= '1';
+                            if line_words = 8 and is_rom = '0' then
+                                d_wide_i <= '1';
+                            end if;
                             d_rden_i <= '1';
                             st       <= S_FILL_WAIT;
                         end if;
@@ -797,17 +867,27 @@ begin
                         if i_d_ready = '1' then
                             d_rden_i <= '0';
                             d_line_i <= '0';
+                            d_wide_i <= '0';
                             cnt      <= (others => '0');
+                            if seq4 = '1' and cnt_hi = '1' then
+                                -- segunda metade da linha da FLASH: as palavras 4 a 7 da linha
+                                cnt(WORD_BITS - 1) <= '1';
+                            end if;
                             st       <= S_FILL_GET;
                         end if;
 
                     when S_FILL_GET =>
 
-                        if cnt = "11" then
+                        if cnt = LAST_WORD then
                             valid(ci) <= not stale;
                             dirty(ci) <= '0';
                             cnt       <= (others => '0');
                             st        <= S_IDLE;
+                        elsif seq4 = '1' and cnt_hi = '0' and cnt(1 downto 0) = "11" then
+                            -- primeira metade da linha da FLASH: pede a segunda
+                            cnt(WORD_BITS - 1) <= '1';
+                            cnt(1 downto 0)    <= "00";
+                            st                 <= S_FILL_REQ;
                         else
                             cnt <= cnt + 1;
                         end if;
