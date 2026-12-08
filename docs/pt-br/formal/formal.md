@@ -94,7 +94,7 @@ Cada execução escreve uma linha por verificação em `build/formal-results/res
 | Todas iguais, mas diferentes do resultado esperado | WRONG |
 | Nenhuma (só errors e skips) | NO ANSWER |
 
-Toda prova precisa estar ok, então um motor quebrado não impede os outros de decidir, e um contraexemplo achado por um motor nunca é escondido pelo pass de outro. A tabela de provas por motor vai para o resumo do job. No CI, os jobs `formal - <motor>` rodam os motores e o job `formal` agrega os seus resultados. Só o `formal` é um check obrigatório, porque um check obrigatório exige que todos os seus jobs passem, o que faria um único motor quebrado bloquear os pull requests. Num push na `main` cujo resultado é reaproveitado do pull request (o job `reuse`), os motores e a agregação são pulados, como os outros jobs.
+Toda prova precisa estar ok, então um motor quebrado não impede os outros de decidir, e um contraexemplo achado por um motor nunca é escondido pelo pass de outro. A tabela de provas por motor vai para o resumo do job. No CI, os jobs `VHDL: Formal (<motor>)` rodam os motores e o job `VHDL: Formal` agrega os seus resultados. Só o `VHDL: Formal` é um check obrigatório, porque um check obrigatório exige que todos os seus jobs passem, o que faria um único motor quebrado bloquear os pull requests. Num push na `main` cujo resultado é reaproveitado do pull request (o job `CI: Reuse`), os motores e a agregação são pulados, como os outros jobs.
 
 ## 10. Provas que um motor pula
 
