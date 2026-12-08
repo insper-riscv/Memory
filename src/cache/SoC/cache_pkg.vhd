@@ -25,11 +25,11 @@ package cache_pkg is
         end_kib : natural
     ) return std_logic;
 
-    -- Bits do índice da linha: o tamanho em bits dividido pelos 128 bits de uma linha, em logaritmo
-    -- exato (falha se o tamanho não for uma potência de dois ou se não couberem duas linhas de 128
-    -- bits).
+    -- Bits do índice da linha: o tamanho em bits dividido pelos bits de uma linha (line_words palavras de 32 bits,
+    -- 128 bits com as quatro palavras do padrão), em logaritmo exato (falha se o tamanho não for uma potência de dois
+    -- ou se não couberem duas linhas).
 
-    pure function index_bits_of (bits : positive) return natural;
+    pure function index_bits_of (bits : positive; line_words : positive := 4) return natural;
 
 end package cache_pkg;
 
@@ -51,13 +51,13 @@ package body cache_pkg is
 
     end function in_window;
 
-    pure function index_bits_of (bits : positive) return natural is
+    pure function index_bits_of (bits : positive; line_words : positive := 4) return natural is
     begin
 
-        assert bits >= 256
-            report "size_bits must hold at least two lines of 128 bits"
+        assert bits >= 64 * line_words
+            report "size_bits must hold at least two lines"
             severity failure;
-        return log2_exact(bits) - 7;
+        return log2_exact(bits) - 5 - log2_exact(line_words);
 
     end function index_bits_of;
 

@@ -17,6 +17,10 @@
 -- cada, a palavra 1 nos bits mais baixos). As mesmas regras valem para as
 -- palavras extras.
 --
+-- Com line_words = 8, line_wide = '1' (junto com line) pede uma linha larga de oito palavras alinhada em 32 bytes, e as
+-- palavras 4 a 7 viajam em wdata_y/byteena_y/rdata_y pelas mesmas regras. Com line_words = 4 esses sinais não geram
+-- hardware e line_wide é ignorado.
+--
 -- Lado do controlador: um pedido é a inversão de req_tog com a palavra em
 -- c_we/c_addr/c_wdata/c_be; o controlador responde invertendo ack_tog. ack_tog
 -- e init_done vêm do clock do controlador e são sincronizados aqui com dois
@@ -48,7 +52,9 @@ entity sdram_cpu_bridge is
         -- 0 (o padrão) não gera somador. Coloca no chip uma região que não começa numa fronteira de metade.
         word_offset : natural   := 0;
         -- O dado lido aparece já no ciclo do ready (true), e não só na borda do avanço (false, o padrão).
-        early_rdata : boolean   := false
+        early_rdata : boolean   := false;
+        -- Palavras de uma linha larga: 4 (sem os sinais _y) ou 8 (repassa também a linha larga de oito palavras).
+        line_words  : positive range 4 to 8 := 4
     );
     port (
         -- Clock do lado do core.
@@ -80,6 +86,14 @@ entity sdram_cpu_bridge is
         i_byteena_x   : in    std_logic_vector(3 * XLEN / 8 - 1 downto 0) := (others => '0');
         -- Palavras 1 a 3 do dado lido da linha.
         o_rdata_x     : out   std_logic_vector(3 * XLEN - 1 downto 0);
+        -- Acesso de linha larga, oito palavras seguidas ('1', junto com i_line); só vale com line_words = 8.
+        i_line_wide   : in    std_logic                     := '0';
+        -- Palavras 4 a 7 do dado de escrita da linha larga.
+        i_wdata_y     : in    std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
+        -- Habilita de bytes das palavras 4 a 7 da linha larga.
+        i_byteena_y   : in    std_logic_vector(4 * XLEN / 8 - 1 downto 0) := (others => '0');
+        -- Palavras 4 a 7 do dado lido da linha larga.
+        o_rdata_y     : out   std_logic_vector(4 * XLEN - 1 downto 0);
 
         -- Alternância que pede um acesso ao controlador: cada inversão é um pedido novo.
         o_req_tog   : out   std_logic;
@@ -104,7 +118,15 @@ entity sdram_cpu_bridge is
         -- Porta do controlador SDRAM: habilita de bytes das palavras 1 a 3.
         o_c_be_x    : out   std_logic_vector(3 * XLEN / 8 - 1 downto 0);
         -- Porta do controlador SDRAM: palavras 1 a 3 do dado lido da linha.
-        i_c_rdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0)
+        i_c_rdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0);
+        -- Porta do controlador SDRAM: acesso de linha larga de oito palavras ('1').
+        o_c_line_wide : out   std_logic := '0';
+        -- Porta do controlador SDRAM: palavras 4 a 7 do dado de escrita da linha larga.
+        o_c_wdata_y : out   std_logic_vector(4 * XLEN - 1 downto 0);
+        -- Porta do controlador SDRAM: habilita de bytes das palavras 4 a 7.
+        o_c_be_y    : out   std_logic_vector(4 * XLEN / 8 - 1 downto 0);
+        -- Porta do controlador SDRAM: palavras 4 a 7 do dado lido da linha larga.
+        i_c_rdata_y : in    std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0')
     );
 end entity sdram_cpu_bridge;
 
@@ -132,6 +154,12 @@ architecture rtl of sdram_cpu_bridge is
     signal pending_x : std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
     -- Palavras 1 a 3 do dado lido entregues ao core.
     signal rdx_q     : std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
+    -- Palavras 4 a 7 do dado lido, à espera do avanço do pipeline.
+    signal pending_y : std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
+    -- Palavras 4 a 7 do dado lido entregues ao core.
+    signal rdy_q     : std_logic_vector(4 * XLEN - 1 downto 0) := (others => '0');
+    -- O acesso em andamento é de linha larga.
+    signal wide_l    : std_logic                     := '0';
     -- O acesso em andamento é de linha.
     signal line_l    : std_logic                     := '0';
     -- A leitura terminada é mostrada antes do avanço (só com early_rdata).
@@ -194,6 +222,41 @@ begin
     o_rdata   <= pending when show_pend else rdata_q;
     o_rdata_x <= pending_x when show_pend else rdx_q;
     o_c_line  <= line_l;
+    o_rdata_y <= pending_y when show_pend else rdy_q;
+    o_c_line_wide <= wide_l;
+
+    -- Os registradores da linha larga seguem os mesmos eventos do processo principal: o pedido, a resposta do
+    -- controlador e a entrega ao core.
+    gen_wide_regs : if line_words = 8 generate
+
+        proc_wide_regs : process (i_clk_cpu) is
+        begin
+
+            if rising_edge(i_clk_cpu) then
+                if st = ST_IDLE and (i_rden = '1' or i_wren = '1') and init_sync(0) = '1' then
+                    wide_l      <= i_line_wide;
+                    o_c_wdata_y <= i_wdata_y;
+                    o_c_be_y    <= i_byteena_y;
+                end if;
+                if st = ST_WAIT and ack_sync(0) = req_i then
+                    pending_y <= i_c_rdata_y;
+                end if;
+                if st = ST_DONE and i_mem_advance = '1' and we_l = '0' then
+                    rdy_q <= pending_y;
+                end if;
+            end if;
+
+        end process proc_wide_regs;
+
+    end generate gen_wide_regs;
+
+    gen_no_wide_regs : if line_words = 4 generate
+        wide_l      <= '0';
+        o_c_wdata_y <= (others => '0');
+        o_c_be_y    <= (others => '0');
+        pending_y   <= (others => '0');
+        rdy_q       <= (others => '0');
+    end generate gen_no_wide_regs;
 
     proc_bridge_fsm : process (i_clk_cpu) is
     begin

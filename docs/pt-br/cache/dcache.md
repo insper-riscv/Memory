@@ -2,11 +2,11 @@
 
 ## 1. Função do componente no SoC
 
-A dcache é a cache de dados do core. Fica no caminho de memória dos endereços da SDRAM e da FLASH, entre o estágio de memória do pipeline e uma porta de memória que move uma palavra por vez ou uma linha de quatro palavras. Os periféricos nunca passam por ela. O pipeline fica parado enquanto um acesso está em andamento, de modo que a cache atende um acesso por vez.
+A dcache é a cache de dados do core. Fica no caminho de memória dos endereços da SDRAM e da FLASH, entre o estágio de memória do pipeline e uma porta de memória que move uma palavra por vez, uma linha de quatro palavras ou, com `line_words` igual a 8, uma linha de oito palavras. Os periféricos nunca passam por ela. O pipeline fica parado enquanto um acesso está em andamento, de modo que a cache atende um acesso por vez.
 
 | Propriedade | Valor |
 | :--- | :--- |
-| Organização | Mapeamento direto, linhas de 16 bytes (quatro palavras) |
+| Organização | Mapeamento direto, linhas de 16 bytes (quatro palavras) ou de 32 bytes (oito palavras, genérico `line_words`) |
 | Tamanho | Genérico `size_bits` (4 KB por padrão) |
 | Política de escrita | Write-back com write-allocate, ou write-through com write-around (genérico `write_through`) |
 | Regiões atendidas | SDRAM e FLASH, distinguidas por um bit da tag |
@@ -20,7 +20,7 @@ A visão geral do caminho do core até a SDRAM, as medições de custo e as esco
 
 | Generic | Tipo | Padrão | Significado |
 | :--- | :--- | :--- | :--- |
-| `size_bits` | positive | 32768 | Tamanho da cache em bits, potência de dois de pelo menos 256 (duas linhas). 32768 é 4 KB e 4096 é 4 kbit |
+| `size_bits` | positive | 32768 | Tamanho da cache em bits, potência de dois de pelo menos duas linhas (256 com `line_words` igual a 4, 512 com 8). 32768 é 4 KB e 4096 é 4 kbit |
 | `window_bits` | natural de 26 a 29 | 26 | Largura da janela de endereços da cache: $2^{\texttt{window\_bits}}$ bytes (26 é 64 MiB, 27 é 128 MiB). A tag guarda os bits abaixo dela |
 | `base_sdram` | vetor de 6 bits | `010000` | Bits 31 a 26 dos endereços da SDRAM no lado da memória (0x40000000); entram só os bits de 31 até `window_bits` |
 | `base_flash` | vetor de 6 bits | `001000` | Bits 31 a 26 dos endereços da FLASH no lado da memória (0x20000000); entram só os bits de 31 até `window_bits` |
@@ -30,6 +30,7 @@ A visão geral do caminho do core até a SDRAM, as medições de custo e as esco
 | `write_buffer` | natural de 0 a 16 | 0 | Palavras da fila de escrita entre o core e a memória; exige `write_through`, e 0 não tem fila |
 | `scratch_kib` | natural de 0 a 256 | 0 | Tamanho em KiB da memória interna dentro da janela da SDRAM, uma potência de dois; 0 não tem memória interna |
 | `scratch_base_kib` | natural | 0 | Base da memória interna em KiB, um múltiplo do tamanho dela |
+| `line_words` | positive de 4 a 8 | 4 | Palavras de cada linha, 4 ou 8. Com 8, a falta e a escrita de volta de uma linha da SDRAM são um pedido de linha larga numa só abertura da linha do chip; com 4, o hardware é o de sempre |
 
 ### 2.2. Portas do lado do core
 
@@ -64,28 +65,31 @@ A visão geral do caminho do core até a SDRAM, as medições de custo e as esco
 | `o_d_byteena` | saída | 4 | Habilita de bytes da escrita |
 | `o_d_rden` | saída | 1 | Pedido de leitura |
 | `o_d_wren` | saída | 1 | Pedido de escrita |
-| `o_d_line` | saída | 1 | O pedido é de uma linha de quatro palavras |
+| `o_d_line` | saída | 1 | O pedido é de uma linha de quatro palavras, ou de oito com `o_d_line_wide` |
+| `o_d_line_wide` | saída | 1 | Com `o_d_line`, a linha tem oito palavras alinhadas em 32 bytes; só sobe com `line_words` igual a 8, e nunca num pedido à FLASH |
 | `o_d_wdata_x` | saída | 96 | Palavras 1 a 3 do dado de escrita da linha |
+| `o_d_wdata_y` | saída | 128 | Palavras 4 a 7 do dado de escrita da linha larga (zeros com `line_words` igual a 4) |
 | `o_d_advance` | saída | 1 | Igual a `i_d_ready`; a cache consome a resposta no mesmo ciclo |
 | `i_d_ready` | entrada | 1 | Pedido concluído |
 | `i_d_rdata` | entrada | 32 | Dado lido (palavra 0 numa leitura de linha) |
 | `i_d_rdata_x` | entrada | 96 | Palavras 1 a 3 da linha lida (padrão zeros) |
+| `i_d_rdata_y` | entrada | 128 | Palavras 4 a 7 da linha larga lida (padrão zeros) |
 
 ## 3. Comportamento
 
 ### 3.1. Divisão do endereço
 
-Com $I = \log_2(\texttt{size\_bits}) - 7$ bits de índice, a cache tem $2^I$ linhas e o endereço se divide como na tabela.
+Com $L$ palavras por linha (`line_words`), $B = \log_2 L + 2$ bits de deslocamento dentro da linha e $I = \log_2(\texttt{size\_bits}) - B - 5$ bits de índice, a cache tem $2^I$ linhas e o endereço se divide como na tabela. Com $L = 4$ vale $B = 4$ e $I = \log_2(\texttt{size\_bits}) - 7$; com $L = 8$ vale $B = 5$ e a palavra na linha ocupa três bits.
 
 | Campo | Bits do endereço | Largura |
 | :--- | :--- | ---: |
-| Palavra na linha | 3 a 2 | 2 |
-| Índice | $I+3$ a 4 | $I$ |
-| Tag | `window_bits`$-1$ a $I+4$ | $W-4-I$ |
+| Palavra na linha | $B-1$ a 2 | $B-2$ |
+| Índice | $I+B-1$ a $B$ | $I$ |
+| Tag | `window_bits`$-1$ a $I+B$ | $W-B-I$ |
 | Região | Calculada a partir de `flash_base_kib` e `flash_end_kib`; vira o bit mais significativo da tag | 1 |
 
 $$
-\text{TAG\_BITS} = W - 3 - I
+\text{TAG\_BITS} = W + 1 - B - I
 $$
 
 Aqui $W$ é `window_bits`. Os bits de 31 a $W$ não são guardados. Num pedido ao lado da memória, a cache os reconstrói com os bits de 5 a $W-26$ de `base_flash` (região da FLASH) ou `base_sdram`. Com o tamanho padrão e `window_bits` igual a 26, $I = 8$ (256 linhas) e a tag tem 15 bits; com 27, a janela cobre os 128 MiB da SDRAM da DE2-115 e a tag tem 16 bits. A largura é fixada em geração pelo mapa da plataforma (`D_CACHE_WINDOW_BITS`).
@@ -101,8 +105,8 @@ O acesso fica em `i_addr`, `i_wdata`, `i_byteena`, `i_rden` e `i_wren` enquanto 
 | Grupo | Estados | Função |
 | :--- | :--- | :--- |
 | Acesso | `S_IDLE`, `S_LOOK`, `S_DONE` | Espera, consulta das RAMs e entrega do resultado |
-| Escrita de volta | `S_WB_RD`, `S_WB_CAP`, `S_WB_REQ`, `S_WB_WAIT` | Lê as quatro palavras da linha suja e as escreve na memória num pedido de linha |
-| Preenchimento | `S_FILL_REQ`, `S_FILL_WAIT`, `S_FILL_GET` | Pede a linha e grava as quatro palavras nas RAMs |
+| Escrita de volta | `S_WB_RD`, `S_WB_CAP`, `S_WB_REQ`, `S_WB_WAIT` | Lê as palavras da linha suja (quatro ou oito) e as escreve na memória num pedido de linha |
+| Preenchimento | `S_FILL_REQ`, `S_FILL_WAIT`, `S_FILL_GET` | Pede a linha e grava as palavras nas RAMs |
 | Flush | `S_FL_TAG`, `S_FL_CHK`, `S_FL_NEXT` | Varre as linhas uma a uma |
 | Escrita direta | `S_WT_REQ`, `S_WT_WAIT` | Repassa o store de uma palavra à memória |
 | Sem cache | `S_BY_REQ`, `S_BY_WAIT`, `S_BY_GET` | Lê uma palavra da memória sem consultar a cache |
@@ -137,9 +141,15 @@ O ciclo extra do load sem cache é o de `S_BY_GET`, que lê `i_d_rdata` um ciclo
 
 ### 3.5. Escrita de volta
 
-Cada palavra da linha é lida da RAM (`S_WB_RD` e `S_WB_CAP`, dois ciclos por palavra) e acumulada em um registrador de 128 bits. O pedido de linha usa o endereço $\text{base} \,\Vert\, \text{tag} \,\Vert\, \text{índice} \,\Vert\, 0000_2$, com a palavra 0 em `o_d_wdata` e as palavras 1 a 3 em `o_d_wdata_x`. Ao receber `i_d_ready`, a linha fica limpa. Se a escrita de volta nasceu de um flush, a varredura segue; senão, segue o preenchimento.
+Cada palavra da linha é lida da RAM (`S_WB_RD` e `S_WB_CAP`, dois ciclos por palavra) e acumulada em um registrador de $32 L$ bits. O pedido de linha usa o endereço $\text{base} \,\Vert\, \text{tag} \,\Vert\, \text{índice} \,\Vert\, 0_B$, com a palavra 0 em `o_d_wdata`, as palavras 1 a 3 em `o_d_wdata_x` e, com `line_words` igual a 8, as palavras 4 a 7 em `o_d_wdata_y` e `o_d_line_wide` em 1. Ao receber `i_d_ready`, a linha fica limpa. Se a escrita de volta nasceu de um flush, a varredura segue; senão, segue o preenchimento.
 
-### 3.6. Flush e invalidate
+### 3.6. Linha de oito palavras
+
+Com `line_words` igual a 8, a falta de uma linha da SDRAM é um único pedido de linha larga (`o_d_line` e `o_d_line_wide` em 1, endereço alinhado em 32 bytes), e o preenchimento grava as oito palavras (as quatro últimas vêm de `i_d_rdata_y`) em oito ciclos de `S_FILL_GET`. O custo fixo do pedido (ACTIVE, tRCD, latência CAS e travessia de clocks) é pago uma vez para 32 bytes, em vez de duas para os mesmos 32 bytes em duas linhas de 16 bytes, e a segunda metade da linha vem de graça para uma leitura sequencial.
+
+A FLASH não tem pedido de linha larga: uma falta numa linha da FLASH faz dois pedidos de linha de quatro palavras seguidos (`o_d_line_wide` em 0), a primeira metade em `base` e a segunda em `base + 16`, e a linha só é validada depois da segunda. O pulso `o_miss` sai uma vez por linha. A invalidação por região (3.7) e o endereço de linha passam a ser de 32 bytes.
+
+### 3.7. Flush e invalidate
 
 | Passo | Descrição |
 | :--- | :--- |
@@ -150,7 +160,7 @@ Cada palavra da linha é lida da RAM (`S_WB_RD` e `S_WB_CAP`, dois ciclos por pa
 
 A varredura de uma cache sem linhas sujas leva $3 \cdot 2^I$ ciclos, mais o ciclo de partida. Um novo `i_flush` durante a varredura agenda mais uma varredura. `i_invalidate` sozinho, sem `i_flush`, não tem efeito.
 
-### 3.7. Invalidação por região
+### 3.8. Invalidação por região
 
 Um pulso em `i_inval_region` derruba as linhas **limpas** dos endereços de `i_inval_first` a `i_inval_last`, que é o que o controlador de FLASH pede ao fim de um apagar ou gravar. A cache guarda a tag, não o endereço completo, então derruba por índice: toda linha limpa cujo índice contém algum endereço da região, inclusive a de outra região com o mesmo índice. Com $N$ linhas na região e $L$ linhas na cache, a região derruba as linhas de índice $i$ tais que
 
@@ -164,11 +174,11 @@ em que $i_{primeira}$ é o índice do endereço `i_inval_first`. Uma região com
 2. O pedido é registrado e aplicado no ciclo seguinte; nenhuma linha da região acerta a partir do terceiro ciclo depois do pulso.
 3. Um preenchimento em andamento cuja linha cai na região não valida a linha. O acesso que a pediu volta a `S_IDLE`, consulta de novo, falha e traz a linha outra vez, já com o dado novo.
 
-### 3.8. Pulso de falha
+### 3.9. Pulso de falha
 
 `o_miss` fica em 1 em `S_FILL_REQ`, um ciclo por preenchimento. Loads sem cache e escritas diretas não geram pulso.
 
-### 3.9. Fila de escrita
+### 3.10. Fila de escrita
 
 Com `write_buffer` maior que zero, um store que chega a `S_WT_REQ` entra numa fila de `write_buffer` palavras (endereço de memória, dado e habilita de bytes) e a máquina segue direto a `S_DONE`, sem esperar a memória. Um bloco de escrita da própria cache esvazia a fila na ordem, uma palavra por vez, no mesmo contrato de pedido e `i_d_ready` do lado da memória. Com a fila cheia, o store espera em `S_WT_REQ` uma vaga.
 
@@ -178,7 +188,7 @@ Com `write_buffer` maior que zero, um store que chega a `S_WT_REQ` entra numa fi
 | Flush | O flush só termina, e `o_busy` só cai, com a fila vazia |
 | Store com a fila livre | , no lugar de  + k0
 
-### 3.10. Memória interna
+### 3.11. Memória interna
 
 Com `scratch_kib` maior que zero, os endereços de `scratch_base_kib` a `scratch_base_kib + scratch_kib` KiB são atendidos por RAMs de bloco da própria cache, uma por faixa de byte, sem passar pela tag, pelas linhas nem pela memória. A janela é alinhada ao próprio tamanho, então a seleção compara só os bits do endereço acima do endereço de palavra. Em `S_LOOK` o acesso à janela tem prioridade sobre as demais decisões e vai a `S_DONE`; a leitura entrega a palavra lida das RAMs e a escrita fica registrada e é aplicada no ciclo seguinte, como a escrita de um acerto. A latência é a de um acerto, 2 ciclos.
 
@@ -208,6 +218,9 @@ Os testes são cocotb em `tests/python/unittests/cache`, registrados em `tests/p
 | `DataCacheSmall` | [data_cache_small.py](../../../tests/python/unittests/cache/data_cache_small.py) | `size_bits` igual a 4096 com `write_through`, capacidade de 32 linhas e conflito a 512 bytes; usa apenas endereços da SDRAM |
 | `DataCacheWriteBuffer` | [data_cache_write_buffer.py](../../../tests/python/unittests/cache/data_cache_write_buffer.py) | Store completa sem esperar o chip, load depois de store vê o dado, rajada maior que a fila, tráfego aleatório com máscaras de bytes com o chip conferido depois de cada flush |
 | `DataCacheScratch` | [data_cache_scratch.py](../../../tests/python/unittests/cache/data_cache_scratch.py) | Acesso à janela na latência de um acerto e sem chegar ao chip, habilita de bytes e palavras sem alias, vizinhos da janela passam pela cache |
+| `DataCacheLine8`, `DataCacheLine8Dq32`, `DataCacheLine8Cl2`, `DataCacheWriteThroughLine8`, `DataCacheWriteBufferLine8`, `DataCacheScratchLine8` | Os mesmos módulos de teste acima, com `line_words` igual a 8, sem nenhuma alteração (chip de 16 e de 32 bits, latência CAS 2 e 3, write-through, fila de escrita e memória interna) |
+| `DataCacheLine8System`, `DataCacheLine8System32`, `DataCacheLine8SystemCl2` | [data_cache_line8_system.py](../../../tests/python/unittests/cache/data_cache_line8_system.py) | Conta os comandos do controlador: uma falta limpa é um ACTIVE e oito READ, uma falta suja são dois ACTIVE, oito WRITE e oito READ; as oito palavras voltam ao chip antes do flush, máscaras de bytes nas oito palavras, flush e tráfego aleatório comparado com a cópia em Python |
+| `DataCacheLine8Unit` | [data_cache_line8.py](../../../tests/python/unittests/cache/data_cache_line8.py) | Lado da memória com um modelo em Python: pedido largo alinhado em 32 bytes na SDRAM, duas buscas de quatro palavras na FLASH, escrita de volta larga, flush com e sem invalidate, invalidação por região em linhas de 32 bytes, bypass, store à FLASH e tráfego aleatório |
 
 ---
 
