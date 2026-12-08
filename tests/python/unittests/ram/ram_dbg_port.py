@@ -13,6 +13,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, RisingEdge
 
 from tests.python.unittests.checks import check_equal
+from tests.python.unittests.clocking import wait_clocks
 from tests.python.unittests.dut import Dut
 
 INPUTS = (
@@ -82,8 +83,7 @@ async def start(dut: Dut) -> Chip:
     dut.i_rst.value = 1
     for name in INPUTS:
         getattr(dut, name).value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_rst.value = 0
     chip = Chip(dut)
     cocotb.start_soon(chip.run())

@@ -26,10 +26,10 @@ from tests.python.unittests.ram.onchip_ram_port import (
 )
 from tests.python.unittests.ram.ram_chip import BASE
 from tests.python.unittests.ram.sdram_helpers import merge
+from tests.python.unittests.traffic import random_step
 
 CAPACITY = 512  # Bytes que a cache de 4 kbit guarda.
 WORDS = 1024  # Palavras da janela de 4 KB.
-HALF = 0.5  # Probabilidade das escolhas aleatórias.
 TIMEOUT = 100  # Clocks que o ready pode levar.
 FLUSH_LIMIT = 2000  # Clocks que um flush pode levar.
 
@@ -169,15 +169,7 @@ async def test_random_traffic(dut: Dut):
     stride = CAPACITY // 4
     words = [b + k * stride for b in (0, 1, 2, 3, 4, 31) for k in range(8)]
     for _ in range(300):
-        w = rng.choice(words)
-        if rng.random() < HALF:
-            await m.write(
-                w,
-                rng.getrandbits(32),
-                rng.choice([0xF, 0xF, 0x3, 0xC, 0x1, 0x8, 0x5]),
-            )
-        else:
-            await m.read(w, hold=rng.choice([0, 0, 0, 2]))
+        await random_step(m, rng, words)
     await flush(dut)
     await m.check_memory()
     for w in words:

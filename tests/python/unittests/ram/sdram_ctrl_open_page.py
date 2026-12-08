@@ -15,7 +15,6 @@ import re
 from pathlib import Path
 
 import cocotb
-from cocotb.triggers import RisingEdge
 
 from tests.python.unittests.checks import (
     Prng,
@@ -23,6 +22,7 @@ from tests.python.unittests.checks import (
     check_true,
     log_info,
 )
+from tests.python.unittests.clocking import wait_clocks
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.ram.sdram_ctrl import (
     LINE,
@@ -66,8 +66,7 @@ def address(dut: Dut, row: int, bank: int, col: int) -> int:
 
 async def idle(dut: Dut, clocks: int) -> None:
     """Let the requester stay quiet for some clocks."""
-    for _ in range(clocks):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, clocks)
 
 
 @cocotb.test()

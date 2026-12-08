@@ -22,10 +22,10 @@ from tests.python.unittests.ram.sdram_helpers import (
     post_edge,
     start,
 )
+from tests.python.unittests.traffic import conflict_words, random_step
 
 FLUSH_LIMIT = 200_000  # Ciclos que um flush pode levar
 HIT_CLOCKS = 3  # Ciclos de um acerto da cache, no máximo
-HALF = 0.5  # Probabilidade das escolhas aleatórias
 
 LINE_WORDS = 4
 LINES = 256
@@ -230,15 +230,7 @@ async def random_traffic(
 
     """
     for _ in range(count):
-        w = rng.choice(words)
-        if rng.random() < HALF:
-            await m.write(
-                w,
-                rng.getrandbits(32),
-                rng.choice([0xF, 0xF, 0x3, 0xC, 0x1, 0x8, 0x5]),
-            )
-        else:
-            await m.read(w, hold=rng.choice([0, 0, 0, 2]))
+        await random_step(m, rng, words)
     await flush(dut)
     await m.check_chip()
     for w in words:
@@ -265,9 +257,7 @@ async def test_random_traffic(dut: Dut):
         0x000400,
         0x000FFF,
     ]
-    words: list[int] = []
-    for b in base:
-        words += [b, b + SAME_INDEX, b + 3 * SAME_INDEX]
+    words = conflict_words(base, SAME_INDEX)
     await random_traffic(dut, m, rng, words, 300)
 
 

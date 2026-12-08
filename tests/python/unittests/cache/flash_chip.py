@@ -10,6 +10,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal, check_true
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 
 FIRST = 24
@@ -41,8 +42,7 @@ async def start(dut: Dut):
     dut.i_advance.value = 0
     dut.i_addr.value = 0
     dut.i_mem_data.value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_rst.value = 0
     cocotb.start_soon(storage(dut))
 
@@ -57,8 +57,7 @@ async def request(dut: Dut, addr: int, line: int, timeout: int = 500):
     dut.i_line.value = line
     dut.i_rden.value = 1
     for n in range(timeout):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         if int(dut.o_ready.value) == 1:
             words = [int(dut.o_rdata.value)]
             if line:
@@ -66,8 +65,7 @@ async def request(dut: Dut, addr: int, line: int, timeout: int = 500):
                 words += [(x >> (32 * i)) & 0xFFFFFFFF for i in range(3)]
             dut.i_rden.value = 0
             dut.i_advance.value = 1
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
+            await settle(dut)
             dut.i_advance.value = 0
             check_equal(
                 int(dut.o_ready.value),
@@ -121,8 +119,7 @@ async def test_ready_holds_until_advance(dut: Dut):
     check_equal(int(dut.o_ready.value), 1)
     first = int(dut.o_rdata.value)
     for _ in range(5):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         check_equal(int(dut.o_ready.value), 1)
         check_equal(int(dut.o_rdata.value), first)
 
@@ -160,8 +157,7 @@ async def test_busy_covers_the_latency_of_a_request(dut: Dut):
     async def watch():
         nonlocal busy
         while True:
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
+            await settle(dut)
             busy += int(dut.o_busy.value)
 
     cocotb.start_soon(watch())

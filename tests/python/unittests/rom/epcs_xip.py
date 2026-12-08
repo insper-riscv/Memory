@@ -16,6 +16,7 @@ import cocotb
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import Prng, check_equal, check_true
+from tests.python.unittests.clocking import settle
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.flashface import read, start
 
@@ -100,8 +101,7 @@ async def test_read_outside_the_window_is_zero_without_the_chip(dut: Dut):
         dut.i_rden.value = 1
         touched = False
         for _ in range(8):
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
+            await settle(dut)
             touched = touched or int(dut.o_cs_n.value) == 0
         check_equal(int(dut.o_ready.value), 1, "answers at once")
         check_equal(int(dut.o_rdata.value), 0, "word 0 is zero")

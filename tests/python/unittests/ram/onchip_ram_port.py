@@ -10,9 +10,9 @@ onchip_ram_latency.
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal
+from tests.python.unittests.clocking import settle
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.ram.ram_chip import (
     BASE,
@@ -34,8 +34,7 @@ def drive(dut: Dut, **values: int) -> None:
 async def clock_edges(dut: Dut, count: int = 1) -> None:
     """Espera count bordas de clock e deixa os sinais assentarem."""
     for _ in range(count):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
 
 
 async def advance(dut: Dut) -> None:
