@@ -30,6 +30,7 @@ The overview of the path from the core to the SDRAM, the cost measurements and t
 | `write_buffer` | natural 0 to 16 | 0 | Words of the write queue between the core and the memory; requires `write_through`, and 0 has no queue |
 | `scratch_kib` | natural 0 to 256 | 0 | Size in KiB of the internal memory inside the SDRAM window, a power of two; 0 has no internal memory |
 | `scratch_base_kib` | natural | 0 | Base of the internal memory in KiB, a multiple of its size |
+| `hit_latency` | natural 1 to 2 | 2 | Clocks of a hit. With 2, the cache reads the RAMs in the cycle of the access; with 1, it reads one cycle earlier with `i_addr_nx` and the hit is ready one clock sooner (section 3.12). With 2 the hardware is the usual one |
 | `line_words` | positive 4 to 8 | 4 | Words in each line, 4 or 8. With 8, the miss and the write-back of an SDRAM line are one wide line request in a single opening of the chip row; with 4, the hardware is the usual one |
 
 ### 2.2. Core-side ports
@@ -43,6 +44,7 @@ The overview of the path from the core to the SDRAM, the cost measurements and t
 | `i_byteena` | input | 4 | Write byte enables, one bit per byte |
 | `i_rden` | input | 1 | Read request |
 | `i_wren` | input | 1 | Write request |
+| `i_addr_nx` | input | 32 | Address that `i_addr` will have at the next pipeline advance (the `o_ex_ea` of the core); used only with `hit_latency` equal to 1 and can stay at 0 with 2 |
 | `i_mem_advance` | input | 1 | The pipeline advanced, the completed access may be released |
 | `o_ready` | output | 1 | Access completed; stays at 1 until `i_mem_advance` |
 | `o_rdata` | output | 32 | Read data; changes only on the edge in which the pipeline advances |
@@ -194,6 +196,21 @@ With `scratch_kib` above zero, the addresses from `scratch_base_kib` to `scratch
 
 The internal memory holds only what the program writes after the reset, because the host loads the SDRAM behind the cache and does not see the window. An access to it never makes a memory request and does not change the cache.
 
+### 3.12. One-clock hit
+
+With `hit_latency` equal to 1, the data and tag RAMs and the internal memory are read one cycle before the access, with `i_addr_nx`, the effective address of the access in EX (the output of the ALU adder, `o_ex_ea` of the core). The early read happens in `S_IDLE` without a request and in `S_DONE`, the two states in which the next access can arrive; with a request in `S_IDLE`, the RAMs read the address of the request, as in the two-clock path.
+
+In the first cycle of an access, the early tag read, compared with that of `i_addr`, and the valid bit, read with the tag from a one-bit RAM (`valid_ram`), decide the hit, with no wide mux in the path. The next state is `S_DONE`, and `o_ready` rises in the next cycle from a register, with no combinational path from the RAM to the ready. A write-through store with a free queue enters it in that same first cycle.
+
+The cache checks by itself that the early read is valid. It is used only when the index and the word of `i_addr` are those of the registered `i_addr_nx`, when the last cycle was an early read and when no RAM write fell on the same edge and the same word (a load right after a store to the same word reads the old data). Otherwise, and on a cache miss, the access takes the two-clock path (`S_IDLE`, `S_LOOK`, `S_DONE`), so a wrong `i_addr_nx`, an access that crosses the word, a miss, a flush or a region invalidation only lose the gain and never change the data returned. The `valid` vector remains the validity of the two-clock path. `valid_ram` is 1 only for a valid line that a fill or a two-clock hit marked; reset, a flush with `i_invalidate` and a region invalidation clear it with a sweep of one line per cycle (`fast_off`), and while it runs the early read is off and accesses take the two-clock path. So a region invalidation takes effect for the early read from the cycle after the pulse.
+
+| Path | Cycles of the access in MEM |
+| :--- | ---: |
+| Hit with a valid early read | 2 |
+| Hit without it (two-clock path) | 3 |
+
+The core already delivers `o_ex_ea`, so the SoC wires `o_ex_ea` to `i_addr_nx` and chooses `hit_latency` with the generic `dcache_hit_latency`.
+
 ## 4. Integration
 
 | Instance | File | Connection |
@@ -218,6 +235,8 @@ The tests are cocotb tests in `tests/python/unittests/cache`, registered in `tes
 | `DataCacheSmall` | [data_cache_small.py](../../../tests/python/unittests/cache/data_cache_small.py) | `size_bits` equal to 4096 with `write_through`, capacity of 32 lines and conflict at 512 bytes; uses only SDRAM addresses |
 | `DataCacheWriteBuffer` | [data_cache_write_buffer.py](../../../tests/python/unittests/cache/data_cache_write_buffer.py) | Store completes without waiting for the chip, load after a store sees the data, burst longer than the queue, random traffic with byte masks with the chip checked after each flush |
 | `DataCacheScratch` | [data_cache_scratch.py](../../../tests/python/unittests/cache/data_cache_scratch.py) | Window access in the latency of a hit and without reaching the chip, byte enables and words without alias, neighbors of the window go through the cache |
+| `DataCachePipe`, `DataCachePipeWriteBuffer`, `DataCachePipeHit2`, `DataCachePipeWriteBufferHit2` | [data_cache_hit1.py](../../../tests/python/unittests/cache/data_cache_hit1.py) | A model of the core pipeline (EX and MEM, bubbles, external stalls, right and wrong early address) drives the cache: the data of every load against a Python copy, one stall clock per hit, a load after a store to the same word and to another word, index conflicts, flush, the internal memory, and a flush with invalidate after the chip changed behind the cache; the four apply to `hit_latency` 1 and 2 |
+| All `DataCache*Hit1` | The same test modules above, with `hit_latency` equal to 1: `access` delivers `i_addr_nx` one cycle before the request |
 | `DataCacheLine8`, `DataCacheLine8Dq32`, `DataCacheLine8Cl2`, `DataCacheWriteThroughLine8`, `DataCacheWriteBufferLine8`, `DataCacheScratchLine8` | The same test modules as above, with `line_words` equal to 8, with no change (16-bit and 32-bit chip, CAS latency 2 and 3, write-through, write queue and internal memory) |
 | `DataCacheLine8System`, `DataCacheLine8System32`, `DataCacheLine8SystemCl2` | [data_cache_line8_system.py](../../../tests/python/unittests/cache/data_cache_line8_system.py) | Counts the controller commands: a clean miss is one ACTIVE and eight READ, a dirty miss is two ACTIVE, eight WRITE and eight READ; the eight words reach the chip before the flush, byte enables in the eight words, flush and random traffic compared with the Python copy |
 | `DataCacheLine8Unit` | [data_cache_line8.py](../../../tests/python/unittests/cache/data_cache_line8.py) | Memory side with a Python model: wide request aligned to 32 bytes on the SDRAM, two four-word fetches on the FLASH, wide write-back, flush with and without invalidate, region invalidation in 32-byte lines, bypass, store to the FLASH and random traffic |

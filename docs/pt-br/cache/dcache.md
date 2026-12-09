@@ -30,6 +30,7 @@ A visão geral do caminho do core até a SDRAM, as medições de custo e as esco
 | `write_buffer` | natural de 0 a 16 | 0 | Palavras da fila de escrita entre o core e a memória; exige `write_through`, e 0 não tem fila |
 | `scratch_kib` | natural de 0 a 256 | 0 | Tamanho em KiB da memória interna dentro da janela da SDRAM, uma potência de dois; 0 não tem memória interna |
 | `scratch_base_kib` | natural | 0 | Base da memória interna em KiB, um múltiplo do tamanho dela |
+| `hit_latency` | natural de 1 a 2 | 2 | Clocks de um acerto. Com 2, a cache lê as RAMs no ciclo do acesso; com 1, lê um ciclo antes com `i_addr_nx` e o acerto fica pronto um clock mais cedo (seção 3.12). Com 2, o hardware é o de sempre |
 | `line_words` | positive de 4 a 8 | 4 | Palavras de cada linha, 4 ou 8. Com 8, a falta e a escrita de volta de uma linha da SDRAM são um pedido de linha larga numa só abertura da linha do chip; com 4, o hardware é o de sempre |
 
 ### 2.2. Portas do lado do core
@@ -43,6 +44,7 @@ A visão geral do caminho do core até a SDRAM, as medições de custo e as esco
 | `i_byteena` | entrada | 4 | Habilita de bytes da escrita, um bit por byte |
 | `i_rden` | entrada | 1 | Pedido de leitura |
 | `i_wren` | entrada | 1 | Pedido de escrita |
+| `i_addr_nx` | entrada | 32 | Endereço que `i_addr` terá no próximo avanço do pipeline (o `o_ex_ea` do núcleo); só é usado com `hit_latency` igual a 1 e pode ficar em 0 com 2 |
 | `i_mem_advance` | entrada | 1 | O pipeline avançou, o acesso concluído pode ser liberado |
 | `o_ready` | saída | 1 | Acesso concluído; permanece em 1 até `i_mem_advance` |
 | `o_rdata` | saída | 32 | Dado lido; só muda na borda em que o pipeline avança |
@@ -131,7 +133,7 @@ Contadas em ciclos de `i_clk`, do ciclo em que o acesso aparece com a máquina e
 
 | Acesso | Ciclos |
 | :--- | :--- |
-| Acerto de load ou store (sem escrita direta) | $2$ |
+| Acerto de load ou store (sem escrita direta) | $2$ ($1$ com `hit_latency` igual a 1 e a leitura adiantada válida) |
 | Falha com linha limpa ou inválida | $9 + k$ |
 | Falha com linha suja | $18 + k_w + k_r$, com $k_w$ na escrita de volta e $k_r$ no preenchimento |
 | Store com escrita direta | $3 + k$ |
@@ -194,6 +196,21 @@ Com `scratch_kib` maior que zero, os endereços de `scratch_base_kib` a `scratch
 
 A memória interna guarda só o que o programa escreve depois do reset, porque o hospedeiro carrega a SDRAM por trás da cache e não enxerga a janela. Um acesso a ela nunca gera pedido à memória e não altera a cache.
 
+### 3.12. Acerto de um clock
+
+Com `hit_latency` igual a 1, as RAMs de dados e de tags e a memória interna são lidas um ciclo antes do acesso, com `i_addr_nx`, que é o endereço efetivo do acesso que está em EX (a saída do somador da ULA, `o_ex_ea` do núcleo). A leitura adiantada acontece em `S_IDLE` sem pedido e em `S_DONE`, os dois estados em que o próximo acesso pode chegar; com um pedido em `S_IDLE`, as RAMs leem o endereço do pedido, como no caminho de dois clocks.
+
+No primeiro ciclo de um acesso, a tag lida adiantada, comparada com a do `i_addr`, e o bit de validade, lido junto com a tag de uma RAM de um bit (`valid_ram`), decidem o acerto, sem mux largo no caminho. O estado seguinte é `S_DONE`, e `o_ready` sobe no ciclo seguinte a partir de um registrador, sem caminho combinacional da RAM até o ready. Um store de escrita direta com a fila livre entra nela nesse mesmo primeiro ciclo.
+
+A cache confere sozinha que a leitura adiantada vale. Ela só é usada quando o índice e a palavra de `i_addr` são os do `i_addr_nx` registrado, quando o último ciclo foi de leitura adiantada e quando nenhuma escrita na RAM caiu na mesma borda e na mesma palavra (o load logo depois de um store à mesma palavra lê o dado velho). Fora disso, e na falha de cache, o acesso segue o caminho de dois clocks (`S_IDLE`, `S_LOOK`, `S_DONE`), então um `i_addr_nx` errado, um acesso que cruza a palavra, uma falha, um flush ou uma invalidação por região só perdem o ganho e nunca mudam o dado devolvido. O vetor `valid` continua sendo a validade do caminho de dois clocks. `valid_ram` vale 1 só para a linha válida que um preenchimento ou um acerto do caminho de dois clocks marcou; o reset, o flush com `i_invalidate` e a invalidação por região a zeram por uma varredura de uma linha por ciclo (`fast_off`), e enquanto ela roda a leitura adiantada fica desligada e os acessos seguem o caminho de dois clocks. Por isso a invalidação por região vale, para a leitura adiantada, a partir do ciclo seguinte ao pulso.
+
+| Caminho | Ciclos do acesso em MEM |
+| :--- | ---: |
+| Acerto com a leitura adiantada válida | 2 |
+| Acerto sem ela (caminho de dois clocks) | 3 |
+
+O núcleo já entrega o `o_ex_ea`, de modo que o SoC liga `o_ex_ea` a `i_addr_nx` e escolhe `hit_latency` pelo generic `dcache_hit_latency`.
+
 ## 4. Integração
 
 | Instância | Arquivo | Conexão |
@@ -218,6 +235,8 @@ Os testes são cocotb em `tests/python/unittests/cache`, registrados em `tests/p
 | `DataCacheSmall` | [data_cache_small.py](../../../tests/python/unittests/cache/data_cache_small.py) | `size_bits` igual a 4096 com `write_through`, capacidade de 32 linhas e conflito a 512 bytes; usa apenas endereços da SDRAM |
 | `DataCacheWriteBuffer` | [data_cache_write_buffer.py](../../../tests/python/unittests/cache/data_cache_write_buffer.py) | Store completa sem esperar o chip, load depois de store vê o dado, rajada maior que a fila, tráfego aleatório com máscaras de bytes com o chip conferido depois de cada flush |
 | `DataCacheScratch` | [data_cache_scratch.py](../../../tests/python/unittests/cache/data_cache_scratch.py) | Acesso à janela na latência de um acerto e sem chegar ao chip, habilita de bytes e palavras sem alias, vizinhos da janela passam pela cache |
+| `DataCachePipe`, `DataCachePipeWriteBuffer`, `DataCachePipeHit2`, `DataCachePipeWriteBufferHit2` | [data_cache_hit1.py](../../../tests/python/unittests/cache/data_cache_hit1.py) | Um modelo do pipeline do núcleo (EX e MEM, bolhas, paradas de fora, endereço adiantado certo e errado) conduz a cache: dado de cada load contra uma cópia em Python, um clock de parada por acerto, load depois de store à mesma palavra e a outra palavra, conflitos de índice, flush, memória interna e flush com invalidate depois de o chip mudar por trás da cache; os quatro valem para `hit_latency` 1 e 2 |
+| Todos os `DataCache*Hit1` | Os mesmos módulos de teste acima, com `hit_latency` igual a 1: `access` entrega o `i_addr_nx` um ciclo antes do pedido |
 | `DataCacheLine8`, `DataCacheLine8Dq32`, `DataCacheLine8Cl2`, `DataCacheWriteThroughLine8`, `DataCacheWriteBufferLine8`, `DataCacheScratchLine8` | Os mesmos módulos de teste acima, com `line_words` igual a 8, sem nenhuma alteração (chip de 16 e de 32 bits, latência CAS 2 e 3, write-through, fila de escrita e memória interna) |
 | `DataCacheLine8System`, `DataCacheLine8System32`, `DataCacheLine8SystemCl2` | [data_cache_line8_system.py](../../../tests/python/unittests/cache/data_cache_line8_system.py) | Conta os comandos do controlador: uma falta limpa é um ACTIVE e oito READ, uma falta suja são dois ACTIVE, oito WRITE e oito READ; as oito palavras voltam ao chip antes do flush, máscaras de bytes nas oito palavras, flush e tráfego aleatório comparado com a cópia em Python |
 | `DataCacheLine8Unit` | [data_cache_line8.py](../../../tests/python/unittests/cache/data_cache_line8.py) | Lado da memória com um modelo em Python: pedido largo alinhado em 32 bytes na SDRAM, duas buscas de quatro palavras na FLASH, escrita de volta larga, flush com e sem invalidate, invalidação por região em linhas de 32 bytes, bypass, store à FLASH e tráfego aleatório |
