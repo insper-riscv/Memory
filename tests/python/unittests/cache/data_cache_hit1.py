@@ -55,6 +55,32 @@ class Done:
     frozen: int
 
 
+@dataclass
+class Pipe:
+    """Os estágios EX e MEM e a fonte de instruções que os alimenta."""
+
+    stream: list[Op | None]
+    pos: int = 0
+    mem: Op | None = None
+    ex: Op | None = None
+    age: int = 0
+    frozen: int = 0
+
+    def empty(self) -> bool:
+        """Diz se a fonte acabou e os dois estágios estão vazios."""
+        return self.pos >= len(self.stream) and not (self.mem or self.ex)
+
+    def shift(self) -> None:
+        """Avança o pipeline: EX vai a MEM e a fonte entrega a EX."""
+        self.age = 0
+        self.frozen = 0
+        self.mem = self.ex
+        self.ex = None
+        if self.pos < len(self.stream):
+            self.ex = self.stream[self.pos]
+            self.pos += 1
+
+
 class Core:
     """O pipeline EX/MEM do núcleo diante da cache.
 
@@ -104,51 +130,46 @@ class Core:
         else:
             self.dut.i_addr_nx.value = BASE | (ex.word << 2)
 
-    async def run(self, ops: list[Op]) -> list[Done]:
-        """Executa a lista e devolve o que cada acesso deixou."""
-        dut = self.dut
+    def program(self, ops: list[Op]) -> list[Op | None]:
+        """Monta a fonte de instruções, com bolhas entre os acessos."""
         stream: list[Op | None] = []
         for op in ops:
             while self.rng.random() < self.bubble:
                 stream.append(None)
             stream.append(op)
-        stream += [None, None, None]
-        pos = 0
-        mem: Op | None = None
-        ex: Op | None = None
+        return stream + [None, None, None]
+
+    async def cycle(self, pipe: Pipe, done: list[Done]) -> None:
+        """Roda um ciclo do pipeline e anota o acesso que terminou."""
+        dut = self.dut
+        self.drive_mem(pipe.mem)
+        self.drive_ex(pipe.ex)
+        held = self.rng.random() < self.freeze
+        advance = not held and (pipe.mem is None or bool(dut.o_ready.value))
+        if pipe.mem is not None:
+            pipe.age += 1
+            pipe.frozen += 1 if held else 0
+        dut.i_mem_advance.value = 1 if advance else 0
+        await post_edge(dut)
+        if not advance:
+            return
+        if pipe.mem is not None:
+            rdata = int(dut.o_rdata.value)
+            done.append(Done(pipe.mem, rdata, pipe.age, pipe.frozen))
+        pipe.shift()
+
+    async def run(self, ops: list[Op]) -> list[Done]:
+        """Executa a lista e devolve o que cada acesso deixou."""
+        pipe = Pipe(self.program(ops))
         done: list[Done] = []
-        age = 0
-        frozen = 0
         for _ in range(LIMIT):
-            if pos >= len(stream) and mem is None and ex is None:
+            if pipe.empty():
                 break
-            self.drive_mem(mem)
-            self.drive_ex(ex)
-            held = self.rng.random() < self.freeze
-            ready = int(dut.o_ready.value)
-            if mem is None:
-                advance = not held
-            else:
-                advance = bool(ready) and not held
-            if mem is not None:
-                age += 1
-                frozen += 1 if held else 0
-            dut.i_mem_advance.value = 1 if advance else 0
-            await post_edge(dut)
-            if advance:
-                if mem is not None:
-                    done.append(Done(mem, int(dut.o_rdata.value), age, frozen))
-                age = 0
-                frozen = 0
-                mem = ex
-                ex = None
-                if pos < len(stream):
-                    ex = stream[pos]
-                    pos += 1
+            await self.cycle(pipe, done)
         else:
             raise AssertionError("the sequence never finished")
         self.drive_mem(None)
-        dut.i_mem_advance.value = 0
+        self.dut.i_mem_advance.value = 0
         return done
 
 
@@ -198,9 +219,7 @@ async def settle(dut: Dut, idle: int = 3) -> None:
         await post_edge(dut)
 
 
-async def run_checked(
-    dut: Dut, mirror: Memory, core: Core, ops: list[Op]
-) -> list[Done]:
+async def run_checked(mirror: Memory, core: Core, ops: list[Op]) -> list[Done]:
     """Roda uma lista no modelo do núcleo e confere os loads."""
     await mirror.load([op.word for op in ops])
     want = mirror.apply(ops)
@@ -225,7 +244,7 @@ async def warm(
     mirror = Memory(dut)
     core = Core(dut, Prng(seed))
     words = [base + i for i in range(LINE_WORDS * lines)]
-    await run_checked(dut, mirror, core, [Op(False, w) for w in words])
+    await run_checked(mirror, core, [Op(False, w) for w in words])
     return mirror, core, words
 
 
@@ -237,7 +256,7 @@ async def test_a_warm_load_costs_one_stall_clock(dut: Dut):
     for bubble in (0.0, 0.5):
         core = Core(dut, Prng(2), bubble=bubble)
         ops = [Op(False, words[(7 * i) % len(words)]) for i in range(64)]
-        done = await run_checked(dut, mirror, core, ops)
+        done = await run_checked(mirror, core, ops)
         for d in done:
             check_true(
                 d.cycles <= want,
@@ -255,7 +274,7 @@ async def test_a_warm_store_costs_one_stall_clock(dut: Dut):
         Op(True, words[i % len(words)], 0x01010101 * (i + 1), 0xF)
         for i in range(2)
     ]
-    done = await run_checked(dut, mirror, core, ops)
+    done = await run_checked(mirror, core, ops)
     # o primeiro store chega com a cache parada; o segundo logo depois
     check_true(done[0].cycles <= 4, f"store took {done[0].cycles} clocks")
     if latency(dut) == 1:
@@ -279,7 +298,7 @@ async def test_a_load_after_a_store_sees_the_store(dut: Dut):
         ops.append(Op(False, w))  # logo depois, a mesma palavra
         if i % 3 == 0:
             ops.append(Op(False, words[rng.getrandbits(8) % len(words)]))
-    await run_checked(dut, mirror, core, ops)
+    await run_checked(mirror, core, ops)
     await settle(dut, 8)
     await flush(dut)
     await mirror.check_chip(words)
@@ -312,7 +331,7 @@ async def test_a_wrong_early_address_only_loses_the_gain(dut: Dut):
                         rng.choice([0xF, 0x3, 0xC, 0x2]),
                     )
                 )
-        await run_checked(dut, mirror, core, ops)
+        await run_checked(mirror, core, ops)
     await settle(dut, 8)
     await flush(dut)
     await mirror.check_chip(words)
@@ -352,7 +371,7 @@ async def test_random_mix_with_stalls_conflicts_and_flushes(dut: Dut):
                         rng.choice([0xF, 0x1, 0x2, 0x4, 0x8, 0x3, 0xC]),
                     )
                 )
-        await run_checked(dut, mirror, core, ops)
+        await run_checked(mirror, core, ops)
         if round_ % 2 == 1:
             await settle(dut, 6)
             await flush(dut)
@@ -373,10 +392,10 @@ async def test_the_internal_memory_answers_in_the_same_time(dut: Dut):
     await mirror.load(words)
     core = Core(dut, Prng(30))
     ops = [Op(True, w, rng.getrandbits(32)) for w in words]
-    await run_checked(dut, mirror, core, ops)
+    await run_checked(mirror, core, ops)
     await settle(dut)
     ops = [Op(False, w) for w in words]
-    done = await run_checked(dut, mirror, core, ops)
+    done = await run_checked(mirror, core, ops)
     want = 2 if latency(dut) == 1 else 3
     check_equal(max(d.cycles for d in done), want)
     for round_ in range(3):
@@ -397,7 +416,7 @@ async def test_the_internal_memory_answers_in_the_same_time(dut: Dut):
                         rng.choice([0xF, 0x5, 0xA, 0x1]),
                     )
                 )
-        await run_checked(dut, mirror, core, ops)
+        await run_checked(mirror, core, ops)
 
 
 @cocotb.test()
@@ -407,7 +426,7 @@ async def test_lines_never_touched_are_still_misses(dut: Dut):
     mirror = Memory(dut)
     core = Core(dut, Prng(9))
     ops = [Op(False, 0x10000 + i * LINES * LINE_WORDS // 8) for i in range(40)]
-    done = await run_checked(dut, mirror, core, ops)
+    done = await run_checked(mirror, core, ops)
     check_true(all(d.cycles > 4 for d in done), "a cold load was a hit")
 
 
@@ -419,7 +438,7 @@ async def test_a_load_after_a_store_of_another_word_stays_fast(dut: Dut):
     for i in range(32):
         ops.append(Op(True, words[i % 4], 0x11111111 * (i % 15 + 1)))
         ops.append(Op(False, words[4 + i % 4]))  # outra palavra
-    done = await run_checked(dut, mirror, core, ops)
+    done = await run_checked(mirror, core, ops)
     want = 2 if latency(dut) == 1 else 3
     loads = [d for d in done if not d.op.we]
     check_equal(max(d.cycles for d in loads), want)
@@ -427,7 +446,7 @@ async def test_a_load_after_a_store_of_another_word_stays_fast(dut: Dut):
         dut, 60
     )  # a fila de escrita esvazia, o store seguinte entra nela na hora
     same = [Op(True, words[1], 0xDEADBEEF), Op(False, words[1])]
-    done = await run_checked(dut, mirror, core, same)
+    done = await run_checked(mirror, core, same)
     check_equal(done[1].rdata, 0xDEADBEEF)
     if latency(dut) == 1:
         check_equal(done[1].cycles, 3)  # o caminho de dois clocks
@@ -456,8 +475,8 @@ async def test_a_flush_with_invalidate_leaves_no_fast_hit(dut: Dut):
     words = [0x600 + i for i in range(LINE_WORDS * 4)]
     for round_ in range(2):
         core = Core(dut, Prng(50 + round_))
-        await run_checked(dut, mirror, core, [Op(False, w) for w in words])
-        await run_checked(dut, mirror, core, [Op(False, w) for w in words])
+        await run_checked(mirror, core, [Op(False, w) for w in words])
+        await run_checked(mirror, core, [Op(False, w) for w in words])
         for w in words[::3]:
             await flip_chip(dut, w, 5)
             mirror.mem[w] ^= 1 << 5
@@ -469,8 +488,8 @@ async def test_a_flush_with_invalidate_leaves_no_fast_hit(dut: Dut):
         for wait in (0, 2200):
             await settle(dut, wait + 1)
             ops = [Op(False, w) for w in words]
-            await run_checked(dut, mirror, core, ops)
-            done = await run_checked(dut, mirror, core, ops)
+            await run_checked(mirror, core, ops)
+            done = await run_checked(mirror, core, ops)
             if wait and latency(dut) == 1:
                 check_equal(max(d.cycles for d in done), 2)
             if not wait:
