@@ -102,6 +102,20 @@ class AccessOptions:
 ACCESS_DEFAULT = AccessOptions()
 
 
+def early_address(dut: Dut) -> bool:
+    """Diz se o projeto lê a cache um ciclo antes (hit_latency = 1).
+
+    Com a leitura adiantada o núcleo entrega o endereço no ciclo
+    anterior ao do acesso, em i_addr_nx. Um projeto sem a porta ou com
+    hit_latency = 2
+    não a usa.
+    """
+    try:
+        return int(dut.hit_latency.value) == 1 and hasattr(dut, "i_addr_nx")
+    except AttributeError, ValueError:
+        return False
+
+
 async def access(
     dut: Dut,
     we: bool,
@@ -116,6 +130,10 @@ async def access(
     parado depois do ready (por exemplo um muldiv). Nesse tempo o ready
     deve ficar alto e o dado de leitura não pode mudar.
     """
+    if early_address(dut):
+        # um ciclo livre com o endereço adiantado, como o EX
+        dut.i_addr_nx.value = 0x40000000 | (word << 2)
+        await post_edge(dut)
     dut.i_addr.value = 0x40000000 | (word << 2)
     dut.i_wdata.value = wdata
     dut.i_byteena.value = options.be
