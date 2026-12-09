@@ -9,6 +9,8 @@
 //   REGION a memória de baixo muda a palavra vigiada quando uma invalidação por região cobre a linha dela (o que o
 //         controlador de FLASH faz depois de apagar ou gravar), e nenhum load devolve o dado velho a partir do
 //         quarto ciclo depois do pulso, nem o preenchimento que estava em andamento.
+// Com FAST o DUT tem hit_latency = 1: o endereço adiantado addr_nx é livre (qualquer sequência, certa ou errada), porque a
+// correção da cache não depende dele, e as mesmas provas valem; a cobertura confere que um acerto de um clock é alcançável.
 // Com LINE8 a cache tem linhas de oito palavras (line_words = 8, size_bits = 512, duas linhas de 256 bits): a memória de
 // baixo recebe pedidos de linha larga alinhados em 32 bytes, e as palavras 4 a 7 chegam em d_rdata_y.
 `ifndef WINDOW
@@ -21,7 +23,7 @@ module props (input clk);
   localparam [31:0] FLASH_BASE = 32'h20000000, FLASH_END = 32'h40000000;
   (* anyconst *) wire [31:0] wa;
   (* anyseq *) wire rst, rden, wren, mem_advance, flush, invalidate, bypass, d_ready;
-  (* anyseq *) wire [31:0] addr, wdata, d_rdata;
+  (* anyseq *) wire [31:0] addr, wdata, d_rdata, addr_nx;
   (* anyseq *) wire [3:0] byteena;
   (* anyseq *) wire [95:0] d_rdata_x;
   (* anyseq *) wire [127:0] d_rdata_y;
@@ -40,7 +42,7 @@ module props (input clk);
   wire [31:0] ifirst = 0, ilast = 0;
 `endif
 
-  dcache dut (.i_clk(clk), .i_rst(rst), .i_addr(addr), .i_wdata(wdata), .i_byteena(byteena), .i_rden(rden), .i_wren(wren),
+  dcache dut (.i_clk(clk), .i_rst(rst), .i_addr(addr), .i_addr_nx(addr_nx), .i_wdata(wdata), .i_byteena(byteena), .i_rden(rden), .i_wren(wren),
     .i_mem_advance(mem_advance), .o_ready(ready), .o_rdata(rdata), .i_flush(flush), .i_invalidate(invalidate), .i_inval_region(inval_region), .i_inval_first(ifirst), .i_inval_last(ilast), .o_miss(miss),
     .i_bypass(bypass), .o_flush_done(flush_done), .o_busy(busy), .o_d_addr(d_addr), .o_d_wdata(d_wdata), .o_d_byteena(d_be),
     .o_d_rden(d_rden), .o_d_wren(d_wren), .o_d_advance(d_adv), .i_d_ready(d_ready), .i_d_rdata(d_rdata), .o_d_line(d_line),
@@ -72,9 +74,14 @@ module props (input clk);
   reg [3:0] p_be = 0;
   reg [3:0] f_wait = 0;
   wire hit_w = addr[31:2] == wa[31:2];
+  // clocks desde o início do acesso em andamento (0 no primeiro ciclo)
+  reg [3:0] age_q = 0;
+  wire start_c = (rden || wren) && (!p_req || p_adv);
+  wire [3:0] age = start_c ? 4'd0 : age_q;
 
   always @(posedge clk) begin
     f_past_valid <= 1;
+    age_q <= (age == 4'd15) ? age : age + 4'd1;
     p_req <= rden || wren; p_adv <= mem_advance; p_rden <= rden; p_wren <= wren; p_ready <= ready;
     p_addr <= addr; p_wdata <= wdata; p_be <= byteena;
     f_wait <= ((d_rden || d_wren) && !d_ready) ? f_wait + 1 : 0;
@@ -187,6 +194,10 @@ module props (input clk);
     cover (ready && wren && hit_w && Mw != 0);
 `endif
     cover (ready && rden && hit_w && !d_rden && fill_seen);
+`ifdef FAST
+    // um load que acerta fica pronto no segundo clock do acesso (um clock de parada)
+    cover (ready && rden && hit_w && !d_rden && fill_seen && age == 4'd1);
+`endif
 `ifdef INV
     cover (flush_done && d_inv_run);
 `endif
