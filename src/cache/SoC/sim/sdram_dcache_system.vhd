@@ -22,6 +22,8 @@ entity sdram_dcache_system is
         scratch_kib    : natural := 0;
         -- Base em KiB da memória interna.
         scratch_base_kib : natural := 0;
+        -- Clocks de um acerto da cache de dados (1 ou 2).
+        hit_latency    : natural range 1 to 2 := 2;
         -- Período do clock em picossegundos.
         tck_ps         : natural := T_CK_PS;
         -- Ciclos de espera após a energização antes do primeiro comando.
@@ -41,6 +43,8 @@ entity sdram_dcache_system is
 
         -- Endereço do acesso.
         i_addr        : in    std_logic_vector(31 downto 0);
+        -- Endereço do próximo acesso, que o estágio EX entrega um ciclo antes (só vale com hit_latency = 1).
+        i_addr_nx     : in    std_logic_vector(31 downto 0) := (others => '0');
         -- Dado de escrita.
         i_wdata       : in    std_logic_vector(31 downto 0);
         -- Habilita de bytes da escrita, um bit por byte.
@@ -57,6 +61,8 @@ entity sdram_dcache_system is
         o_rdata       : out   std_logic_vector(31 downto 0);
         -- Pede a escrita de todas as linhas sujas na memória ('1').
         i_flush       : in    std_logic;
+        -- Com o flush, derruba todas as linhas depois da escrita de volta ('1').
+        i_invalidate  : in    std_logic := '0';
         -- A escrita das linhas sujas terminou ('1').
         o_flush_done  : out   std_logic;
         -- O módulo está ocupado ('1').
@@ -195,12 +201,14 @@ begin
             write_through => write_through,
             write_buffer  => write_buffer,
             scratch_kib   => scratch_kib,
-            scratch_base_kib => scratch_base_kib
+            scratch_base_kib => scratch_base_kib,
+            hit_latency   => hit_latency
         )
         port map (
             i_clk         => i_clk_cpu,
             i_rst         => i_rst_cpu,
             i_addr        => i_addr,
+            i_addr_nx     => i_addr_nx,
             i_wdata       => i_wdata,
             i_byteena     => i_byteena,
             i_rden        => i_rden,
@@ -209,6 +217,7 @@ begin
             o_ready       => o_ready,
             o_rdata       => o_rdata,
             i_flush       => i_flush,
+            i_invalidate  => i_invalidate,
             o_flush_done  => o_flush_done,
             o_busy        => o_busy,
             o_d_addr      => d_addr,

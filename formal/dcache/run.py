@@ -15,6 +15,7 @@ em FORMAL_WINDOWS (padrão "26 27": 64 MiB e 128 MiB); os mutantes rodam
 na largura padrão.
 """
 
+import os
 from pathlib import Path
 
 from formal import common
@@ -29,7 +30,17 @@ BLOCK = common.Block(
 )
 
 
-def netlist(vhdl: Path, name: str, window: str = "26") -> None:
+def hits() -> list[str]:
+    """Clocks de um acerto (FORMAL_HITS; padrão "2 1")."""
+    return (os.environ.get("FORMAL_HITS") or "2 1").split()
+
+
+def suffix(hit: str = "2") -> str:
+    """Sufixo do netlist e da prova com o acerto de um clock."""
+    return "_h1" if hit == "1" else ""
+
+
+def netlist(vhdl: Path, name: str, window: str = "26", hit: str = "2") -> None:
     """Gera o netlist e uma cópia que expõe a validade."""
     common.synthesize(
         BLOCK.out,
@@ -41,6 +52,7 @@ def netlist(vhdl: Path, name: str, window: str = "26") -> None:
                 "-gsize_bits=256",
                 "-gwrite_through=true",
                 f"-gwindow_bits={window}",
+                *(["-ghit_latency=1"] if hit == "1" else []),
             ],
             exposed=["valid:1", "inv_run"],
             marker=(
@@ -53,9 +65,15 @@ def netlist(vhdl: Path, name: str, window: str = "26") -> None:
 
 
 def netlists() -> None:
-    """Gera o netlist de cada largura de janela."""
+    """Gera o netlist de cada janela e de cada acerto."""
     for window in common.windows():
-        netlist(SRC, f"dc_w{window}", window)
+        for hit in hits():
+            netlist(SRC, f"dc_w{window}{suffix(hit)}", window, hit)
+
+
+def mutant_netlist(vhdl: Path, name: str, variant: str) -> None:
+    """Netlist de um mutante: a variante "h1" tem hit_latency = 1."""
+    netlist(vhdl, name, hit="1" if variant == "h1" else "2")
 
 
 # (netlist, modo, profundidade, defines, tag) de cada largura {w}.
@@ -83,6 +101,23 @@ PROOFS = (
         "40",
         "-DWINDOW={w} -DREGION -DCOVER",
         "cover_region_w{w}",
+    ),
+)
+# (netlist, modo, profundidade, defines, tag) das variantes de um clock.
+FAST_PROOFS = (
+    (
+        "dc_w{w}{s}_dbg.v",
+        "cover",
+        "40",
+        "-DWINDOW={w} -DDATA -DCOVER -DFAST",
+        "cover_fast_w{w}{s}",
+    ),
+)
+FAST_EXPECTATIONS = (
+    (
+        "cover: a one-clock load hit is reachable (window {w}{l})",
+        "PASS",
+        "cover_fast_w{w}{s}",
     ),
 )
 # (rótulo, veredito esperado, tag) de cada largura {w}.
@@ -158,14 +193,68 @@ MUTANT_EXPECTATIONS = (
     ("mutant store_data_lost is caught", "FAIL", "mut_store_data_lost"),
     ("mutant inv_inverted is caught", "FAIL", "mut_inv_inverted"),
 )
+# Os mutantes da leitura adiantada rodam com hit_latency = 1 (variante
+# "h1"). A colisão entre a escrita de um store e a leitura adiantada do
+# load seguinte não tem mutante aqui: a prova roda a escrita direta sem
+# fila, em que o store só termina depois de a RAM ser escrita, e o teste
+# cocotb DataCachePipe cobre a colisão.
+FAST_MUTANT_EXPECTATIONS = (
+    ("mutant fast_off_ignored is caught", "FAIL", "mut_fast_off_ignored"),
+    (
+        "mutant fast_address_ignored is caught",
+        "FAIL",
+        "mut_fast_address_ignored",
+    ),
+    (
+        "mutant fast_hit_ignores_tag is caught",
+        "FAIL",
+        "mut_fast_hit_ignores_tag",
+    ),
+    (
+        "mutant fast_hit_ignores_valid is caught",
+        "FAIL",
+        "mut_fast_hit_ignores_valid",
+    ),
+)
+FAST_MUTANTS = (
+    common.Mutant(
+        "fast_off_ignored",
+        "s/ and flush_pend = '0' and fast_off = '0'/ and flush_pend = '0'/",
+        "30",
+        "-DREGION",
+        "h1",
+    ),
+    common.Mutant(
+        "fast_address_ignored",
+        "s/and nx_q = i_addr(NX_HI downto 2) and flush_pend/and flush_pend/",
+        "40",
+        "-DDATA",
+        "h1",
+    ),
+    common.Mutant(
+        "fast_hit_ignores_tag",
+        "s/and tag_rd = req_tag else '0';/else '0';/",
+        "40",
+        "-DDATA",
+        "h1",
+    ),
+    common.Mutant(
+        "fast_hit_ignores_valid",
+        "s/hit_f <= '1' when vbit_rd = '1' and tag_rd = req_tag else '0';/"
+        "hit_f <= '1' when tag_rd = req_tag else '0';/",
+        "40",
+        "-DDATA",
+        "h1",
+    ),
+)
 # Cada grupo começa junto e é esperado antes do seguinte.
 MUTANTS = (
     (
         common.Mutant(
             "hit_store_not_cached",
-            "/if st = S_LOOK and hit = '1' and i_wren = '1' and is_rom = "
-            "'0' and i_bypass = '0' and is_scr = '0' then/{n;s/wr_q <= "
-            "'1';/wr_q <= '0';/}",
+            "/if look_now = '1' and hit_u = '1' and i_wren = '1' and "
+            "is_rom = '0' and i_bypass = '0' and is_scr = '0' then/{n;s/"
+            "wr_q <= '1';/wr_q <= '0';/}",
             "24",
             "-DDATA",
         ),
@@ -274,22 +363,51 @@ MUTANTS = (
 
 def plan() -> common.Plan:
     """O plano do bloco, com as provas de cada largura da janela."""
-    proofs = [
-        tuple(field.format(w=w) for field in proof)
+    variants = [
+        (
+            w,
+            hit,
+            {
+                "s": suffix(hit),
+                "l": ", one-clock hit" if hit == "1" else "",
+            },
+        )
         for w in common.windows()
-        for proof in PROOFS
+        for hit in hits()
     ]
-    expectations = [
-        tuple(field.format(w=w) for field in expectation)
-        for w in common.windows()
-        for expectation in EXPECTATIONS
-    ] + list(MUTANT_EXPECTATIONS)
+    proofs = [
+        tuple(field.format(w=w, **extra) for field in proof)
+        for w, _hit, extra in variants
+        for proof in PROOFS
+    ] + [
+        tuple(field.format(w=w, **extra) for field in proof)
+        for w, hit, extra in variants
+        if hit == "1"
+        for proof in FAST_PROOFS
+    ]
+    expectations: list[tuple[str, ...]] = []
+    for w, hit, extra in variants:
+        expectations += [
+            tuple(field.format(w=w, **extra) for field in expectation)
+            for expectation in EXPECTATIONS
+        ]
+        if hit == "1":
+            expectations += [
+                tuple(field.format(w=w, **extra) for field in expectation)
+                for expectation in FAST_EXPECTATIONS
+            ]
+    expectations += list(MUTANT_EXPECTATIONS)
+    if "1" in hits():
+        expectations += list(FAST_MUTANT_EXPECTATIONS)
+    mutants = list(MUTANTS)
+    if "1" in hits():
+        mutants.append(FAST_MUTANTS)
     return common.Plan(
         BLOCK,
         netlists,
-        common.plain(netlist),
+        mutant_netlist,
         proofs,
-        MUTANTS,
+        mutants,
         expectations,
     )
 
