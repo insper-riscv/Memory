@@ -436,7 +436,7 @@ def plan() -> common.Plan:
         if hit == "1"
         for proof in FAST_PROOFS
     ]
-    expectations = []
+    expectations: list[tuple[str, ...]] = []
     for w, hit, extra in variants:
         expectations += [
             tuple(field.format(w=w, **extra) for field in expectation)

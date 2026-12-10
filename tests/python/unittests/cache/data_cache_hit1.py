@@ -33,6 +33,7 @@ HALF = 0.5  # Probabilidade das escolhas aleatórias
 SCRATCH_WORD = 0x2000  # Primeira palavra da memória interna (0x8000 / 4)
 SCRATCH_WORDS = 1024  # Palavras da memória interna (4 KiB)
 LIMIT = 100_000  # Ciclos que uma sequência pode levar
+BUS_STALLS = 4  # Clocks que só um acesso que foi ao chip passa
 
 
 @dataclass
@@ -137,7 +138,7 @@ class Core:
             while self.rng.random() < self.bubble:
                 stream.append(None)
             stream.append(op)
-        return stream + [None, None, None]
+        return [*stream, None, None, None]
 
     async def cycle(self, pipe: Pipe, done: list[Done]) -> None:
         """Roda um ciclo do pipeline e anota o acesso que terminou."""
@@ -189,7 +190,7 @@ class Memory:
 
     def apply(self, ops: list[Op]) -> list[int]:
         """Aplica os acessos em ordem e devolve o dado de cada load."""
-        out = []
+        out: list[int] = []
         for op in ops:
             if op.we:
                 self.mem[op.word] = merge(self.mem[op.word], op.data, op.be)
@@ -248,6 +249,20 @@ async def warm(
     return mirror, core, words
 
 
+def random_ops(
+    rng: Prng, words: list[int], count: int, strobes: list[int], bits: int = 8
+) -> list[Op]:
+    """Sorteia loads e stores, meio a meio, sobre as palavras dadas."""
+    ops: list[Op] = []
+    for _ in range(count):
+        w = words[rng.getrandbits(bits) % len(words)]
+        if rng.random() < HALF:
+            ops.append(Op(False, w))
+        else:
+            ops.append(Op(True, w, rng.getrandbits(32), rng.choice(strobes)))
+    return ops
+
+
 @cocotb.test()
 async def test_a_warm_load_costs_one_stall_clock(dut: Dut):
     """Verifica que o acerto em sequência leva um clock de parada."""
@@ -276,7 +291,9 @@ async def test_a_warm_store_costs_one_stall_clock(dut: Dut):
     ]
     done = await run_checked(mirror, core, ops)
     # o primeiro store chega com a cache parada; o segundo logo depois
-    check_true(done[0].cycles <= 4, f"store took {done[0].cycles} clocks")
+    check_true(
+        done[0].cycles <= BUS_STALLS, f"store took {done[0].cycles} clocks"
+    )
     if latency(dut) == 1:
         check_equal(done[0].cycles, 2)
     await settle(dut, 8)
@@ -317,20 +334,8 @@ async def test_a_wrong_early_address_only_loses_the_gain(dut: Dut):
         core = Core(
             dut, Prng(10 + round_), bubble=0.3, freeze=0.1, wrong_nx=0.4
         )
-        ops = []
-        for _ in range(150):
-            w = words[rng.getrandbits(8) % len(words)]
-            if rng.random() < HALF:
-                ops.append(Op(False, w))
-            else:
-                ops.append(
-                    Op(
-                        True,
-                        w,
-                        rng.getrandbits(32),
-                        rng.choice([0xF, 0x3, 0xC, 0x2]),
-                    )
-                )
+        strobes = [0xF, 0x3, 0xC, 0x2]
+        ops = random_ops(rng, words, 150, strobes)
         await run_checked(mirror, core, ops)
     await settle(dut, 8)
     await flush(dut)
@@ -343,13 +348,12 @@ async def test_random_mix_with_stalls_conflicts_and_flushes(dut: Dut):
     await begin(dut)
     mirror = Memory(dut)
     rng = Prng(7)
-    pool = []
-    for line in range(6):
-        for conflict in range(3):
-            pool += [
-                0x800 + line * LINE_WORDS + SAME_INDEX * conflict + k
-                for k in range(LINE_WORDS)
-            ]
+    pool = [
+        0x800 + line * LINE_WORDS + SAME_INDEX * conflict + k
+        for line in range(6)
+        for conflict in range(3)
+        for k in range(LINE_WORDS)
+    ]
     for round_ in range(6):
         core = Core(
             dut,
@@ -357,20 +361,8 @@ async def test_random_mix_with_stalls_conflicts_and_flushes(dut: Dut):
             bubble=0.2 * (round_ % 3),
             freeze=0.05 * (round_ % 2),
         )
-        ops = []
-        for _ in range(200):
-            w = pool[rng.getrandbits(16) % len(pool)]
-            if rng.random() < HALF:
-                ops.append(Op(False, w))
-            else:
-                ops.append(
-                    Op(
-                        True,
-                        w,
-                        rng.getrandbits(32),
-                        rng.choice([0xF, 0x1, 0x2, 0x4, 0x8, 0x3, 0xC]),
-                    )
-                )
+        strobes = [0xF, 0x1, 0x2, 0x4, 0x8, 0x3, 0xC]
+        ops = random_ops(rng, pool, 200, strobes, bits=16)
         await run_checked(mirror, core, ops)
         if round_ % 2 == 1:
             await settle(dut, 6)
@@ -402,20 +394,7 @@ async def test_the_internal_memory_answers_in_the_same_time(dut: Dut):
         core = Core(
             dut, Prng(40 + round_), bubble=0.3, freeze=0.1, wrong_nx=0.3
         )
-        ops = []
-        for _ in range(200):
-            w = words[rng.getrandbits(8) % len(words)]
-            if rng.random() < HALF:
-                ops.append(Op(False, w))
-            else:
-                ops.append(
-                    Op(
-                        True,
-                        w,
-                        rng.getrandbits(32),
-                        rng.choice([0xF, 0x5, 0xA, 0x1]),
-                    )
-                )
+        ops = random_ops(rng, words, 200, [0xF, 0x5, 0xA, 0x1])
         await run_checked(mirror, core, ops)
 
 
@@ -427,7 +406,9 @@ async def test_lines_never_touched_are_still_misses(dut: Dut):
     core = Core(dut, Prng(9))
     ops = [Op(False, 0x10000 + i * LINES * LINE_WORDS // 8) for i in range(40)]
     done = await run_checked(mirror, core, ops)
-    check_true(all(d.cycles > 4 for d in done), "a cold load was a hit")
+    check_true(
+        all(d.cycles > BUS_STALLS for d in done), "a cold load was a hit"
+    )
 
 
 @cocotb.test()
@@ -462,6 +443,30 @@ async def flip_chip(dut: Dut, word: int, bit: int) -> None:
     await post_edge(dut)
 
 
+async def flush_and_invalidate(dut: Dut) -> None:
+    """Roda um flush que também derruba as linhas."""
+    await settle(dut, 6)
+    dut.i_invalidate.value = 1
+    await flush(dut)
+    dut.i_invalidate.value = 0
+
+
+async def check_reload(
+    mirror: Memory, core: Core, words: list[int], wait: int
+) -> None:
+    """Relê as palavras duas vezes, depois de esperar ``wait`` ciclos.
+
+    Com a varredura de validade terminada (``wait`` diferente de zero) a
+    segunda leitura volta a ser um acerto de um clock.
+    """
+    await settle(mirror.dut, wait + 1)
+    ops = [Op(False, w) for w in words]
+    await run_checked(mirror, core, ops)
+    done = await run_checked(mirror, core, ops)
+    if wait and latency(mirror.dut) == 1:
+        check_equal(max(d.cycles for d in done), 2)
+
+
 @cocotb.test()
 async def test_a_flush_with_invalidate_leaves_no_fast_hit(dut: Dut):
     """Verifica que a invalidação derruba também a validade adiantada.
@@ -480,18 +485,9 @@ async def test_a_flush_with_invalidate_leaves_no_fast_hit(dut: Dut):
         for w in words[::3]:
             await flip_chip(dut, w, 5)
             mirror.mem[w] ^= 1 << 5
-        await settle(dut, 6)
-        dut.i_invalidate.value = 1
-        await flush(dut)
-        dut.i_invalidate.value = 0
+        await flush_and_invalidate(dut)
         # logo depois e depois de a varredura de validade terminar
-        for wait in (0, 2200):
-            await settle(dut, wait + 1)
-            ops = [Op(False, w) for w in words]
-            await run_checked(mirror, core, ops)
-            done = await run_checked(mirror, core, ops)
-            if wait and latency(dut) == 1:
-                check_equal(max(d.cycles for d in done), 2)
-            if not wait:
-                await flush(dut)
-                await settle(dut, 6)
+        await check_reload(mirror, core, words, 0)
+        await flush(dut)
+        await settle(dut, 6)
+        await check_reload(mirror, core, words, 2200)
