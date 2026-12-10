@@ -7,15 +7,17 @@ mudando após o fim do pedido. O dado lido continua sendo o da região do
 """
 
 import cocotb
-from cocotb.triggers import RisingEdge, Timer
+from cocotb.triggers import Timer
 
 from tests.python.unittests.cache.mem_region_router import (
     FLASH,
     SDRAM,
+    advance_release,
     start,
     word,
 )
 from tests.python.unittests.checks import check_equal
+from tests.python.unittests.clocking import settle
 from tests.python.unittests.dut import Dut
 
 
@@ -25,21 +27,14 @@ async def complete(dut: Dut, addr: int, rd: int = 0, wr: int = 0) -> None:
     Ao contrário do auxiliar de pedido simples, não lê nada antes do
     advance, pois com hold_rdata o dado lido só é o do próprio pedido
     depois dele.
-
     """
     dut.i_addr.value = addr
     dut.i_rden.value = rd
     dut.i_wren.value = wr
     for _ in range(100):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         if int(dut.o_ready.value) == 1:
-            dut.i_advance.value = 1
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
-            dut.i_rden.value = 0
-            dut.i_wren.value = 0
-            dut.i_advance.value = 0
+            await advance_release(dut)
             return
     raise AssertionError(f"no ready for {addr:#x}")
 

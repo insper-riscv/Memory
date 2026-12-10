@@ -11,8 +11,6 @@
 //         quarto ciclo depois do pulso, nem o preenchimento que estava em andamento.
 // Com FAST o DUT tem hit_latency = 1: o endereço adiantado addr_nx é livre (qualquer sequência, certa ou errada), porque a
 // correção da cache não depende dele, e as mesmas provas valem; a cobertura confere que um acerto de um clock é alcançável.
-// Com LINE8 a cache tem linhas de oito palavras (line_words = 8, size_bits = 512, duas linhas de 256 bits): a memória de
-// baixo recebe pedidos de linha larga alinhados em 32 bytes, e as palavras 4 a 7 chegam em d_rdata_y.
 `ifndef WINDOW
 `define WINDOW 26
 `endif
@@ -26,9 +24,6 @@ module props (input clk);
   (* anyseq *) wire [31:0] addr, wdata, d_rdata, addr_nx;
   (* anyseq *) wire [3:0] byteena;
   (* anyseq *) wire [95:0] d_rdata_x;
-  (* anyseq *) wire [127:0] d_rdata_y;
-  wire d_line_wide;
-  wire [127:0] d_wdata_y;
   wire ready, miss, flush_done, busy, d_rden, d_wren, d_adv, d_line, d_inv_run;
   wire [1:0] d_valid;
   wire [31:0] rdata, d_addr, d_wdata;
@@ -46,8 +41,7 @@ module props (input clk);
     .i_mem_advance(mem_advance), .o_ready(ready), .o_rdata(rdata), .i_flush(flush), .i_invalidate(invalidate), .i_inval_region(inval_region), .i_inval_first(ifirst), .i_inval_last(ilast), .o_miss(miss),
     .i_bypass(bypass), .o_flush_done(flush_done), .o_busy(busy), .o_d_addr(d_addr), .o_d_wdata(d_wdata), .o_d_byteena(d_be),
     .o_d_rden(d_rden), .o_d_wren(d_wren), .o_d_advance(d_adv), .i_d_ready(d_ready), .i_d_rdata(d_rdata), .o_d_line(d_line),
-    .o_d_wdata_x(d_wdata_x), .i_d_rdata_x(d_rdata_x), .o_d_line_wide(d_line_wide), .o_d_wdata_y(d_wdata_y),
-    .i_d_rdata_y(d_rdata_y), .dbg_valid(d_valid), .dbg_inv_run(d_inv_run));
+    .o_d_wdata_x(d_wdata_x), .i_d_rdata_x(d_rdata_x), .dbg_valid(d_valid), .dbg_inv_run(d_inv_run));
 
   function in_flash (input [31:0] x);
     in_flash = x >= FLASH_BASE && x < FLASH_END;
@@ -59,13 +53,9 @@ module props (input clk);
   // O endereço vigiado como a memória de baixo o vê: a palavra e a linha, e a posição da palavra na linha.
   wire [5:0] wbase = in_flash(wa) ? BASE_FLASH : BASE_SDRAM;
   wire [31:0] wword = {wbase[5:WIN-26], wa[WIN-1:2], 2'b00};
-`ifdef LINE8
-  wire [2:0] k = wa[4:2];
-  wire covers_line = inval_region && ilast[31:5] >= ifirst[31:5] && wa[31:5] >= ifirst[31:5] && wa[31:5] <= ilast[31:5];
-`else
   wire [1:0] k = wa[3:2];
+
   wire covers_line = inval_region && ilast[31:4] >= ifirst[31:4] && wa[31:4] >= ifirst[31:4] && wa[31:4] <= ilast[31:4];
-`endif
   (* anyinit *) reg [31:0] Mw;
   (* anyinit *) reg [31:0] V;
   reg f_past_valid = 0;
@@ -124,18 +114,10 @@ module props (input clk);
     if (d_ready) assume (d_rden || d_wren);
     assume (!(f_wait == 2 && (d_rden || d_wren)));
     // (o preenchimento lê os dados depois da resposta, com o pedido já baixado: vale pelo último endereço pedido)
-`ifdef LINE8
-    if (d_addr[31:5] == wword[31:5]) begin
-      if (k == 3'd0) assume (d_rdata == Mw);
-      else if (k < 3'd4) assume (d_rdata_x[32 * (k - 1) +: 32] == Mw);
-      else assume (d_rdata_y[32 * (k - 4) +: 32] == Mw);
-    end
-`else
     if (d_addr[31:4] == wword[31:4]) begin
       if (k == 2'd0) assume (d_rdata == Mw);
       else assume (d_rdata_x[32 * (k - 1) +: 32] == Mw);
     end
-`endif
   end
 
 `ifdef DATA
@@ -147,12 +129,8 @@ module props (input clk);
     if (chk) assert (rdata == snap);
     // 3. Os pedidos à memória de baixo são bem formados: leitura só de linha inteira alinhada, escrita só de palavra,
     //    nunca as duas juntas, e o avanço é a resposta dela.
-`ifdef LINE8
-    if (d_rden) assert (d_line && d_line_wide && d_addr[4:0] == 5'b00000);
-`else
-    if (d_rden) assert (d_line && !d_line_wide && d_addr[3:0] == 4'b0000);
-`endif
-    if (d_wren) assert (!d_line && !d_line_wide);
+    if (d_rden) assert (d_line && d_addr[3:0] == 4'b0000);
+    if (d_wren) assert (!d_line);
     assert (!(d_rden && d_wren));
     assert (d_adv == d_ready);
     // 4. O pronto só vem com o pedido do núcleo ativo.

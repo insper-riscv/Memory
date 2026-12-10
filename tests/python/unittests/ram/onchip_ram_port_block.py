@@ -11,8 +11,15 @@ from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal, check_true
+from tests.python.unittests.clocking import advance_once, wait_clocks
 from tests.python.unittests.dut import Dut
-from tests.python.unittests.ram.ram_chip import BASE, load, store, word
+from tests.python.unittests.ram.ram_chip import (
+    BASE,
+    idle_data_port,
+    load,
+    store,
+    word,
+)
 
 WINDOW = 1 << 12  # 4 KB, o size_bytes da entrada.
 IDLE_DEBUG = WINDOW // 4 - 1  # Índice em que a porta de debug repousa.
@@ -65,21 +72,15 @@ async def start(dut: Dut, words: int = WINDOW // 4) -> Block:
     for name in ("i_rden", "i_wren", "i_mem_advance", "i_line"):
         getattr(dut, name).value = 0
     dut.i_rst.value = 1
-    dut.i_addr.value = BASE
-    dut.i_wdata.value = 0
-    dut.i_byteena.value = 0xF
-    dut.i_wdata_x.value = 0
-    dut.i_byteena_x.value = 0xFFF
+    idle_data_port(dut)
     dut.i_dbg_word_addr.value = IDLE_DEBUG
     dut.i_mem_q.value = 0
     await Timer(SETTLE_NS, unit="ns")
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     cocotb.start_soon(block.run(dut))
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_rst.value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     await Timer(SETTLE_NS, unit="ns")
     block.writes.clear()
     block.reads.clear()
@@ -90,8 +91,7 @@ async def start(dut: Dut, words: int = WINDOW // 4) -> Block:
 async def debug_word(dut: Dut, index: int) -> int:
     """Lê uma palavra pelo debug e estaciona o índice de novo."""
     dut.i_dbg_word_addr.value = index
-    for _ in range(DEBUG_CLOCKS):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, DEBUG_CLOCKS)
     await Timer(SETTLE_NS, unit="ns")
     value = int(dut.o_dbg_word_data.value)
     dut.i_dbg_word_addr.value = IDLE_DEBUG
@@ -161,16 +161,11 @@ async def test_the_read_data_changes_only_on_advance(dut: Dut):
     check_equal(first, word(0x10))
     dut.i_addr.value = BASE + 0x14
     dut.i_rden.value = 1
-    for _ in range(12):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 12)
     await Timer(SETTLE_NS, unit="ns")
     check_equal(int(dut.o_ready.value), 1)
     check_equal(int(dut.o_rdata.value), word(0x10), "the old word")
-    dut.i_mem_advance.value = 1
-    await RisingEdge(dut.i_clk)
-    await Timer(SETTLE_NS, unit="ns")
-    dut.i_mem_advance.value = 0
-    dut.i_rden.value = 0
+    await advance_once(dut)
     check_equal(int(dut.o_rdata.value), word(0x14))
     check_equal(int(dut.o_ready.value), 0)
 
@@ -221,8 +216,7 @@ async def test_a_reset_abandons_the_access(dut: Dut):
     await RisingEdge(dut.i_clk)
     dut.i_rst.value = 1
     dut.i_wren.value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_rst.value = 0
     await RisingEdge(dut.i_clk)
     await Timer(SETTLE_NS, unit="ns")

@@ -19,6 +19,7 @@ from tests.python.unittests.cache.data_cache_flash import (
     word,
 )
 from tests.python.unittests.checks import check_equal, check_true
+from tests.python.unittests.clocking import pulse_inval_region, wait_clocks
 from tests.python.unittests.dut import Dut
 
 SETTLE = 6  # Ciclos após o pulso até as linhas sumirem
@@ -27,13 +28,8 @@ INDEX_SPAN = 0x1000  # Bytes de distância que mapeiam na mesma linha
 
 async def pulse_region(dut: Dut, first: int, last: int):
     """Levanta a invalidação da região por um ciclo e espera."""
-    dut.i_inval_first.value = first
-    dut.i_inval_last.value = last
-    dut.i_inval_region.value = 1
-    await RisingEdge(dut.i_clk)
-    dut.i_inval_region.value = 0
-    for _ in range(SETTLE):
-        await RisingEdge(dut.i_clk)
+    await pulse_inval_region(dut, first, last)
+    await wait_clocks(dut, SETTLE)
 
 
 @cocotb.test()

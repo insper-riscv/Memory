@@ -42,3 +42,29 @@ async def read_both_ports(
         await cycle(dut)
         check_equal(int(dut.o_q_a.value), word, f"porta A em {address}")
         check_equal(int(dut.o_q_b.value), words[15 - address], "porta B")
+
+
+def drive_write_b(dut: Dut, address: int, data: int) -> None:
+    """Prepare uma escrita pela porta B."""
+    dut.i_address_b.value = address
+    dut.i_data_b.value = data
+    dut.i_wren_b.value = 1
+
+
+def drive_read(dut: Dut, port: str, address: int) -> None:
+    """Prepare uma leitura numa porta."""
+    getattr(dut, f"i_address_{port}").value = address
+    getattr(dut, f"i_rden_{port}").value = 1
+
+
+async def write_b(
+    dut: Dut,
+    address: int,
+    data: int,
+    quiet: Callable[[Dut], None] = idle,
+) -> None:
+    """Escreva uma palavra pela porta B e deixe as portas em repouso."""
+    quiet(dut)
+    drive_write_b(dut, address, data)
+    await cycle(dut)
+    quiet(dut)

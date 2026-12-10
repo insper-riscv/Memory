@@ -4,13 +4,19 @@ Cobre a icache, dois roteadores de região, o árbitro da FLASH e o chip.
 
 """
 
-from dataclasses import dataclass
-
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import RisingEdge, Timer
+from cocotb.triggers import RisingEdge
 
+from tests.python.unittests.cache.fetch_port import (
+    BRequestOptions,
+    b_request,
+    check_steered,
+    fetch,
+    sdram_side_seen,
+)
 from tests.python.unittests.checks import check_equal, check_true
+from tests.python.unittests.clocking import wait_clocks
 from tests.python.unittests.dut import Dut
 
 SLOW_CLOCKS = 12  # Ciclos que uma linha da flash leva, no mínimo
@@ -35,64 +41,12 @@ async def start(dut: Dut):
     for n in ("i_b_rden", "i_b_wren", "i_b_line", "i_b_advance"):
         getattr(dut, n).value = 0
     dut.i_b_addr.value = FLASH
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_rst.value = 0
     dut.i_sel.value = 0
     for _ in range(270):  # A varredura do reset zera a validade das 256 linhas
         await RisingEdge(dut.i_clk)
     dut.i_sel.value = 1
-
-
-async def fetch(dut: Dut, addr: int, timeout: int = 400):
-    """Busca uma palavra de instrução e a devolve."""
-    dut.i_addr.value = addr
-    dut.i_sel.value = 1
-    for n in range(timeout):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
-        if int(dut.o_ready.value) == 1:
-            return int(dut.o_data.value), n
-    raise AssertionError(f"no instruction for {addr:#x}")
-
-
-@dataclass(frozen=True)
-class BRequestOptions:
-    """Opções de b_request."""
-
-    rd: int = 0
-    wr: int = 0
-    line: int = 0
-    timeout: int = 400
-
-
-BREQUEST_DEFAULT = BRequestOptions()
-
-
-async def b_request(
-    dut: Dut,
-    addr: int,
-    *,
-    options: BRequestOptions = BREQUEST_DEFAULT,
-):
-    """Faz um pedido na porta B e devolve a resposta."""
-    dut.i_b_addr.value = addr
-    dut.i_b_rden.value = options.rd
-    dut.i_b_wren.value = options.wr
-    dut.i_b_line.value = options.line
-    for n in range(options.timeout):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
-        if int(dut.o_b_ready.value) == 1:
-            r, rx = int(dut.o_b_rdata.value), int(dut.o_b_rdata_x.value)
-            dut.i_b_advance.value = 1
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
-            dut.i_b_rden.value = 0
-            dut.i_b_wren.value = 0
-            dut.i_b_advance.value = 0
-            return r, rx, n
-    raise AssertionError(f"no ready for B at {addr:#x}")
 
 
 @cocotb.test()
@@ -165,12 +119,5 @@ async def test_a_read_past_the_window_is_zero_and_skips_the_chip(dut: Dut):
 async def test_sdram_requests_do_not_touch_the_flash_path(dut: Dut):
     """Verifica que pedidos da sdram não tocam o caminho da flash."""
     await start(dut)
-    dut.i_addr.value = SDRAM + 0x40
-    dut.i_sel.value = 1
-    seen = 0
-    for _ in range(30):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
-        seen |= int(dut.o_si_rden.value)
-    check_equal(seen, 1, "the SDRAM fetch has to be steered to the SDRAM side")
+    check_steered(await sdram_side_seen(dut, SDRAM + 0x40))
     check_equal(int(dut.o_chip_reqs.value), 0)

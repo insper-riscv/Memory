@@ -68,8 +68,8 @@ main() {
   start_mutant ready_pulse "s/if i_mem_advance = '1' then/if true then/"
   start_mutant wlast_always \
     "s/o_m_wlast   <= '1' when beat = last_b else '0';/o_m_wlast <= '1';/"
-  expr="/o_m_arlen   <=/,/;/s/\"00000011\" when last_b = 3 else/"
-  expr+="\"00000001\" when last_b = 3 else/"
+  expr="s/o_m_arlen   <= \"00000011\" when last_b = 3 else \"00000000\";/"
+  expr+="o_m_arlen <= \"00000001\" when last_b = 3 else \"00000000\";/"
   start_mutant arlen_wrong "${expr}"
   wait
 

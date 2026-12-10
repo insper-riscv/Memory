@@ -359,6 +359,12 @@ def check_results() -> None:
         BLOCK.check(f"mutant {name} is caught", "FAIL", f"mut_{name}")
 
 
+def start_all() -> None:
+    """Começa as provas e os mutantes do controlador NOR."""
+    start_proofs()
+    start_mutants()
+
+
 def main() -> int:
     """Roda o bloco inteiro e devolve o código de saída."""
     common.leave_virtualenv()
@@ -373,11 +379,7 @@ def main() -> int:
         netlist(SRC, "a", "A")
         netlist(SRC, "b", "B")
 
-    def start() -> None:
-        start_proofs()
-        start_mutants()
-
-    return common.run_block(BLOCK, build, start, check_results)
+    return common.run_block(BLOCK, build, start_all, check_results)
 
 
 if __name__ == "__main__":

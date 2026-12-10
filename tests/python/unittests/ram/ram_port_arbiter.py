@@ -11,6 +11,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 
 MASTER_INPUTS = (
@@ -31,8 +32,7 @@ MASTER_INPUTS = (
 
 async def tick(dut: Dut) -> None:
     """Avança um clock e deixa a lógica combinacional assentar."""
-    await RisingEdge(dut.i_clk)
-    await Timer(1, unit="ns")
+    await settle(dut)
 
 
 async def start(dut: Dut) -> None:
@@ -41,8 +41,7 @@ async def start(dut: Dut) -> None:
     dut.i_rst.value = 1
     for name in (*MASTER_INPUTS, "i_ready", "i_rdata", "i_rdata_x"):
         getattr(dut, name).value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_rst.value = 0
     await tick(dut)
 

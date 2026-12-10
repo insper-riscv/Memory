@@ -11,9 +11,10 @@ com uma cópia da memória em Python e com o conteúdo guardado no modelo.
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import RisingEdge, Timer
+from cocotb.triggers import Timer
 
 from tests.python.unittests.checks import Prng, check_equal, check_true
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.ram.sdram_helpers import (
     last_word,
@@ -43,12 +44,10 @@ async def start(dut: Dut) -> None:
     cocotb.start_soon(Clock(dut.i_clk, mem_ns(dut), unit="ns").start())
     _set(dut, i_req_tog=0, i_we=0, i_addr=0, i_wdata=0, i_be=0, i_line=0)
     _set(dut, i_wdata_x=0, i_be_x=0, i_dbg_word_addr=0, i_rst=1)
-    for _ in range(4):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 4)
     dut.i_rst.value = 0
     for _ in range(INIT_TIMEOUT):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         if int(dut.o_init_done.value) and int(dut.o_dbg_init_ok.value):
             return
     raise AssertionError("the controller never finished its power-up")
@@ -61,8 +60,7 @@ async def request(dut: Dut, tog: int) -> int:
     """
     dut.i_req_tog.value = tog
     for cycles in range(1, TIMEOUT):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         if int(dut.o_ack_tog.value) == tog:
             return cycles
     raise AssertionError("the acknowledge never came")
@@ -130,8 +128,7 @@ def _split(value: int) -> list[int]:
 async def model_word(dut: Dut, word: int) -> int:
     """Devolve a palavra como guardada no modelo do chip."""
     dut.i_dbg_word_addr.value = word
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     await Timer(1, unit="ns")
     return int(dut.o_dbg_word_data.value)
 
@@ -236,7 +233,11 @@ async def test_refresh_runs_between_accesses(dut: Dut):
 
 async def random_access(req: Requester, rng: Prng) -> None:
     """Faz um acesso aleatório e confere o que uma leitura devolve."""
-    word = 0x005000 + rng.randrange(64)
+    await random_op(req, rng, 0x005000 + rng.randrange(64))
+
+
+async def random_op(req: Requester, rng: Prng, word: int) -> None:
+    """Faz um acesso aleatório à palavra e confere a leitura."""
     choice = rng.randrange(4)
     if choice == 0:
         await req.word(True, word, rng.getrandbits(32), rng.randrange(16))

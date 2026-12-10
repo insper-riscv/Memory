@@ -8,13 +8,14 @@ encerra a simulação).
 
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import cocotb
-from cocotb.triggers import RisingEdge, Timer
+from cocotb.triggers import Timer
 
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
+from tests.python.unittests.violation import MIN_PULSES, Counter
 
 T_ACC, T_PACC, T_OE = 90, 25, 35
 T_WC, T_WP, T_WPH, T_DS, T_AH = 90, 35, 30, 45, 45
@@ -27,28 +28,6 @@ SECTOR = 4096
 def pattern(addr: int) -> int:
     """Retorna o byte inicial do chip em um endereço de byte."""
     return ((((addr * 0x9E3779B1) & MASK32) ^ 0x5A5A1234) >> 24) & 0xFF
-
-
-# Pulsos de o_violation esperados quando uma regra de tempo é violada.
-MIN_PULSES = 2
-
-
-@dataclass(eq=False)
-class Counter:
-    """Conta os pulsos de o_violation, observando-os desde a criação."""
-
-    dut: Dut
-    count: int = field(init=False, default=0)
-
-    def __post_init__(self) -> None:
-        """Começa a vigiar os pulsos."""
-        cocotb.start_soon(self._watch(self.dut))
-
-    async def _watch(self, dut: Dut) -> None:
-        """Conta cada borda de subida."""
-        while True:
-            await RisingEdge(dut.o_violation)
-            self.count += 1
 
 
 async def idle(dut: Dut):

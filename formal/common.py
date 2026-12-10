@@ -408,6 +408,11 @@ def write_exposed(
     temp.replace(path)
 
 
+def synchronizer_copy(synchronizer: Path, name: str) -> Path:
+    """Copia o sincronizador sem o atributo, para este netlist."""
+    return Path(formal_vhdl(synchronizer, f"synchronizer_{name}"))
+
+
 def formal_vhdl(vhdl: Path, name: str) -> str:
     """Grava a cópia do VHDL sem o atributo ``altera_attribute``.
 
@@ -525,6 +530,18 @@ class Mutant:
     depth: str
     defines: str = ""
     variant: str = ""
+
+
+def fill_word_swapped(depth: str, defines: str = "") -> Mutant:
+    """O defeito que troca as palavras 1 e 2 do preenchimento."""
+    return Mutant(
+        "fill_word_swapped",
+        's/i_d_rdata_x(XLEN - 1 downto 0)[[:space:]]*when cnt = "01" '
+        'else/i_d_rdata_x(2 * XLEN - 1 downto XLEN) when cnt = "01" '
+        "else/",
+        depth,
+        defines,
+    )
 
 
 @dataclass

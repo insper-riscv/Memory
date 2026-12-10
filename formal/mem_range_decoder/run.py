@@ -290,6 +290,12 @@ def check_results() -> None:
         BLOCK.check(f"mutant {name} is caught", "FAIL", f"mut_{name}")
 
 
+def start_all() -> None:
+    """Começa as provas e os mutantes da decodificação de faixas."""
+    start_proofs()
+    start_mutants()
+
+
 def main() -> int:
     """Roda o bloco inteiro e devolve o código de saída."""
     common.leave_virtualenv()
@@ -300,11 +306,7 @@ def main() -> int:
         for variant, name, _defines, _suffix in PROOFS:
             netlist(SRC, name, variant)
 
-    def start() -> None:
-        start_proofs()
-        start_mutants()
-
-    return common.run_block(BLOCK, build, start, check_results)
+    return common.run_block(BLOCK, build, start_all, check_results)
 
 
 if __name__ == "__main__":

@@ -22,16 +22,8 @@ entity sdram_dcache_system is
         scratch_kib    : natural := 0;
         -- Base em KiB da memória interna.
         scratch_base_kib : natural := 0;
-        -- Palavras de cada linha da cache de dados e do caminho até o controlador (4 ou 8).
-        line_words     : positive range 4 to 8 := 4;
         -- Clocks de um acerto da cache de dados (1 ou 2).
         hit_latency    : natural range 1 to 2 := 2;
-        -- Tamanho da cache de dados em bits.
-        size_bits      : positive := 32768;
-        -- Largura do barramento de dados DQ do chip, em bits (16 ou 32).
-        dq_width       : natural := 16;
-        -- Latência CAS do controlador e do modelo do chip.
-        cas_ck         : natural := CAS_LATENCY;
         -- Período do clock em picossegundos.
         tck_ps         : natural := T_CK_PS;
         -- Ciclos de espera após a energização antes do primeiro comando.
@@ -79,13 +71,13 @@ entity sdram_dcache_system is
         -- A inicialização da SDRAM terminou ('1').
         o_init_done     : out   std_logic;
         -- Endereço de palavra lido diretamente do modelo do chip, para depuração.
-        i_dbg_word_addr : in    std_logic_vector(23 + dq_width / 32 downto 0);
+        i_dbg_word_addr : in    std_logic_vector(23 downto 0);
         -- Palavra do modelo do chip no endereço de dbg_word_addr.
         o_dbg_word_data : out   std_logic_vector(31 downto 0);
         -- Pulso que inverte um bit de uma palavra armazenada, para provar que uma verificação nota a corrupção.
         i_dbg_flip      : in    std_logic;
         -- Endereço de palavra cujo bit é invertido.
-        i_dbg_flip_addr : in    std_logic_vector(23 + dq_width / 32 downto 0);
+        i_dbg_flip_addr : in    std_logic_vector(23 downto 0);
         -- Posição do bit invertido na palavra.
         i_dbg_flip_bit  : in    std_logic_vector(4 downto 0);
         -- Contagem de comandos AUTO REFRESH recebidos pelo chip.
@@ -121,12 +113,6 @@ architecture rtl of sdram_dcache_system is
     signal d_wdx     : std_logic_vector(95 downto 0);
     -- Lado da memória da cache: palavras 1 a 3 da leitura de linha.
     signal d_rdx     : std_logic_vector(95 downto 0);
-    -- Lado da memória da cache: acesso de linha larga.
-    signal d_wide    : std_logic;
-    -- Lado da memória da cache: palavras 4 a 7 da escrita de linha larga.
-    signal d_wdy     : std_logic_vector(127 downto 0);
-    -- Lado da memória da cache: palavras 4 a 7 da leitura de linha larga.
-    signal d_rdy     : std_logic_vector(127 downto 0);
 
     -- Barramento AXI4, canal de endereço de escrita: validade da transferência ('1' = válida).
     signal awvalid : std_logic;
@@ -207,14 +193,6 @@ architecture rtl of sdram_dcache_system is
     signal m_rdx   : std_logic_vector(95 downto 0);
     -- Lado da palavra da ponte escrava AXI4: habilita de bytes das palavras 1 a 3.
     signal m_bex   : std_logic_vector(11 downto 0);
-    -- Lado da palavra da ponte escrava AXI4: acesso de linha larga.
-    signal m_wide  : std_logic;
-    -- Lado da palavra da ponte escrava AXI4: palavras 4 a 7 da escrita de linha larga.
-    signal m_wdy   : std_logic_vector(127 downto 0);
-    -- Lado da palavra da ponte escrava AXI4: palavras 4 a 7 da leitura de linha larga.
-    signal m_rdy   : std_logic_vector(127 downto 0);
-    -- Lado da palavra da ponte escrava AXI4: habilita de bytes das palavras 4 a 7.
-    signal m_bey   : std_logic_vector(15 downto 0);
 
 begin
 
@@ -224,8 +202,6 @@ begin
             write_buffer  => write_buffer,
             scratch_kib   => scratch_kib,
             scratch_base_kib => scratch_base_kib,
-            size_bits     => size_bits,
-            line_words    => line_words,
             hit_latency   => hit_latency
         )
         port map (
@@ -254,16 +230,10 @@ begin
             i_d_rdata     => d_rdata,
             o_d_line      => d_line,
             o_d_wdata_x   => d_wdx,
-            i_d_rdata_x   => d_rdx,
-            o_d_line_wide => d_wide,
-            o_d_wdata_y   => d_wdy,
-            i_d_rdata_y   => d_rdy
+            i_d_rdata_x   => d_rdx
         );
 
     inst_master : entity work.axi_master_bridge
-        generic map (
-            line_words => line_words
-        )
         port map (
             i_clk         => i_clk_cpu,
             i_rst         => i_rst_cpu,
@@ -279,10 +249,6 @@ begin
             i_wdata_x     => d_wdx,
             i_byteena_x   => (others => '1'),
             o_rdata_x     => d_rdx,
-            i_line_wide   => d_wide,
-            i_wdata_y     => d_wdy,
-            i_byteena_y   => (others => '1'),
-            o_rdata_y     => d_rdy,
             o_err         => d_err,
             o_m_awvalid   => awvalid,
             i_m_awready   => awready,
@@ -314,9 +280,6 @@ begin
         );
 
     inst_slave : entity work.axi_slave_word_bridge
-        generic map (
-            line_words => line_words
-        )
         port map (
             i_clk         => i_clk_cpu,
             i_rst         => i_rst_cpu,
@@ -356,17 +319,12 @@ begin
             o_line        => m_line,
             o_wdata_x     => m_wdx,
             o_byteena_x   => m_bex,
-            i_rdata_x     => m_rdx,
-            o_line_wide   => m_wide,
-            o_wdata_y     => m_wdy,
-            o_byteena_y   => m_bey,
-            i_rdata_y     => m_rdy
+            i_rdata_x     => m_rdx
         );
 
     inst_sdram : entity work.sdram_system
         generic map (
-            tck_ps => tck_ps, init_cycles => init_cycles, refresh_cycles => refresh_cycles,
-            line_words => line_words, dq_width => dq_width, cas_ck => cas_ck
+            tck_ps => tck_ps, init_cycles => init_cycles, refresh_cycles => refresh_cycles
         )
         port map (
             i_clk_mem       => i_clk_mem,
@@ -385,10 +343,6 @@ begin
             i_wdata_x       => m_wdx,
             i_byteena_x     => m_bex,
             o_rdata_x       => m_rdx,
-            i_line_wide     => m_wide,
-            i_wdata_y       => m_wdy,
-            i_byteena_y     => m_bey,
-            o_rdata_y       => m_rdy,
             o_init_done     => o_init_done,
             i_dbg_word_addr => i_dbg_word_addr,
             o_dbg_word_data => o_dbg_word_data,
