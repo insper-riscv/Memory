@@ -13,6 +13,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, Timer
 
 from tests.python.unittests.checks import check_equal, check_true
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 
 READ_PHASE = 2  # Fase do autoteste que lê de volta.
@@ -32,8 +33,7 @@ async def start(dut: Dut):
     dut.i_dbg_flip_addr.value = 0
     dut.i_dbg_flip_bit.value = 0
     cocotb.start_soon(Clock(dut.i_clk, 7, unit="ns").start())
-    for _ in range(6):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 6)
     dut.i_rst.value = 0
     for _ in range(40_000):  # 200 us de espera da energização.
         await RisingEdge(dut.i_clk)
@@ -43,8 +43,7 @@ async def start(dut: Dut):
         raise AssertionError(
             "the controller never finished its power-up sequence"
         )
-    for _ in range(4):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 4)
 
 
 async def run(
@@ -59,12 +58,10 @@ async def run(
     """
     dut.i_mode.value = mode
     dut.i_start.value = 1
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_start.value = 0
     for _ in range(limit):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         if on_phase:
             await on_phase(int(dut.o_phase.value))
         if int(dut.o_done.value) and not int(dut.o_busy.value):

@@ -7,38 +7,16 @@ quebrada (o modelo roda aqui com abort_on_violation falso, para o teste
 poder ver o pulso).
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import cocotb
-from cocotb.triggers import RisingEdge, Timer
+from cocotb.triggers import Timer
 
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
+from tests.python.unittests.violation import MIN_PULSES, Counter
 
 T_AA, T_RC, T_WC, T_SCE, T_AW, T_PWE, T_SD = 10, 10, 10, 8, 8, 8, 6
-# Pulsos de o_violation esperados quando uma regra de tempo é violada.
-MIN_PULSES = 2
-
-
-@dataclass(eq=False)
-class Counter:
-    """Conta os pulsos de o_violation.
-
-    Começa a vigiar os pulsos.
-    """
-
-    dut: Dut
-    count: int = field(init=False, default=0)
-
-    def __post_init__(self) -> None:
-        """Começa a vigiar os pulsos."""
-        cocotb.start_soon(self._watch(self.dut))
-
-    async def _watch(self, dut: Dut) -> None:
-        """Conta cada borda de subida."""
-        while True:
-            await RisingEdge(dut.o_violation)
-            self.count += 1
 
 
 async def idle(dut: Dut):

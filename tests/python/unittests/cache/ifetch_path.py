@@ -8,6 +8,15 @@ o chip, com o chip a 24 ciclos da primeira palavra e 4 entre palavras.
 import cocotb
 from cocotb.triggers import RisingEdge, Timer
 
+from tests.python.unittests.cache.fetch_port import (
+    BRequestOptions,
+    b_request,
+    check_steered,
+    sdram_side_seen,
+)
+from tests.python.unittests.cache.fetch_port import (
+    fetch_early as fetch,
+)
 from tests.python.unittests.cache.flash_path import (
     FLASH,
     SDRAM,
@@ -15,27 +24,12 @@ from tests.python.unittests.cache.flash_path import (
     word,
 )
 from tests.python.unittests.checks import check_equal, check_true, log_info
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 
 FIRST_LATENCY = 24  # Ciclos até a primeira palavra do chip
 NEXT_LATENCY = 4  # Ciclos entre duas palavras de uma linha do chip
 LINE_WORDS = 4
-
-
-async def fetch(dut: Dut, addr: int, timeout: int = 400):
-    """Segura o addr até o ready, como faz o núcleo.
-
-    Devolve (dado, ciclos esperados).
-
-    """
-    dut.i_addr.value = addr
-    dut.i_sel.value = 1
-    for n in range(timeout):
-        await Timer(1, unit="ns")
-        if int(dut.o_ready.value) == 1:
-            return int(dut.o_data.value), n
-        await RisingEdge(dut.i_clk)
-    raise AssertionError(f"no instruction for {addr:#x}")
 
 
 async def run_trace(dut: Dut, trace: list[int]):
@@ -55,23 +49,12 @@ async def run_trace(dut: Dut, trace: list[int]):
     return total
 
 
-async def b_request(dut: Dut, addr: int, timeout: int = 400):
+async def b_line(dut: Dut, addr: int):
     """Lê uma linha na porta B e a devolve como quatro palavras."""
-    dut.i_b_addr.value = addr
-    dut.i_b_rden.value = 1
-    dut.i_b_line.value = 1
-    for _ in range(timeout):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
-        if int(dut.o_b_ready.value) == 1:
-            r, rx = int(dut.o_b_rdata.value), int(dut.o_b_rdata_x.value)
-            dut.i_b_advance.value = 1
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
-            dut.i_b_rden.value = 0
-            dut.i_b_advance.value = 0
-            return [r] + [(rx >> (32 * i)) & 0xFFFFFFFF for i in range(3)]
-    raise AssertionError(f"no ready for B at {addr:#x}")
+    r, rx, _ = await b_request(
+        dut, addr, options=BRequestOptions(rd=1, line=1)
+    )
+    return [r] + [(rx >> (32 * i)) & 0xFFFFFFFF for i in range(3)]
 
 
 async def pulse_invalidate(dut: Dut):
@@ -144,15 +127,13 @@ async def test_the_pc_holds_while_ready_is_low(dut: Dut):
     dut.i_sel.value = 1
     low = 0
     for _ in range(FIRST_LATENCY // 2):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         low += 1 - int(dut.o_ready.value)
     check_equal(low, FIRST_LATENCY // 2)
     data, _ = await fetch(dut, a)
     check_equal(data, word(a))
     for _ in range(30):  # O núcleo para em outro ponto e nada muda
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         check_equal(int(dut.o_ready.value), 1)
         check_equal(int(dut.o_data.value), word(a))
     check_equal(chip_requests(dut), 1)
@@ -179,8 +160,7 @@ async def test_fence_i_during_the_wait_drops_the_arriving_word(dut: Dut):
     await start(dut)
     a = FLASH + 0xE00
     dut.i_addr.value = a
-    for _ in range(10):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 10)
     await pulse_invalidate(dut)
     data, _ = await fetch(dut, a)
     check_equal(data, word(a))
@@ -191,7 +171,7 @@ async def test_fence_i_during_the_wait_drops_the_arriving_word(dut: Dut):
 async def test_the_data_master_shares_the_chip(dut: Dut):
     """Verifica que a leitura da porta B e a busca recebem o seu."""
     await start(dut)
-    b = cocotb.start_soon(b_request(dut, FLASH + 0x800))
+    b = cocotb.start_soon(b_line(dut, FLASH + 0x800))
     data, _ = await fetch(dut, FLASH + 0x100)
     got = await b
     check_equal(data, word(FLASH + 0x100))
@@ -203,12 +183,5 @@ async def test_the_data_master_shares_the_chip(dut: Dut):
 async def test_a_sdram_address_goes_to_the_sdram_side(dut: Dut):
     """Verifica que a região do endereço escolhe o lado."""
     await start(dut)
-    dut.i_addr.value = SDRAM + 0x40
-    dut.i_sel.value = 1
-    seen = 0
-    for _ in range(30):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
-        seen |= int(dut.o_si_rden.value)
-    check_equal(seen, 1, "the fetch has to be steered to the SDRAM side")
+    check_steered(await sdram_side_seen(dut, SDRAM + 0x40))
     check_equal(chip_requests(dut), 0)

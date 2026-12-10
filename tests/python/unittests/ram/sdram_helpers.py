@@ -238,3 +238,19 @@ async def line_access(
         (x >> 32) & 0xFFFFFFFF,
         x >> 64,
     ], cycles
+
+
+def controller_request(dut: Dut) -> tuple[int, int, int, int, int]:
+    """O pedido visto pelo controlador: (we, addr, wdata, be, line)."""
+    return (
+        int(dut.o_c_we.value),
+        int(dut.o_c_addr.value),
+        int(dut.o_c_wdata.value),
+        int(dut.o_c_be.value),
+        int(dut.o_c_line.value),
+    )
+
+
+def controller_request_x(dut: Dut) -> tuple[int, int, int, int, int, int]:
+    """Como controller_request, com o wdata_x ao fim."""
+    return (*controller_request(dut), int(dut.o_c_wdata_x.value))

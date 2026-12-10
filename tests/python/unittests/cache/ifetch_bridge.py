@@ -7,90 +7,32 @@ latência uma vez por linha.
 
 """
 
-from dataclasses import dataclass, field
-
 import cocotb
 from cocotb.triggers import RisingEdge, Timer
 
+from tests.python.unittests.cache.fetch_port import fetch_early as fetch
+from tests.python.unittests.cache.line_memory import (
+    LAT,
+    LineMemory,
+    fetch_run,
+    word,
+)
 from tests.python.unittests.checks import check_equal, check_true
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.startup import fetch_idle, reset
 
 BASE = 0x40000000
 FLASH = 0x20000000
-LAT = 5
 LINE_BYTES = 16
-
-
-def word(addr: int, version: int = 0) -> int:
-    """Devolve o conteúdo do modelo de memória em um endereço."""
-    return ((addr * 2654435761) ^ (0xA5A50000 + version)) & 0xFFFFFFFF
-
-
-@dataclass(eq=False)
-class Memory:
-    """Responde a cada pedido após uma latência e os registra.
-
-    O modelo se liga ao DUT.
-    """
-
-    dut: Dut
-    latency: int = LAT
-    version: int = field(init=False, default=0)
-    requests: list[int] = field(init=False, default_factory=list[int])
-    lines: list[int] = field(init=False, default_factory=list[int])
-    misses: int = field(init=False, default=0)
-
-    async def run(self):
-        """Dirige o lado escravo da porta, ciclo a ciclo."""
-        dut = self.dut
-        dut.i_d_ready.value = 0
-        while True:
-            await RisingEdge(dut.i_clk)
-            self.misses += int(dut.o_miss.value)
-            if int(dut.o_d_rden.value) == 1:
-                addr = int(dut.o_d_addr.value)
-                line = int(dut.o_d_line.value)
-                self.requests.append(addr)
-                self.lines.append(line)
-                for _ in range(self.latency):
-                    await RisingEdge(dut.i_clk)
-                    # O pedido é mantido até ser respondido.
-                    check_equal(int(dut.o_d_rden.value), 1)
-                    check_equal(int(dut.o_d_addr.value), addr)
-                words = [word(addr + 4 * i, self.version) for i in range(4)]
-                dut.i_d_rdata.value = words[0]
-                dut.i_d_rdata_x.value = (
-                    words[1] | (words[2] << 32) | (words[3] << 64)
-                )
-                dut.i_d_ready.value = 1
-                await RisingEdge(dut.i_clk)
-                check_equal(int(dut.o_d_advance.value), 1)
-                dut.i_d_ready.value = 0
 
 
 async def start(dut: Dut):
     """Inicia o clock e reinicia o DUT."""
     await reset(dut, fetch_idle(BASE))
-    mem = Memory(dut)
+    mem = LineMemory(dut, strict=True)
     cocotb.start_soon(mem.run())
     return mem
-
-
-async def fetch(dut: Dut, addr: int, timeout: int = 200):
-    """Segura o addr até o ready, como faz o núcleo.
-
-    Devolve (dado, ciclos esperados).
-
-    """
-    dut.i_addr.value = addr
-    dut.i_sel.value = 1
-    for n in range(timeout):
-        await Timer(1, unit="ns")
-        if int(dut.o_ready.value) == 1:
-            return int(dut.o_data.value), n
-        await RisingEdge(dut.i_clk)
-    raise AssertionError(f"no ready for {addr:#x} after {timeout} clocks")
 
 
 async def pulse_invalidate(dut: Dut):
@@ -121,10 +63,7 @@ async def test_miss_then_hits_in_the_line(dut: Dut):
 async def test_sequential_code_across_lines(dut: Dut):
     """Verifica que o código sequencial pede 1 linha por 4 palavras."""
     mem = await start(dut)
-    for i in range(64):
-        a = BASE + 4 * i
-        data, _ = await fetch(dut, a)
-        check_equal(data, word(a), f"{a:#x}")
+    await fetch_run(dut, BASE, 64)
     check_equal(mem.requests, [BASE + 16 * k for k in range(16)])
 
 
@@ -146,8 +85,7 @@ async def test_a_held_address_makes_no_new_request(dut: Dut):
     a = BASE + 0x340
     await fetch(dut, a)
     for _ in range(50):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         check_equal(int(dut.o_ready.value), 1)
         check_equal(int(dut.o_data.value), word(a))
     check_equal(len(mem.requests), 1)
@@ -182,8 +120,7 @@ async def test_not_selected_never_ready_or_requests(dut: Dut):
     dut.i_sel.value = 0
     asked = 0
     for _ in range(40):
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         asked |= int(dut.o_d_rden.value) | int(dut.o_ready.value)
     check_equal(asked, 0)
     check_equal(mem.requests, [])
@@ -227,8 +164,7 @@ async def test_address_change_during_a_request(dut: Dut):
     mem = await start(dut)
     a, b = BASE + 0x500, BASE + 0x900
     dut.i_addr.value = a
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     data, _ = await fetch(dut, b)
     check_equal(data, word(b))
     check_equal(mem.requests, [a, b])

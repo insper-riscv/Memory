@@ -9,7 +9,7 @@ import cocotb
 
 from tests.python.unittests.cache.mem_region_router import (
     RequestOptions,
-    line_words,
+    check_flash_line,
     request,
     start,
 )
@@ -25,13 +25,7 @@ SDRAM = 0x10000
 @cocotb.test()
 async def test_line_read_inside_the_region_reaches_the_flash(dut: Dut):
     """Verifica que uma leitura dentro da região vai à FLASH."""
-    s, f = await start(dut)
-    r, rx, _ = await request(
-        dut, FLASH + 0x400, options=RequestOptions(rd=1, line=1)
-    )
-    got = [r, rx & 0xFFFFFFFF, (rx >> 32) & 0xFFFFFFFF, rx >> 64]
-    check_equal(got, line_words(0x22220000, FLASH + 0x400))
-    check_true(len(f.requests) == 1 and s.requests == [])
+    await check_flash_line(dut, FLASH)
 
 
 @cocotb.test()

@@ -58,7 +58,7 @@ main() {
     "s/ and i_s_awvalid = '0' else '0';/ else '0';/"
   start_mutant aw_twice \
     "s/awr[[:space:]]*<= '1' when st = ST_IDLE else '0';/awr <= '1';/"
-  expr="s/(fast_l = '1' and k = last_k) or (fast_l = '0' and left_l = 0)) "
+  expr="s/(fast_l = '1' and k = 3) or (fast_l = '0' and left_l = 0)) "
   expr+="else '0'/(fast_l = '1' and k = 2) or (fast_l = '0' and left_l = 0)) "
   expr+="else '0'/"
   start_mutant rlast_early "${expr}"

@@ -101,10 +101,6 @@ No topo de simulação do subsistema o árbitro liga os blocos abaixo, todos no 
 
 As propriedades formais tratam as palavras 0 (`we`, endereço, dado, habilita e dado lido). Os barramentos extras de linha são entradas livres sem propriedade própria. Os testes de simulação do subsistema não dirigem o mestre I, e ele é coberto pela prova formal.
 
-## 6. Linha larga de oito palavras
-
-O generic `line_words` (4 ou 8, padrão 4) habilita o pedido de linha larga de oito palavras alinhadas em 32 bytes, pedido por `line` junto com `line_wide`, com as palavras 4 a 7 nos sinais `_y` (128 bits de dado e 16 de habilita de bytes, a palavra 4 nos bits mais baixos). Com `line_words` igual a 4, nenhum registrador nem lógica dos sinais `_y` é gerado e o comportamento é o de sempre. Só o mestre A (a ponte de dados) pede a linha larga (`i_a_line_wide`, `i_a_wdata_y`, `i_a_be_y`, `o_a_rdata_y`); os mestres I e B nunca a pedem, e o árbitro repassa `o_c_line_wide`, `o_c_wdata_y`, `o_c_be_y` e `i_c_rdata_y` ao controlador.
-
 ---
 
 Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

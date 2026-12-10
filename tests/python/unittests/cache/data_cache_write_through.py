@@ -13,15 +13,16 @@ import cocotb
 
 from tests.python.unittests.cache.data_cache import (
     SAME_INDEX,
+    TRAFFIC_BASE,
     Mirror,
     begin,
 )
 from tests.python.unittests.checks import Prng, check_equal, check_true
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.ram.sdram_helpers import model_word
+from tests.python.unittests.traffic import conflict_words, random_step
 
 HIT_CLOCKS = 3  # Ciclos de um acerto da cache, no máximo
-HALF = 0.5  # Probabilidade das escolhas aleatórias
 FLUSH_EVERY = 25  # Acessos entre duas conferências do chip
 
 
@@ -78,28 +79,9 @@ async def test_random_traffic_keeps_the_chip_current(dut: Dut):
     await begin(dut)
     m = Mirror(dut)
     rng = Prng(11)
-    base = [
-        0x000010,
-        0x000011,
-        0x000012,
-        0x000013,
-        0x0003FF,
-        0x000400,
-        0x000FFF,
-    ]
-    words: list[int] = []
-    for b in base:
-        words += [b, b + SAME_INDEX, b + 3 * SAME_INDEX]
+    words = conflict_words(TRAFFIC_BASE, SAME_INDEX)
     for i in range(300):
-        w = rng.choice(words)
-        if rng.random() < HALF:
-            await m.write(
-                w,
-                rng.getrandbits(32),
-                rng.choice([0xF, 0xF, 0x3, 0xC, 0x1, 0x8, 0x5]),
-            )
-        else:
-            await m.read(w, hold=rng.choice([0, 0, 2]))
+        await random_step(m, rng, words, (0, 0, 2))
         if i % FLUSH_EVERY == FLUSH_EVERY - 1:
             await m.check_chip()  # Sem flush, pois o chip já está atualizado
     await m.check_chip()

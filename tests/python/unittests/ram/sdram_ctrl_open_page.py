@@ -15,7 +15,6 @@ import re
 from pathlib import Path
 
 import cocotb
-from cocotb.triggers import RisingEdge
 
 from tests.python.unittests.checks import (
     Prng,
@@ -23,11 +22,13 @@ from tests.python.unittests.checks import (
     check_true,
     log_info,
 )
+from tests.python.unittests.clocking import wait_clocks
 from tests.python.unittests.dut import Dut
 from tests.python.unittests.ram.sdram_ctrl import (
     LINE,
     Requester,
     model_word,
+    random_op,
     start,
 )
 from tests.python.unittests.ram.sdram_helpers import addr_bits, mem_ns
@@ -66,8 +67,7 @@ def address(dut: Dut, row: int, bank: int, col: int) -> int:
 
 async def idle(dut: Dut, clocks: int) -> None:
     """Let the requester stay quiet for some clocks."""
-    for _ in range(clocks):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, clocks)
 
 
 @cocotb.test()
@@ -233,18 +233,7 @@ async def random_access(dut: Dut, req: Requester, rng: Prng) -> None:
     row = rng.randrange(ROWS_IN_RANDOM)
     bank = rng.randrange(BANKS)
     word = address(dut, 200 + row, bank, rng.randrange(8))
-    choice = rng.randrange(4)
-    if choice == 0:
-        await req.word(True, word, rng.getrandbits(32), rng.randrange(16))
-    elif choice == 1:
-        got = await req.word(False, word)
-        check_equal(got, req.memory.get(word, 0), f"word 0x{word:06X}")
-    elif choice == 2:  # noqa: PLR2004
-        await req.line(True, word, [rng.getrandbits(32) for _ in range(LINE)])
-    else:
-        base = word & ~3
-        want = [req.memory.get(base + i, 0) for i in range(LINE)]
-        check_equal(await req.line(False, base), want, f"0x{base:06X}")
+    await random_op(req, rng, word)
 
 
 @cocotb.test()

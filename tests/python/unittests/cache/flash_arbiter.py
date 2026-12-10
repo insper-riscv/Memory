@@ -8,9 +8,10 @@ from dataclasses import dataclass, field
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import RisingEdge, Timer
+from cocotb.triggers import RisingEdge
 
 from tests.python.unittests.checks import check_equal
+from tests.python.unittests.clocking import settle, wait_clocks
 from tests.python.unittests.dut import Dut
 
 LAT = 4
@@ -73,8 +74,7 @@ async def start(dut: Dut):
     dut.i_rdata_x.value = 0
     dut.i_rdata.value = 0
     dut.i_ready.value = 0
-    for _ in range(3):
-        await RisingEdge(dut.i_clk)
+    await wait_clocks(dut, 3)
     dut.i_rst.value = 0
     chip = Chip(dut)
     cocotb.start_soon(chip.run())
@@ -115,14 +115,12 @@ async def master(
     rden.value = 1
     clocks = 0
     while True:
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
+        await settle(dut)
         clocks += 1
         if int(ready.value) == 1:
             results.append((who, addr, int(rdata.value), clocks))
             adv.value = 1
-            await RisingEdge(dut.i_clk)
-            await Timer(1, unit="ns")
+            await settle(dut)
             rden.value = 0
             adv.value = 0
             for _ in range(options.hold_after):

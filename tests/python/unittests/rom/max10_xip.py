@@ -11,21 +11,28 @@ escrita à megafunção.
 """
 
 import cocotb
-from cocotb.triggers import RisingEdge, Timer
+from cocotb.triggers import RisingEdge
 
-from tests.python.unittests.checks import Prng, check_equal, check_true
+from tests.python.unittests.checks import check_equal, check_true
+from tests.python.unittests.clocking import settle
 from tests.python.unittests.dut import Dut
-from tests.python.unittests.flashface import read, start
+from tests.python.unittests.flashface import (
+    LINE,
+    WORD,
+    check_lines,
+    check_random,
+    check_unaligned,
+    check_zero_answer,
+    generic,
+    read,
+    release,
+    request_outside,
+    start,
+)
 from tests.python.unittests.regbus import clear_flags, reg_write, wait_done
 
 ADDRESS, DATA, COMMAND = 2, 3, 5
 WRITE, ENABLE = 2, 4
-WORD, LINE = 0, 1
-
-
-def generic(dut: Dut, name: str) -> int:
-    """Retorna um generic inteiro do projeto."""
-    return int(getattr(dut, name).value)
 
 
 def content(word: int) -> int:
@@ -85,36 +92,20 @@ async def test_line_reads_four_words_aligned_to_the_line(dut: Dut):
     """Verifica que a linha começa no endereço alinhado a 16 bytes."""
     await prepare(dut)
     window = generic(dut, "window_bytes")
-    for addr in (0, 0x10, window - 16):
-        words, _ = await read(dut, addr, LINE)
-        check_equal(words, expected(dut, addr, LINE), f"line {addr:#x}")
-    words, _ = await read(dut, 0x4C, LINE)
-    check_equal(words, expected(dut, 0x40, LINE), "unaligned line address")
-    words, _ = await read(dut, 0x4E, WORD)
-    check_equal(words, expected(dut, 0x4C, WORD), "unaligned word address")
+    await check_lines(dut, expected, (0, 0x10, window - 16))
+    await check_unaligned(dut, expected)
 
 
 @cocotb.test()
 async def test_read_outside_the_window_is_zero(dut: Dut):
     """Verifica que ler além da janela devolve zero de imediato."""
     await prepare(dut)
-    window = generic(dut, "window_bytes")
     for line in (WORD, LINE):
-        dut.i_addr.value = window
-        dut.i_line.value = line
-        dut.i_rden.value = 1
+        request_outside(dut, line)
         await RisingEdge(dut.i_clk)
-        await RisingEdge(dut.i_clk)
-        await Timer(1, unit="ns")
-        check_equal(int(dut.o_ready.value), 1, "answers at once")
-        check_equal(int(dut.o_rdata.value), 0, "word 0 is zero")
-        if line:
-            check_equal(int(dut.o_rdata_x.value), 0, "words 1 to 3 are zero")
-        dut.i_rden.value = 0
-        dut.i_advance.value = 1
-        await RisingEdge(dut.i_clk)
-        dut.i_advance.value = 0
-        await Timer(1, unit="ns")
+        await settle(dut)
+        check_zero_answer(dut, line)
+        await release(dut)
     words, _ = await read(dut, 0, LINE)
     check_equal(words, expected(dut, 0, LINE), "the next read is normal")
 
@@ -133,10 +124,4 @@ async def test_line_takes_four_reads_of_the_megafunction(dut: Dut):
 async def test_random_requests(dut: Dut):
     """Verifica uma sequência de leituras de palavra e linha."""
     await prepare(dut)
-    rng = Prng(0xC0DE)
-    window = generic(dut, "window_bytes")
-    for _ in range(24):
-        addr = rng.randrange(window)
-        line = rng.randrange(2)
-        words, _ = await read(dut, addr, line)
-        check_equal(words, expected(dut, addr, line), f"{addr:#x} {line}")
+    await check_random(dut, expected, 0xC0DE)

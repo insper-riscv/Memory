@@ -135,14 +135,7 @@ MUTANTS = (
             "28",
             "",
         ),
-        common.Mutant(
-            "fill_word_swapped",
-            's/i_d_rdata_x(XLEN - 1 downto 0)[[:space:]]*when cnt = "01" '
-            'else/i_d_rdata_x(2 * XLEN - 1 downto XLEN) when cnt = "01" '
-            "else/",
-            "28",
-            "",
-        ),
+        common.fill_word_swapped("28"),
         common.Mutant(
             "hit_without_sel",
             "s/early_ok  <= sel_eff and (not blocked) when/early_ok  <= "
