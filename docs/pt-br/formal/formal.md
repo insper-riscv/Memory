@@ -43,6 +43,7 @@ A prova por indução não tem limite de profundidade. A verificação limitada 
 | O limite de 19 clocks | O limite de 20 é o menor que vale | Falha, como exigido |
 | Um mutante que devolve o dado de leitura errado a A | As propriedades detectam uma resposta errada | Pego |
 | Um mutante que responde sem esperar o controlador | As propriedades detectam uma resposta prematura | Pego |
+| Um mutante que devolve o dado de leitura errado à ponte de instruções | As propriedades detectam uma resposta errada | Pego |
 
 ## 6. O que a prova não cobre
 
@@ -55,7 +56,7 @@ A prova por indução não tem limite de profundidade. A verificação limitada 
 
 ```bash
 bash formal/run.sh                         # o árbitro sozinho
-make formal                                # o árbitro e as pontes mestre e escrava AXI, de uma vez
+make formal                                # as provas de todos os blocos, de uma vez
 make formal FORMAL_ENGINE=yices            # o mesmo, com outro motor
 uv run --script formal/check_aggregate.py  # os testes da agregação da seção 9
 ```
@@ -64,7 +65,7 @@ Precisa de `ghdl`, `yosys`, `sby`, `uv` e do solver do motor, todos na imagem de
 
 ## 8. Execução em paralelo e vereditos
 
-As provas de um script são independentes, então rodam lado a lado, e o `make formal` também roda os três blocos lado a lado. No máximo `FORMAL_JOBS` provas rodam ao mesmo tempo (padrão: o número de núcleos, até 8), divididas entre todos os blocos. Os resultados são impressos numa ordem fixa, qualquer que seja a ordem em que as provas terminam.
+As provas de um script são independentes, então rodam lado a lado, e o `make formal` também roda os blocos lado a lado. No máximo `FORMAL_JOBS` provas rodam ao mesmo tempo (padrão: o número de núcleos, até 8), divididas entre todos os blocos. Os resultados são impressos numa ordem fixa, qualquer que seja a ordem em que as provas terminam.
 
 O SymbiYosys termina com um código que distingue um veredito de uma falha da ferramenta:
 

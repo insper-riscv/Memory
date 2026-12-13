@@ -43,6 +43,7 @@ The proof by induction has no depth limit. The bounded check covers every run of
 | the bound of 19 clocks | the bound of 20 is the smallest that holds | fails, as required |
 | a mutant that returns the wrong read data to A | the properties detect a wrong answer | caught |
 | a mutant that answers without waiting for the controller | the properties detect a premature answer | caught |
+| a mutant that returns the wrong read data to the instruction bridge | the properties detect a wrong answer | caught |
 
 ## 6. What the proof does not cover
 
@@ -55,7 +56,7 @@ The proof by induction has no depth limit. The bounded check covers every run of
 
 ```bash
 bash formal/run.sh                         # the arbiter alone
-make formal                                # the arbiter and the AXI master and slave bridges, at once
+make formal                                # the proofs of every block, at once
 make formal FORMAL_ENGINE=yices            # the same, with another engine
 uv run --script formal/check_aggregate.py  # the tests of the aggregation of section 9
 ```
@@ -64,7 +65,7 @@ It needs `ghdl`, `yosys`, `sby`, `uv` and the solver of the engine, all in the t
 
 ## 8. Parallel execution and verdicts
 
-The proofs of a script are independent, so they run side by side, and `make formal` also runs the three blocks side by side. At most `FORMAL_JOBS` proofs run at the same time (default: the number of cores, up to 8), shared by all the blocks. The results are printed in a fixed order, whatever order the proofs end in.
+The proofs of a script are independent, so they run side by side, and `make formal` also runs the blocks side by side. At most `FORMAL_JOBS` proofs run at the same time (default: the number of cores, up to 8), shared by all the blocks. The results are printed in a fixed order, whatever order the proofs end in.
 
 SymbiYosys ends with a code that tells a verdict from a failure of the tool:
 

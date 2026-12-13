@@ -4,13 +4,15 @@ Máquina de contagem de latência dos modelos de memória emulados. Um bloco-fol
 
 ## 1. Função do componente no SoC
 
-O backend emulado de FLASH e de RAM imita o tempo de um dispositivo copiando para o generic `latency` os mesmos $n_{ciclos}$ do catálogo de chips. A contagem desse tempo existe uma só vez, aqui, e três blocos a reutilizam.
+O backend emulado de FLASH e de RAM imita o tempo de um dispositivo copiando para o generic `latency` os mesmos $n_{ciclos}$ do catálogo de chips. A contagem desse tempo existe uma só vez, aqui, e os blocos da tabela a reutilizam.
 
 | Bloco | Contagens |
 | :--- | :--- |
 | [flash_chip](../rom/flash_chip.md) | Uma, carregada com `first_latency` num pedido novo e com `next_latency` entre as palavras de uma linha |
 | [ram_chip](../ram/ram_chip.md) | Uma por porta (dados e instruções), carregadas com `latency` |
 | [onchip_ram_port](../ram/onchip_ram_port.md) | Uma, carregada com `latency` quando o genérico é maior que zero |
+| [sram_ctrl](../ram/sram_ctrl.md) | Uma, carregada com a duração de cada fase do ciclo do chip |
+| [nor_flash_ctrl](../rom/nor_flash_ctrl.md) | Uma, carregada com a duração de cada fase do ciclo do chip e da espera depois de um comando |
 
 ## 2. Interface
 
@@ -51,7 +53,7 @@ O contador guarda as bordas que faltam, contando a atual, e decrementa a cada bo
 | Entrada `LatencyCounter` de `tests/python/tests.json`, módulo `tests.python.unittests.latency.latency_counter` | A borda do fim para todo $N$ de 0 a 39, 100 e 255; silêncio sem carga; carga na borda do fim; carga no meio; reset no meio |
 | Prova formal `formal/latency_counter/run.sh` | Um oráculo escrito nas propriedades diz em que borda cada saída sobe, e a prova por indução (ilimitada, com `max_count` igual a 6) mostra que o contador o segue em qualquer sequência de cargas e resets; cover das situações e sete mutantes do VHDL, todos pegos |
 
-As entradas que exercitam o bloco por dentro dos modelos são as do `flash_chip`, do `ram_chip` e do `onchip_ram_port`.
+As entradas que exercitam o bloco por dentro dos modelos são as dos blocos da seção 1.
 
 ---
 
