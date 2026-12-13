@@ -21,7 +21,7 @@ All hardware code in the project is written and validated under the **IEEE 1076-
 | Language standard | VHDL-2008 (`--std=08`) across all `.vhd` files |
 | Permitted IEEE packages | Only `ieee.std_logic_1164.all` and `ieee.numeric_std.all` |
 | Prohibited packages | `std_logic_arith`, `std_logic_unsigned`, and `std_logic_signed` must never be used |
-| Module instantiation | Direct entity instantiation (`inst_name : entity work.entity_name`) for all project code, without exception and without a `component` declaration. The only exception is the narrow list of vendor primitives with no entity visible to VHDL, defined in `vendor_primitives.yaml` of `riscv-tools`; `altsyncram` and `sld_virtual_jtag` (they require `library altera_mf;`) and `sdram_platform_pll` (no library) use `component`, because Quartus Lite 25.1 rejects direct instantiation of them (error 10481). A generated and documented PLL goes in `tree.vhdl_style.exclude` of `paths.yaml` |
+| Module instantiation | Direct entity instantiation (`inst_name : entity work.entity_name`) for all project code, without exception and without a `component` declaration. The only exception is the narrow list of vendor primitives with no entity visible to VHDL, defined in `vendor_primitives.yaml` of `riscv-tools`; `altsyncram` and `sld_virtual_jtag` (they require `library altera_mf;`) and `sdram_platform_pll` (no library) use `component`, because Quartus Lite 25.1 rejects direct instantiation of them (error 10481). The ROM and SRAM macros of the ASIC `block_ram`, black boxes with no architecture in the project, also take a `component`. A generated and documented PLL and the thin shells of vendor IPs and primitives go in `tree.vhdl_style.exclude` of `paths.yaml` |
 | Port mapping (`port map`) | Always associate by name (`i_port => signal`) and use intermediate signals for logical expressions or dynamic slices, because GHDL requires globally static expressions in port map actuals |
 | Latch prevention | Every signal assigned in a combinational process or conditional assignment must receive an explicit default value across all branches (`else` / `when others =>`) |
 
@@ -64,11 +64,11 @@ The design-for-reuse methodology for hardware blocks follows the book *Reuse Met
 
 ## 2. C Standard and Test Programs
 
-All C code in the project, wherever it lives (test programs, runtime, and platform startup code), is written under the **ISO/IEC 9899:2024 (C23)** standard and compiled with the `-std=c23` flag. C is the language of the programs that exercise the processor, and it is through them that the hardware modules are verified in simulation and on the board.
+All C code in the project, wherever it lives (test programs, runtime, and platform startup code), is written under the **ISO/IEC 9899:2024 (C23)** standard and compiled with the `-std=gnu23` flag. C is the language of the programs that exercise the processor, and it is through them that the hardware modules are verified in simulation and on the board.
 
 | Rule | Specification |
 | :--- | :--- |
-| Language standard | C23 (`-std=c23`) across all `.c` and `.h` files |
+| Language standard | C23 with GCC extensions (`-std=gnu23`) across all `.c` and `.h` files |
 | Compiler extensions | Do not use GNU extensions when the standard has an equivalent |
 | Standard library | picolibc, as provided by the Infra toolchain image |
 
@@ -189,7 +189,7 @@ When adding, renaming, or removing any versioned file, immediately update:
 - `docs/`
 - `README.md`, `README.en.md`, and the affected documentation
 
-The CI runs these checks on every push. On a pull request from someone outside the project, it starts only after a member who can merge approves the run in the pull request page.
+The CI runs these checks on every pull request and on every push to `main`. The `Repository: Version-Bump` job requires a pull request to raise the version of `pyproject.toml` and `uv.lock` above the one on `main`, unless it only changes documentation, CI files or submodule pointers. On a pull request from someone outside the project, it starts only after a member who can merge approves the run in the pull request page.
 
 ---
 
