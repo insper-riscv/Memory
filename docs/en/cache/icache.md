@@ -82,6 +82,8 @@ $$
 \text{o\_ready} = \text{sel\_q} \wedge \neg\text{blocked} \wedge \text{valid\_rd} \wedge (\text{tag\_rd} = \text{tag}(\text{addr\_q})) \wedge (\text{addr\_q} = \text{i\_addr})
 $$
 
+With `sel_from_kib` non-negative, the term $\text{sel\_q}$ is replaced by the comparison of the registered address with that base.
+
 The last term drops `o_ready` if `i_addr` changed since the edge. The core samples `o_ready` and `o_data` on its own edge, a fraction of a clock after `i_clk`, and while `o_ready` is at 0 it keeps the address stable. A hit therefore has `o_ready` at 1 in the cycle after the edge that registered the address.
 
 ### 3.3. State machine
@@ -151,6 +153,7 @@ The tests are cocotb tests in `tests/python/unittests/cache`, registered in `tes
 | :--- | :--- | :--- |
 | `InstructionCache` | [instruction_cache.py](../../../tests/python/unittests/cache/instruction_cache.py) | A miss followed by hits in the line, sequential code across lines, a conflict that evicts the line, an unselected address never hits or fills, invalidation of every line and during a fill, address change during a fill, regions do not alias, region base in fill addresses, one miss pulse per line, region invalidation (only the line of the region, several lines, index wrap-around, a region as big as the cache, a backwards region, during a fill inside and outside the region) |
 | `InstructionCacheSmall` | [instruction_cache_small.py](../../../tests/python/unittests/cache/instruction_cache_small.py) | `size_bits` equal to 4096, capacity of 32 lines, the 33rd line takes the place of the first, conflict at 512 bytes, FLASH and SDRAM at the same index conflict |
+| `InstructionCacheWindow128` | [instruction_cache_window.py](../../../tests/python/unittests/cache/instruction_cache_window.py) | `window_bits` equal to 27: bit 26 is part of the tag and the request of the last line of the 128 MiB carries the whole address |
 | `FlashPath` | [flash_path.py](../../../tests/python/unittests/cache/flash_path.py) | Instruction fetch from the FLASH end to end, with the icache, two routers, the arbiter and the chip |
 
 ---

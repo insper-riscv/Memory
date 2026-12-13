@@ -82,6 +82,8 @@ $$
 \text{o\_ready} = \text{sel\_q} \wedge \neg\text{blocked} \wedge \text{valid\_rd} \wedge (\text{tag\_rd} = \text{tag}(\text{addr\_q})) \wedge (\text{addr\_q} = \text{i\_addr})
 $$
 
+Com `sel_from_kib` não negativo, o termo $\text{sel\_q}$ é substituído pela comparação do endereço registrado com essa base.
+
 O último termo faz `o_ready` cair se `i_addr` mudou desde a borda. O core amostra `o_ready` e `o_data` na sua própria borda, uma fração de clock depois de `i_clk`, e enquanto `o_ready` está em 0 mantém o endereço estável. Um acerto, portanto, tem `o_ready` em 1 no ciclo seguinte à borda que registrou o endereço.
 
 ### 3.3. Máquina de estados
@@ -151,6 +153,7 @@ Os testes são cocotb em `tests/python/unittests/cache`, registrados em `tests/p
 | :--- | :--- | :--- |
 | `InstructionCache` | [instruction_cache.py](../../../tests/python/unittests/cache/instruction_cache.py) | Falha seguida de acertos na linha, código sequencial entre linhas, conflito que expulsa a linha, endereço não selecionado nunca acerta nem preenche, invalidação de todas as linhas e durante um preenchimento, troca de endereço durante um preenchimento, regiões sem alias, base da região nos endereços de preenchimento, um pulso de falha por linha, invalidação por região (só a linha da região, várias linhas, volta do índice, região do tamanho da cache, região invertida, durante um preenchimento dentro e fora da região) |
 | `InstructionCacheSmall` | [instruction_cache_small.py](../../../tests/python/unittests/cache/instruction_cache_small.py) | `size_bits` igual a 4096, capacidade de 32 linhas, a linha 33 toma o lugar da primeira, conflito a 512 bytes, FLASH e SDRAM no mesmo índice em conflito |
+| `InstructionCacheWindow128` | [instruction_cache_window.py](../../../tests/python/unittests/cache/instruction_cache_window.py) | `window_bits` igual a 27: o bit 26 faz parte da tag e o pedido da última linha dos 128 MiB leva o endereço inteiro |
 | `FlashPath` | [flash_path.py](../../../tests/python/unittests/cache/flash_path.py) | Busca de instrução da FLASH de ponta a ponta, com a icache, dois roteadores, o árbitro e o chip |
 
 ---

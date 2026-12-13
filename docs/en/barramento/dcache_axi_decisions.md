@@ -1,4 +1,4 @@
-# Decisions of the data cache and the AXI4-Lite bus
+# Decisions of the data cache and the AXI4 bus
 
 ## 1. Choices
 
@@ -12,7 +12,7 @@
 | Uncached addresses | The peripheral window and the last 4 KB of the SDRAM | Peripherals have side effects on reads; the shared window is read and written by the host | Words there never hit |
 | Cache control | Peripheral 7: a write flushes, bit 1 also invalidates, a read gives busy | No new instruction or CSR in the core | The program or the boot memory must write it |
 | Flush | Sweep of the 256 lines, served before any waiting access | Simple, and no access runs while lines move | 768 clocks at least, each time |
-| Hit latency | Two clocks | The RAM has a registered read, as FPGA block RAMs do; one clock needs a combinational read | Every load pays two clocks |
+| Hit latency | Two clocks by default, one with `hit_latency` equal to 1 | The RAM has a registered read, as FPGA block RAMs do, so one clock uses the early address of the pipeline (`i_addr_nx`) | With 2, every load pays two clocks; with 1, there is a one-bit-per-line validity RAM, swept after each invalidation |
 
 ## 2. What the measurement says
 
@@ -50,7 +50,7 @@ that do not depend on the burst:
 | A faster core clock (the SDRAM answer stays at about 60 ns) | Hits save more clocks per access; the break-even is a core several times faster than the memory |
 | Fewer clocks on a single access through the bus (the master takes the request in the clock it arrives, the slave takes AW and W together and answers in the clock of the memory's ready) | About 5 of the 7 extra clocks of a single access |
 | A write-back cache that flushes the dirty lines by itself when the program stores to the window it shares with the host, with a flush that visits only the dirty lines | A store to a line in the cache costs 2 to 3 clocks, and the host still sees the results |
-| A store buffer in front of the write-through | The core does not wait for the SDRAM write, but a long run of stores is limited by the memory's rate |
+| A store queue in front of the write-through (generic `write_buffer` of the dcache) | The core does not wait for the SDRAM write, but a long run of stores is limited by the memory's rate |
 
 ---
 

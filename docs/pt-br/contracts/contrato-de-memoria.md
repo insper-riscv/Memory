@@ -20,19 +20,19 @@ Uma RAM de 256 KB com $W = 32$ tem $N = 65536$ palavras, então `i_addr` tem 16 
 
 ### 1.1. Correspondência com os blocos do repositório
 
-Os nomes do contrato seguem o prefixo `i_` e `o_` do CONTRIBUTING. Os IPs do Quartus têm nomes gerados pelo assistente, e os modelos de simulação têm nomes próprios.
+Os nomes do contrato seguem o prefixo `i_` e `o_` do CONTRIBUTING. Os IPs do Quartus chamam o endereço de `i_address`, e os modelos de simulação têm nomes próprios.
 
 | Contrato | IP do Quartus | `ram_simulation` | `rom_simulation` |
 | :--- | :--- | :--- | :--- |
-| `i_clk` | `clock` | `i_clk` | `i_clk` |
-| `i_addr` | `address` | `i_addr` | `i_addr` |
-| `i_re` | `rden` | `i_re_ram`, junto com `i_en_ram` | `i_re` |
-| `i_we` | `wren` | `i_we_ram` | não tem |
-| `i_data` | `data` | `i_data_in` | não tem |
-| `i_mask` | `byteena`, só no `ram` | `i_mask` | não tem |
-| `o_q` | `q` | `o_data_out` | `o_data` |
+| `i_clk` | `i_clk` | `i_clk` | `i_clk` |
+| `i_addr` | `i_address` | `i_addr` | `i_addr` |
+| `i_re` | `i_rden` | `i_re_ram`, junto com `i_en_ram` | `i_re` |
+| `i_we` | `i_wren` | `i_we_ram` | não tem |
+| `i_data` | `i_data` | `i_data_in` | não tem |
+| `i_mask` | `i_byteena`, só no `ram` | `i_mask` | não tem |
+| `o_q` | `o_q` | `o_data_out` | `o_data` |
 
-Os IPs de ROM (`boot_memory` e `flash_store`) têm `wren` e `data`, porque o bloco de memória do FPGA é o mesmo de uma RAM, mas o desenho da placa os mantém em zero. O `rom_simulation` tem ainda uma segunda porta de leitura, com `i_addr2`, `i_clk2`, `i_re2` e `o_data2`.
+Os IPs de ROM (`boot_memory` e `flash_store`) têm `i_wren` e `i_data`, porque o bloco de memória do FPGA é o mesmo de uma RAM, mas o desenho da placa os mantém em zero. O `rom_simulation` tem ainda uma segunda porta de leitura, com `i_addr2`, `i_clk2`, `i_re2` e `o_data2`.
 
 ## 2. Tempo
 
@@ -56,9 +56,9 @@ SDRAM, FLASH atrás de cache e RAM externa levam vários ciclos, e a resposta de
 | Pino | Direção | Função |
 | :--- | :---: | :--- |
 | `o_ready` | saída | Nível que sobe quando o dado está pronto e permanece em `'1'` até o `advance` |
-| `i_advance` | entrada | Indica que o pedido foi consumido, e o chip pode aceitar o seguinte; o nome é `i_advance` em todo bloco que cumpre o contrato |
+| `i_advance` ou `i_mem_advance` | entrada | Indica que o pedido foi consumido, e o chip pode aceitar o seguinte; o `flash_chip` usa `i_advance`, o `ram_chip`, o `onchip_ram_port` e a `sdram_cpu_bridge` usam `i_mem_advance`, e a porta de instruções do `ram_chip` usa `i_ins_advance` |
 
-O pedido (endereço, dado, máscara, `i_re` e `i_we`) fica estável até `o_ready` subir, e o dado lido só muda no pedido seguinte. Um pedido de linha acrescenta `i_line`, que move quatro palavras, e três portas extras de 32 bits para as palavras 1 a 3 do dado e da leitura. Um endereço fora da janela do bloco lê zero e a escrita é descartada, sem erro. O contrato é o mesmo para o backend emulado e para o de dispositivo de uma região, e quem o usa não distingue um do outro. Os chips documentados com esse contrato são [ram_chip](../ram/ram_chip.md), [flash_chip](../rom/flash_chip.md) e, do lado da SDRAM, a ponte [sdram_cpu_bridge](../ram/sdram_cpu_bridge.md).
+O pedido (endereço, dado, `i_byteena`, `i_rden` e `i_wren`) fica estável até `o_ready` subir, e o dado lido só muda no pedido seguinte. Um pedido de linha acrescenta `i_line`, que move quatro palavras, e portas extras de 96 bits (`i_wdata_x`, `i_byteena_x` de 12 bits e `o_rdata_x`) para as palavras 1 a 3. Um endereço fora da janela do bloco lê zero e a escrita é descartada, sem erro. O contrato é o mesmo para o backend emulado e para o de dispositivo de uma região, e quem o usa não distingue um do outro. Os chips documentados com esse contrato são [ram_chip](../ram/ram_chip.md), [flash_chip](../rom/flash_chip.md) e, do lado da SDRAM, a ponte [sdram_cpu_bridge](../ram/sdram_cpu_bridge.md).
 
 Os modelos emulados que cumprem este contrato (`ram_chip`, `flash_chip` e o adaptador `onchip_ram_port` com `latency` maior que zero) contam a latência com a mesma máquina, o [latency_counter](../latency/latency_counter.md), e por isso um acesso leva as mesmas bordas na simulação e na placa.
 
@@ -92,8 +92,8 @@ Há três arranjos de portas, e o repositório usa dois deles.
 | Arranjo | Portas | Onde aparece |
 | :--- | :--- | :--- |
 | Duas leituras | As duas só leem | O `rom_simulation` lê o mesmo vetor por duas portas, cada uma com o seu clock. O Core usa a segunda para ler constantes da FLASH no estágio MEM (`o_flash_addr2` e `o_flash_rden2`) enquanto o estágio IF busca instruções |
-| Uma leitura e escrita e uma só leitura | A porta 1 lê e escreve, e a porta 2 só lê | O `ram_chip` tem a porta de dados do core, a porta de instruções (`i_ins_*`) e a porta de depuração por palavra (`i_dbg_word_addr`), todas com `o_ready` e `advance` |
-| Duas de leitura e escrita | As duas leem e escrevem | Nenhum bloco do repositório. Todos os IPs do Quartus usam `SINGLE_PORT` |
+| Uma leitura e escrita e uma só leitura | A porta 1 lê e escreve, e a porta 2 só lê | O `ram_chip` tem a porta de dados do core, a porta de instruções (`i_ins_*`) e a porta de depuração por palavra (`i_dbg_word_addr`), as duas primeiras com `o_ready` e avanço. O [flash](../rom/flash.md) lê pela porta A, e lê e escreve pela porta B |
+| Duas de leitura e escrita | As duas leem e escrevem | Nenhum bloco do repositório |
 
 As regras de uso são estas.
 
@@ -116,7 +116,7 @@ O Quartus Lite deste projeto não compila um `altsyncram` em duas portas junto c
 
 ## 6. Largura da palavra guardada diferente da palavra do core
 
-O core fala em palavras de `XLEN` bits (`word_st`), com uma máscara de `XLEN`/8 bits (um bit por byte) e endereço de byte. Quando o dispositivo guarda palavras de $W \neq \text{XLEN}$ bits, um adaptador entre os dois reconcilia a diferença. O adaptador só vê a máscara de bytes na escrita e uma palavra inteira de `XLEN` bits na leitura. Ele nunca recebe a largura da instrução, porque a seleção de byte ou meia palavra e a extensão de sinal acontecem no estágio WB do core. O tratamento completo está em [MEMORY_WIDTH.md](https://github.com/insper-riscv/Core/blob/main/docs/pt-br/MEMORY_WIDTH.md), e esta seção resume as regras.
+O core fala em palavras de `XLEN` bits (`word_st`), com uma máscara de `XLEN`/8 bits (um bit por byte) e endereço de byte. Quando o dispositivo guarda palavras de $W \neq \text{XLEN}$ bits, um adaptador entre os dois reconcilia a diferença. O adaptador só vê a máscara de bytes na escrita e uma palavra inteira de `XLEN` bits na leitura. Ele nunca recebe a largura da instrução, porque a seleção de byte ou meia palavra e a extensão de sinal acontecem no estágio WB do core. O tratamento completo está em [MEMORY_WIDTH.md](https://github.com/insper-riscv/Core/blob/main/docs/pt-br/pipeline/MEMORY_WIDTH.md), e esta seção resume as regras.
 
 ### 6.1. Endereço
 
@@ -178,8 +178,8 @@ Uma palavra larga permite mover várias palavras do core de uma vez. A cache de 
 | Tipo | Blocos |
 | :--- | :--- |
 | Memória de um ciclo | [ram](../ram/ram.md), [ram_simulation](../ram/ram_simulation.md), [boot_memory](../rom/boot_memory.md), [flash_store](../rom/flash_store.md), [rom_simulation](../rom/rom_simulation.md) |
-| Memória de latência variável | [ram_chip](../ram/ram_chip.md), [flash_chip](../rom/flash_chip.md), [onchip_ram_port](../ram/onchip_ram_port.md) (latência emulada), [sdram_ctrl](../ram/sdram_ctrl.md) |
-| Memória de duas portas | [rom_simulation](../rom/rom_simulation.md) (duas leituras) e [ram_chip](../ram/ram_chip.md) (dados, instruções e depuração) |
+| Memória de latência variável | [ram_chip](../ram/ram_chip.md), [flash_chip](../rom/flash_chip.md), [onchip_ram_port](../ram/onchip_ram_port.md) (latência emulada), [sdram_cpu_bridge](../ram/sdram_cpu_bridge.md) |
+| Memória de duas portas | [rom_simulation](../rom/rom_simulation.md) (duas leituras), [ram_chip](../ram/ram_chip.md) (dados, instruções e depuração) e [flash](../rom/flash.md) (leitura na porta A, leitura e escrita na porta B) |
 
 ---
 

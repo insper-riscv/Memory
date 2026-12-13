@@ -1,4 +1,4 @@
-# Decisões da cache de dados e do barramento AXI4-Lite
+# Decisões da cache de dados e do barramento AXI4
 
 ## 1. Escolhas
 
@@ -12,7 +12,7 @@
 | Endereços sem cache | A janela de periféricos e os últimos 4 KB da SDRAM | Periféricos têm efeitos colaterais nas leituras, e a janela compartilhada é lida e escrita pelo hospedeiro | As palavras ali nunca acertam |
 | Controle da cache | Periférico 7: uma escrita faz flush, o bit 1 também invalida, e uma leitura dá busy | Nenhuma instrução ou CSR novo no core | O programa ou a memória de boot precisa escrevê-lo |
 | Flush | Varredura das 256 linhas, atendida antes de qualquer acesso que espera | Simples, e nenhum acesso roda enquanto as linhas se movem | No mínimo 768 clocks, a cada vez |
-| Latência do acerto | Dois clocks | A RAM tem leitura com registrador, como as RAMs de bloco da FPGA, e um clock exigiria leitura combinacional | Todo load paga dois clocks |
+| Latência do acerto | Dois clocks por padrão, um com `hit_latency` igual a 1 | A RAM tem leitura com registrador, como as RAMs de bloco da FPGA, então um clock usa o endereço adiantado do pipeline (`i_addr_nx`) | Com 2, todo load paga dois clocks; com 1, há uma RAM de validade de um bit por linha, varrida depois de cada invalidação |
 
 ## 2. O que a medição diz
 
@@ -44,7 +44,7 @@ A rajada faz o que deve (uma falha de leitura leva 24 clocks contra 56 como quat
 | Um clock de core mais rápido (a resposta da SDRAM continua em cerca de 60 ns) | Os acertos economizam mais clocks por acesso, e o ponto de equilíbrio é um core várias vezes mais rápido que a memória |
 | Menos clocks num acesso isolado pelo barramento (o mestre aceita o pedido no clock em que ele chega, e o escravo aceita AW e W juntos e responde no clock do ready da memória) | Cerca de 5 dos 7 clocks extras de um acesso isolado |
 | Uma cache write-back que descarrega sozinha as linhas sujas quando o programa escreve na janela que compartilha com o hospedeiro, com um flush que visita só as linhas sujas | Um store numa linha da cache custa de 2 a 3 clocks, e o hospedeiro ainda vê os resultados |
-| Um buffer de stores na frente do write-through | O core não espera a escrita na SDRAM, mas uma sequência longa de stores fica limitada pela taxa da memória |
+| Fila de escrita na frente do write-through (genérico `write_buffer` da dcache) | O core não espera a escrita na SDRAM, mas uma sequência longa de stores fica limitada pela taxa da memória |
 
 ---
 

@@ -110,7 +110,7 @@ O acesso fica em `o_addr`, `o_rden` ou `o_wren` até `i_ready`. Depois disso o c
 
 ## 4. Integração
 
-- O interconector AXI4 do repositório Insper-RISC-V expõe a porta mestre AXI4 do escravo 0 do roteador, e o escravo de palavra é ligado a essa porta fora do interconector.
+- O interconector AXI4 do repositório Platform expõe a porta mestre AXI4 do escravo 0 do roteador, e o escravo de palavra é ligado a essa porta fora do interconector.
 - Os topos de simulação da cache de dados e do próprio escravo ligam o componente à ponte da SDRAM, com `axi_master_bridge` ou com um mestre de teste.
 
 Veja [dcache_axi.md](dcache_axi.md) para o caminho completo, [sdram_line.md](../ram/sdram_line.md) para o acesso de linha do controlador e [AXI_UNALIGNED_BYTE_STORE.md](../bugs/AXI_UNALIGNED_BYTE_STORE.md) para o motivo de endereços não alinhados serem recusados.

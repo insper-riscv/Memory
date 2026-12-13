@@ -135,6 +135,8 @@ Counted in `i_clk` cycles, from the cycle in which the access appears with the m
 | Store with write-through | $3 + k$ |
 | Uncached load | $4 + k$ |
 
+With `hit_latency` equal to 1 and a valid early read (section 3.11), the write-through store and the uncached load leave `S_IDLE` without going through `S_LOOK` and take $2 + k$ and $3 + k$ cycles.
+
 The extra cycle of the uncached load is `S_BY_GET`, which reads `i_d_rdata` one cycle after `i_d_ready`, because the data changes only on the edge in which the memory advances. The same rule holds in the fill, where `S_FILL_GET` walks words 0 to 3 in four cycles.
 
 ### 3.5. Write-back
@@ -178,11 +180,11 @@ With `write_buffer` above zero, a store that reaches `S_WT_REQ` enters a queue o
 | :--- | :--- |
 | Line fill and load without cache | The request leaves only with the queue empty and the write block idle, so no load passes ahead of a store and the memory sees the stores in program order |
 | Flush | The flush ends, and `o_busy` falls, only with the queue empty |
-| Store with the queue free | , instead of  + k0
+| Store with the queue free | $3$ cycles instead of $3 + k$ ($1$ with `hit_latency` equal to 1 and a valid early read) |
 
 ### 3.10. Internal memory
 
-With `scratch_kib` above zero, the addresses from `scratch_base_kib` to `scratch_base_kib + scratch_kib` KiB are served by block RAMs of the cache itself, one per byte lane, without the tag, the lines or the memory. The window is aligned to its own size, so the selection compares only the address bits above the word address. In `S_LOOK` an access to the window has priority over the other decisions and goes to `S_DONE`; a read delivers the word read from the RAMs and a write is registered and applied in the next cycle, like the write of a hit. The latency is that of a hit, 2 cycles.
+With `scratch_kib` above zero, the addresses from `scratch_base_kib` to `scratch_base_kib + scratch_kib` KiB are served by block RAMs of the cache itself, one per byte lane, without the tag, the lines or the memory. The window is aligned to its own size, so the selection compares only the address bits above the word address. In `S_LOOK` an access to the window has priority over the other decisions and goes to `S_DONE`; a read delivers the word read from the RAMs and a write is registered and applied in the next cycle, like the write of a hit. The latency is that of a hit (2 cycles, or 1 with the early read of section 3.11).
 
 The internal memory holds only what the program writes after the reset, because the host loads the SDRAM behind the cache and does not see the window. An access to it never makes a memory request and does not change the cache.
 
@@ -199,13 +201,14 @@ The cache checks by itself that the early read is valid. It is used only when th
 | Hit with a valid early read | 2 |
 | Hit without it (two-clock path) | 3 |
 
-The core already delivers `o_ex_ea`, so the SoC wires `o_ex_ea` to `i_addr_nx` and chooses `hit_latency` with the generic `dcache_hit_latency`.
+The SoC of the Platform repository wires the core's `o_ex_ea` to `i_addr_nx` and passes the generic `dcache_hit_latency` on to `hit_latency`.
 
 ## 4. Integration
 
 | Instance | File | Connection |
 | :--- | :--- | :--- |
-| `inst_cache` | `ext_axi_interconnect` of the Insper-RISC-V repository | Memory side wired to the AXI4 master (`axi_master_bridge`) through a multiplexer shared with the core's direct access; `i_flush` takes the request of peripheral 7 and `i_invalidate` takes bit 1 of the data written to it; `i_bypass` stays at its default |
+| `inst_dcache` | `src/soc/soc.vhd` of the Platform repository | `write_through` true, `i_addr_nx` wired to the core's `o_ex_ea`, `i_flush` requested by `fence.i`, `i_invalidate` tied to 1, `i_inval_region` wired to the SoC port `i_inval_valid` (rewritten FLASH region) and `i_bypass` set by the uncached page |
+| `inst_cache` | `ext_axi_interconnect` of the Platform repository | Memory side wired to the AXI4 master (`axi_master_bridge`) through a multiplexer shared with the core's direct access; `i_flush` takes the request of peripheral 7 and `i_invalidate` takes bit 1 of the data written to it; `i_bypass` stays at its default |
 | `inst_cache` | `src/cache/SoC/sim/sdram_dcache_system.vhd` | Memory side wired to `axi_master_bridge`, `axi_slave_word_bridge` and the SDRAM controller, for simulation |
 
 In the interconnect, the region generics keep their defaults and only `base_sdram` and `write_through` are passed on. Accesses to peripherals and to the last 4 KB window of the SDRAM do not reach the cache, because the interconnect diverts them. The full layout of the path is in [dcache_axi.md](../barramento/dcache_axi.md), and the contention for the AXI4 master between the cache and the core's direct access is in [CACHE_MASTER_SHARING.md](../bugs/CACHE_MASTER_SHARING.md).
@@ -223,10 +226,11 @@ The tests are cocotb tests in `tests/python/unittests/cache`, registered in `tes
 | `DataCacheFlash` | [data_cache_flash.py](../../../tests/python/unittests/cache/data_cache_flash.py) | FLASH load is cached, a store never changes the FLASH line, regions do not alias, an SDRAM store still updates the line, `i_bypass` on load and store, one miss pulse per line |
 | `DataCacheRegion` | [data_cache_region.py](../../../tests/python/unittests/cache/data_cache_region.py) | Region invalidation in write-back mode: drops only the line of the region, a region of several lines with index wrap-around, a dirty line of the same index is kept, a region as big as the cache, a backwards region, a fill in progress inside the region does not validate the line |
 | `DataCacheSmall` | [data_cache_small.py](../../../tests/python/unittests/cache/data_cache_small.py) | `size_bits` equal to 4096 with `write_through`, capacity of 32 lines and conflict at 512 bytes; uses only SDRAM addresses |
+| `DataCacheWindow128` | [data_cache_window.py](../../../tests/python/unittests/cache/data_cache_window.py) | `window_bits` equal to 27: bit 26 is part of the tag, an eviction writes the line back to its own address and the last line of the 128 MiB hits |
 | `DataCacheWriteBuffer` | [data_cache_write_buffer.py](../../../tests/python/unittests/cache/data_cache_write_buffer.py) | Store completes without waiting for the chip, load after a store sees the data, burst longer than the queue, random traffic with byte masks with the chip checked after each flush |
 | `DataCacheScratch` | [data_cache_scratch.py](../../../tests/python/unittests/cache/data_cache_scratch.py) | Window access in the latency of a hit and without reaching the chip, byte enables and words without alias, neighbors of the window go through the cache |
 | `DataCachePipe`, `DataCachePipeWriteBuffer`, `DataCachePipeHit2`, `DataCachePipeWriteBufferHit2` | [data_cache_hit1.py](../../../tests/python/unittests/cache/data_cache_hit1.py) | A model of the core pipeline (EX and MEM, bubbles, external stalls, right and wrong early address) drives the cache: the data of every load against a Python copy, one stall clock per hit, a load after a store to the same word and to another word, index conflicts, flush, the internal memory, and a flush with invalidate after the chip changed behind the cache; the four apply to `hit_latency` 1 and 2 |
-| All `DataCache*Hit1` | The same test modules above, with `hit_latency` equal to 1: `access` delivers `i_addr_nx` one cycle before the request |
+| All `DataCache*Hit1` | The same test modules above, with `hit_latency` equal to 1. In `DataCacheHit1`, `DataCacheWriteThroughHit1`, `DataCacheWriteBufferHit1` and `DataCacheScratchHit1`, `i_addr_nx` receives the address one cycle before the request; in `DataCacheFlashHit1`, `DataCacheRegionHit1`, `DataCacheSmallHit1` and `DataCacheWindow128Hit1`, the test does not drive `i_addr_nx` |
 
 ---
 

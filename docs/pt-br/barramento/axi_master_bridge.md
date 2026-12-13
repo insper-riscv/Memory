@@ -121,9 +121,9 @@ Cada espera do escravo acrescenta um ciclo à fase em que ocorre.
 
 ## 4. Integração
 
-- O interconector AXI4 (`ext_axi_interconnect`, do repositório Insper-RISC-V) instancia a ponte como mestre e liga a saída AXI ao roteador. Ele escolhe, a cada acesso, entre o acesso direto do core (palavra) e o acesso da cache (palavra ou linha), e fixa `i_byteena_x` em todos os bits em `'1'`. A saída `o_err` não é usada.
+- O interconector AXI4 (`ext_axi_interconnect`, do repositório Platform) instancia a ponte como mestre e liga a saída AXI ao roteador. Ele escolhe, a cada acesso, entre o acesso direto do core (palavra) e o acesso da cache (palavra ou linha), e fixa `i_byteena_x` em todos os bits em `'1'`. A saída `o_err` sai do interconector como `o_error` nos acessos diretos do core.
 - O topo de simulação da cache de dados liga a ponte diretamente a um escravo de palavra, sem roteador.
-- O lado do contrato de palavra é o mesmo de uma ponte de memória do core, e o lado AXI é aceito pelo roteador AXI do repositório Insper-RISC-V e por `axi_slave_word_bridge`.
+- O lado do contrato de palavra é o mesmo de uma ponte de memória do core, e o lado AXI é aceito pelo roteador AXI do repositório Platform e por `axi_slave_word_bridge`.
 
 Veja [dcache_axi.md](dcache_axi.md) para o caminho completo do dado e [AXI_UNALIGNED_BYTE_STORE.md](../bugs/AXI_UNALIGNED_BYTE_STORE.md) para o motivo de o endereço sair alinhado à palavra.
 
