@@ -130,7 +130,7 @@ The command crosses from `i_tck` to `i_clk` through the toggle of `i_cmd_tog`, s
 
 ## 6. Verification
 
-The `FlashLoader` entry of `tests/python/tests.json` runs `tests/python/unittests/rom/flash_loader.py` on the `flash_system` simulation top, which wires the [flash_simulation](flash_simulation.md) model, the loader and the [flash_jtag_core](flash_jtag_core.md) as in the FPGA top. The tests cover the read of the same copy by both ports, the write and read back with the core halted, the refusal of a write with the core running, the STREAM with a cursor, the checksum, the overrun and the ownership of port B.
+The `FlashLoader` entry of `tests/python/tests.json` runs `tests/python/unittests/rom/flash_loader.py` on the `flash_system` simulation top, which wires the [flash_simulation](flash_simulation.md) model, the loader and the [flash_jtag_core](flash_jtag_core.md) as in the FPGA top. The tests cover the read of the same copy by both ports, the write and read back with the core halted, the refusal of a write with the core running, the STREAM with a cursor, the checksum, the overrun and the ownership of port B. The `FlashLoaderLarge` entry repeats the same tests with 256 KB, and the `FlashLoaderUnit` and `FlashJtagCore` entries test the loader and the JTAG block on their own.
 
 ---
 

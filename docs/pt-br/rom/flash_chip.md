@@ -30,7 +30,7 @@ Stores não chegam ao chip, porque a FLASH ignora escritas do núcleo.
 | :--- | :--- | :--- | :--- |
 | `first_latency` | `natural` | 24 | Bordas de `i_clk` até a primeira palavra estar capturada. Mínimo 2 |
 | `next_latency` | `natural` | 4 | Bordas entre uma palavra e a seguinte da mesma linha. Mínimo 2 |
-| `size_bytes` | `positive` | 1048576 | Tamanho do chip em bytes, potência de dois de 16 bytes a 32 MB. Outro valor aborta a elaboração |
+| `size_bytes` | `positive` | 1048576 | Tamanho do chip em bytes, potência de dois de 16 bytes a 32 MB. Um valor que não é potência de dois aborta a elaboração |
 
 ### 2.2. Portas
 

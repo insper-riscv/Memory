@@ -56,9 +56,7 @@ $$ n = \max\left(1, \left\lceil \frac{t + m}{T} \right\rceil\right) $$
 
 | Source | Content |
 | :--- | :--- |
-| `Plans/Multi-FPGA/placas/de2-115.md`, sections 5.2 and 5.3 | Parts, widths, addresses and times of the SRAM and of the FLASH, each marked `confirmado` or `inferido` |
 | `chips/*.yaml` | `timing` field of each chip, with the names `access_ns`, `page_access_ns`, `write_cycle_ns` and the others |
-| `Plans/Multi-FPGA/01-ARQUITETURA.md`, section 4 | The latency of a device backend, $n_{cycles} = \lceil t_{chip} / T \rceil$ |
 | Spansion S29GL064N90 and ISSI IS61WV102416BLL-10 datasheets | Origin of the values, to check in the `DE2_115_datasheets` folder of the board CD |
 
 ---

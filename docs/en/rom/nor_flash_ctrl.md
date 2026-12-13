@@ -179,9 +179,6 @@ All waits are counted by the [latency_counter](../latency/latency_counter.md).
 
 | Source | Content |
 | :--- | :--- |
-| `Plans/Multi-FPGA/05-FRENTES-E-TRILHAS.md`, task M.5.4 | 8-bit NOR FLASH controller with page read, K4 commands and sector alignment |
-| `Plans/Multi-FPGA/01-ARQUITETURA.md`, sections 3 and 4 | K2 and K4 contract, `dispositivo/nor` backend and latency $\lceil t / T \rceil$ |
-| `Plans/Multi-FPGA/placas/de2-115.md`, section 5.3 | Pins, 8-bit width, 23 address bits and the `inferido` times of the S29GL064N90 |
 | Spansion S29GL064N datasheet | Byte-mode command sequences, 8-word page, `RY` and `RESET#` (values from memory, to check) |
 
 ---

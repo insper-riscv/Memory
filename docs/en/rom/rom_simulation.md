@@ -63,7 +63,7 @@ Each port reads on the rising edge of its clock, when the enable is `'1'`, and s
 
 | `tests/python/tests.json` entry | cocotb module | What it covers |
 | :--- | :--- | :--- |
-| `ROM` | `tests.python.unittests.sim.rom` | Synchronous reads of words from the `testROM.hex` file (parameter `ROM_FILE`) and the output held when the enable is `'0'`, on port 1 only |
+| `ROM` | `tests.python.unittests.rom.rom_simulation` | Synchronous reads of words from the `testROM.hex` file (parameter `ROM_FILE`) and the output held when the enable is `'0'`, on port 1 only |
 
 Port 2 is not exercised by that test.
 

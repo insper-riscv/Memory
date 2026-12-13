@@ -25,7 +25,7 @@ Cada porta tem o seu processo, na borda de subida do seu clock. A porta A captur
 
 ## 4. Verificação
 
-O teste `FlashLoader` usa este modelo dentro do topo `flash_system` (ver [flash_loader](flash_loader.md)), e o `FlashLoaderLarge` repete os mesmos testes com 256 KB, o tamanho da FLASH da plataforma `external-data`.
+O teste `FlashLoader` usa este modelo dentro do topo `flash_system` (ver [flash_loader](flash_loader.md)), e o `FlashLoaderLarge` repete os mesmos testes com 256 KB, o tamanho da FLASH da plataforma `external-data`. O teste `FlashSimulation` testa o modelo isolado, com as duas portas e a latência de um ciclo.
 
 ---
 

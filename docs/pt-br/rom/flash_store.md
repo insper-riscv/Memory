@@ -6,9 +6,9 @@ IP interno de ROM de uma porta que serve de armazenamento do chip de FLASH exter
 
 Este IP é a memória de bloco da FPGA que o [flash_chip](flash_chip.md) comanda. O chip entrega o endereço registrado e recebe a palavra uma borda depois, e o conteúdo é regravado pelo hospedeiro por JTAG. Trocar o conteúdo não muda o chip. O mapa de endereços da FLASH externa (`0x20000000`) está em [02-barramento-e-memoria.md](https://github.com/insper-riscv/Core/blob/main/docs/pt-br/contracts/02-barramento-e-memoria.md).
 
-### 1.1. Diferença entre os três IPs de FLASH
+### 1.1. Diferença entre os IPs de FLASH
 
-A tabela comparativa está em [flash](flash.md). Em relação aos outros dois, este IP tem 256 KB por padrão (contra 32 KB), outro arquivo de inicialização (`./flash_init.mif`) e atende o chip, não o núcleo. Não há segunda cópia, porque o chip é o único leitor e as duas leituras do núcleo (instrução e dado) passam pelo chip.
+A tabela comparativa está em [flash](flash.md). Em relação à [flash](flash.md), este IP tem 256 KB por padrão (contra 32 KB), outro arquivo de inicialização (`./flash_init.mif`) e atende o chip, não o núcleo. Não há segunda cópia, porque o chip é o único leitor e as duas leituras do núcleo (instrução e dado) passam pelo chip.
 
 ## 2. Interface
 
@@ -59,7 +59,7 @@ No mesmo topo o chip é instanciado com `size_bytes` de 262144, igual ao tamanho
 
 ## 5. Verificação
 
-Nenhuma entrada de `tests/python/tests.json` cobre este IP, porque ele exige a biblioteca `altera_mf` da Intel, ausente da imagem de integração contínua (ver o [README](../../../README.md)). Quem o exercita é a simulação do topo de hardware no repositório Tests. O `make paths` não confere o `.qip` deste IP, porque ele não consta na lista de arquivos Quartus do `paths.yaml`.
+Nenhuma entrada de `tests/python/tests.json` cobre este IP, porque ele exige a biblioteca `altera_mf` da Intel, ausente da imagem de integração contínua (ver o [README](../../../README.md)). Quem o exercita é a simulação do topo de hardware no repositório Tests. O `make paths` confere a existência do `.qip`.
 
 ---
 

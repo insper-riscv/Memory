@@ -25,7 +25,7 @@ Each port has its own process, on the rising edge of its clock. Port A captures 
 
 ## 4. Verification
 
-The `FlashLoader` test uses this model inside the `flash_system` top (see [flash_loader](flash_loader.md)), and `FlashLoaderLarge` repeats the same tests with 256 KB, the FLASH size of the `external-data` platform.
+The `FlashLoader` test uses this model inside the `flash_system` top (see [flash_loader](flash_loader.md)), and `FlashLoaderLarge` repeats the same tests with 256 KB, the FLASH size of the `external-data` platform. The `FlashSimulation` test exercises the model on its own, with both ports and the one cycle latency.
 
 ---
 

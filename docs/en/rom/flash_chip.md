@@ -30,7 +30,7 @@ Stores never reach the chip, because the FLASH ignores writes from the core.
 | :--- | :--- | :--- | :--- |
 | `first_latency` | `natural` | 24 | Edges of `i_clk` until the first word is captured. Minimum 2 |
 | `next_latency` | `natural` | 4 | Edges between one word and the next of the same line. Minimum 2 |
-| `size_bytes` | `positive` | 1048576 | Chip size in bytes, a power of two from 16 bytes to 32 MB. Any other value aborts elaboration |
+| `size_bytes` | `positive` | 1048576 | Chip size in bytes, a power of two from 16 bytes to 32 MB. A value that is not a power of two aborts elaboration |
 
 ### 2.2. Ports
 
