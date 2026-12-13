@@ -33,7 +33,7 @@ Below the base the result wraps around in 26 bits. Whoever uses the function tes
 | Check | Coverage |
 | :--- | :--- |
 | `RamPkg` entry of `tests/python/tests.json`, module `tests.python.unittests.ram.ram_pkg`, testbench `tests/vhdl/ram_pkg_tb.vhd` | Base zero; base of 512 KiB with the address equal to the base, just after it and far from it; address below the base, which wraps around; bits above the low 26 ignored |
-| `RamChipOffset`, `OnchipRamOffset` and `SramCtrl` entries | The package in use inside each memory with a nonzero base |
+| `RamChipOffset`, `OnchipRamOffset` and `SramCtrl100` entries | The package in use inside each memory with a nonzero base |
 
 ---
 

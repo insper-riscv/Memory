@@ -110,7 +110,7 @@ The access stays on `o_addr`, `o_rden` or `o_wren` until `i_ready`. After that t
 
 ## 4. Integration
 
-- The AXI4 interconnect of the Insper-RISC-V repository exposes the AXI4 master port of slave 0 of the router, and the word slave is connected to that port outside the interconnect.
+- The AXI4 interconnect of the Platform repository exposes the AXI4 master port of slave 0 of the router, and the word slave is connected to that port outside the interconnect.
 - The simulation tops of the data cache and of the slave itself connect the component to the SDRAM bridge, with `axi_master_bridge` or with a test master.
 
 See [dcache_axi.md](dcache_axi.md) for the full path, [sdram_line.md](../ram/sdram_line.md) for the line access of the controller and [AXI_UNALIGNED_BYTE_STORE.md](../bugs/AXI_UNALIGNED_BYTE_STORE.md) for why unaligned addresses are refused.

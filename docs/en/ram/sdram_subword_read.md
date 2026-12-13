@@ -2,7 +2,7 @@
 
 ## 1. The memory only knows words
 
-The SDRAM is a 16-bit chip and the core talks to it through a 32-bit word interface. A word is two 16-bit beats of one burst. The address that reaches the controller is the byte address with its two low bits dropped, so a read always fetches the whole aligned word that contains the byte asked for.
+In the DE0-CV default, the SDRAM is a 16-bit chip and the core talks to it through a 32-bit word interface. A word is two 16-bit beats of one burst. The address that reaches the controller is the byte address with its two low bits dropped, so a read always fetches the whole aligned word that contains the byte asked for.
 
 | Core instruction | Size asked | Address sent to the controller | Bits that come back |
 | :--- | :--- | :--- | :--- |
@@ -144,8 +144,8 @@ The read has no mask, so a read always moves 32 bits and the selection happens a
 
 | Part | VHDL |
 | :--- | :--- |
-| Load selection and extension (sections 2 and 3) | [`extender_ram.vhd`](https://github.com/insper-riscv/Core/blob/main/src/I/extender_ram.vhd) |
-| Store lane and byte enables (section 6) | [`store_manager.vhd`](https://github.com/insper-riscv/Core/blob/main/src/I/store_manager.vhd) |
+| Load selection and extension (sections 2 and 3) | [`extender_ram.vhd`](https://github.com/insper-riscv/Core/blob/main/src/I-E/extender_ram.vhd) |
+| Store lane and byte enables (section 6) | [`store_manager.vhd`](https://github.com/insper-riscv/Core/blob/main/src/I-E/store_manager.vhd) |
 | Byte enables to the chip's data masks, and the two beats of a word (sections 1 and 6) | [`sdram_ctrl.vhd`](../../../src/RAM/SoC/sdram/sdram_ctrl.vhd) |
 | Word address and clock crossing between the core and the controller (section 1) | [`sdram_cpu_bridge.vhd`](../../../src/RAM/SoC/sdram/sdram_cpu_bridge.vhd) |
 

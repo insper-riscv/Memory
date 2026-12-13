@@ -8,7 +8,7 @@ The origin of each value in the datasheet and the comparison with the controller
 
 ## 2. Interface
 
-The package has no ports and no generics. It exports constants, one function and no new type.
+The package has no ports and no generics. It exports constants, functions and no new type.
 
 ### 2.1. Times and counts
 

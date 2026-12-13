@@ -8,7 +8,7 @@ A origem de cada valor no datasheet e a comparação com os ciclos do controlado
 
 ## 2. Interface
 
-O pacote não tem portas nem generics. Exporta constantes, uma função e nenhum tipo novo.
+O pacote não tem portas nem generics. Exporta constantes, funções e nenhum tipo novo.
 
 ### 2.1. Tempos e contagens
 

@@ -6,9 +6,9 @@ Single-port internal ROM IP that serves as the storage of the external FLASH chi
 
 This IP is the FPGA block memory that [flash_chip](flash_chip.md) drives. The chip hands over the registered address and receives the word one edge later, and the content is rewritten by the host over JTAG. Changing the content does not change the chip. The address map of the external FLASH (`0x20000000`) is in [02-barramento-e-memoria.md](https://github.com/insper-riscv/Core/blob/main/docs/pt-br/contracts/02-barramento-e-memoria.md).
 
-### 1.1. Difference between the three FLASH IPs
+### 1.1. Difference between the FLASH IPs
 
-The comparison table is in [flash](flash.md). Relative to the other two, this IP is 256 KB by default (against 32 KB), has another initialization file (`./flash_init.mif`) and serves the chip, not the core. There is no second copy, because the chip is the only reader and both core reads (instruction and data) go through the chip.
+The comparison table is in [flash](flash.md). Relative to [flash](flash.md), this IP is 256 KB by default (against 32 KB), has another initialization file (`./flash_init.mif`) and serves the chip, not the core. There is no second copy, because the chip is the only reader and both core reads (instruction and data) go through the chip.
 
 ## 2. Interface
 
@@ -59,7 +59,7 @@ In the same top the chip is instantiated with a `size_bytes` of 262144, equal to
 
 ## 5. Verification
 
-No `tests/python/tests.json` entry covers this IP, because it needs Intel's `altera_mf` library, absent from the continuous integration image (see the [README](../../../README.en.md)). What exercises it is the hardware top simulation in the Tests repository. `make paths` does not check the `.qip` of this IP, because it is not in the Quartus file list of `paths.yaml`.
+No `tests/python/tests.json` entry covers this IP, because it needs Intel's `altera_mf` library, absent from the continuous integration image (see the [README](../../../README.en.md)). What exercises it is the hardware top simulation in the Tests repository. `make paths` checks that the `.qip` exists.
 
 ---
 

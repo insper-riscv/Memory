@@ -15,7 +15,7 @@ Um chip de uma porta só, como a [SRAM](sram_ctrl.md), não tem uma entrada para
 | Chip | `o_addr`, `o_rden`, `o_wren`, `o_wdata`, `o_byteena`, `o_line`, `o_wdata_x`, `o_advance`, `i_ready`, `i_rdata`, `i_rdata_x` | O mesmo contrato, do lado do chip |
 | Resets | `i_rst`, `i_cpu_rst` | O do bloco e o do núcleo |
 
-O generic `addr_bits` é o número de bits do endereço de palavra do mestre de depuração. Os três lados usam o mesmo relógio.
+O generic `addr_bits` (padrão 23) é o número de bits do endereço de palavra do mestre de depuração. Os três lados usam o mesmo relógio.
 
 ## 3. Comportamento
 

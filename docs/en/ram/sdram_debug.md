@@ -10,7 +10,7 @@ behind an arbiter, driven by a Virtual JTAG instance.
 | :--- | :--- | :--- |
 | Virtual JTAG core | JTAG clock | the instruction and data registers, and the hand-off of a command |
 | Debug master | controller clock (142.857 MHz) | runs a command: reads, writes, fills |
-| Arbiter | controller clock | serves the core and the debug master, one request at a time, alternating when both wait |
+| Arbiter | controller clock | serves the data and instruction bridges of the core and the debug master, one request at a time, taking turns |
 
 A host access never changes what the core sees: it reads and writes the same chip.
 
@@ -80,8 +80,8 @@ word, so the host sends only the data.
 
 ## 5. The arbiter
 
-The core's bridge is master A and the debug master is master B. When both wait the
-arbiter alternates, so a core access waits for at most one debug access (about 13
+The data bridge of the core is master A, the instruction bridge is master I and the debug master is master B. When several wait the
+arbiter takes turns, so a core access waits for at most one access of each of the others (a debug one takes about 13
 controller clocks). With a long fill running, the core's accesses took at most 7 core
 cycles at a 56 ns core clock, against 5 with no debug traffic.
 
@@ -99,7 +99,7 @@ Every RAM and FLASH backend offers a debug port to the host, and the host uses t
 | Realization | Debug port | Note |
 | :--- | :--- | :--- |
 | Emulated RAM | `i_dbg_word_addr` and `o_dbg_word_data` of the model; in the FPGA, the memory loader over JTAG | Read without cache |
-| SDRAM and SRAM | A debug master that is the second master of the controller | The domain crossing is by signal inversion, as in the SDRAM bridge |
+| SDRAM and SRAM | A debug master, which in the SDRAM is master B of the arbiter and in the SRAM goes through [ram_dbg_port](ram_dbg_port.md) | The domain crossing is by signal inversion, as in the SDRAM bridge |
 | Emulated FLASH | Port B of the storage, owned by the loader with the core halted | Write only with the core in reset |
 | Device FLASH | FLASH controller using the commands of [flash_cmd_port](../rom/flash_cmd_port.md) | The JTAG loader uses the same commands |
 

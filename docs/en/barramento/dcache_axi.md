@@ -5,10 +5,10 @@
 ```text
                      ┌─ dcache ─┐
 core port ── split ──┤          ├── axi_master_bridge ── axi_router ──┬── axi_slave_word_bridge ── sdram_cpu_bridge ── arbiter ── controller ── chip
- (bit 31)            └─ direct ─┘                                       └── axi_slave_periph_bank ── p_* (eight peripheral slots)
+ (map)               └─ direct ─┘                                       └── axi_slave_periph_bank ── p_* (eight peripheral slots)
 ```
 
-Addresses with bit 31 clear are the SDRAM space and go through the cache, except its last 4 KB (0x43FFF000 to 0x43FFFFFF); addresses with bit 31 set are the peripheral window (bits 30:28 the peripheral, 9:2 the word). Both exceptions go straight to the master, uncached. The last 4 KB hold the words the host shares with the program (tohost, fromhost, stdout), which the host reads and writes through the debug port of the SDRAM, behind the cache. All blocks left of the SDRAM bridge run on the core clock; the bridge crosses to the memory clock as before.
+The SDRAM space goes from `mem_base` to `mem_last` (0x40000000 to 0x43FFFFFF by default) and goes through the cache, except its last 4 KB. The peripheral windows come from a table of bases and masks (by default, the base of peripheral $i$ is `0x80000000 | i << 28`), with the word in bits `periph_addr_width`+1 to 2 of the address. Both exceptions go straight to the master, uncached. The last 4 KB hold the words the host shares with the program (tohost, fromhost, stdout), which the host reads and writes through the debug port of the SDRAM, behind the cache. All blocks left of the SDRAM bridge run on the core clock; the bridge crosses to the memory clock as before.
 
 The two bridges (`axi_master_bridge` and `axi_slave_word_bridge`) live in this repository (`src/barramento/SoC/`). The router, the peripheral bank and the AXI4 interconnect decode the platform map and know the peripherals, so they live in the Platform repository (`src/interconnect/`).
 
@@ -25,14 +25,14 @@ Peripheral 7 (0xF0000000) is the cache's control: a write to its first word star
 | Write policy | Write-back, write-allocate |
 | Address split (default window of 64 MB) | Bits 25:12 tag, 11:4 line, 3:2 word; with a larger `window_bits`, the tag grows up to bit `window_bits`-1 |
 | Core contract | The access sits on the port while the stage is stopped; `ready` is a level until `mem_advance`; `rdata` changes only on that edge |
-| Hit | Ready in 2 clocks (the RAMs read with a register, as block RAMs do) |
+| Hit | Ready in 2 clocks (the RAMs read with a register, as block RAMs do); with the generic `hit_latency` equal to 1 and a valid early read, 1 clock (see [dcache.md](../cache/dcache.md), section 3.11) |
 | Clean miss | One line request (a burst of four beats on the bus), then the four words into the RAM |
 | Dirty miss | The four words of the old line out of the RAM, one line write request, then the line request above |
 | `WRITE_THROUGH` (generic) | Every store also goes to the memory before it completes and a store that misses does not bring the line in, so no line is ever dirty and the memory always holds what the core wrote. A debug port that reads the SDRAM behind the cache (the host of the SDRAM platform) needs it |
 | Reset | All lines invalid |
 | `flush` | A request, served before any access that waits: writes back every dirty line (a sweep of the 256 lines, three clocks for each clean one); the lines stay valid and become clean; `busy` is high from the clock after the request until `flush_done` pulses |
 
-AXI4-Lite has no burst, so a line moves as four single-word accesses. Another master that writes the SDRAM (the JTAG debug port) must do it while the cache holds nothing for those addresses: after the reset, or after a `flush` for data the cache still holds dirty.
+A line moves as one AXI4 burst (section 3). Another master that writes the SDRAM (the JTAG debug port) must do it while the cache holds nothing for those addresses: after the reset, or after a `flush` for data the cache still holds dirty.
 
 ## 3. AXI4 bridges
 
@@ -42,8 +42,8 @@ The bus carries the burst fields (length, size, burst type) and the last flags o
 | :--- | :--- |
 | Master bridge | The core's word contract, with a line extension, to the five channels. A word is one beat; a line (aligned to 16 bytes) is one INCR burst of four beats. AW and W are offered together, B and R are taken only after the request was accepted, and a read whose last beat does not carry rlast is reported in `err` |
 | SDRAM slave bridge | The five channels to the word contract of the SDRAM bridge. A burst of four beats aligned to 16 bytes is one line access of the controller; any other INCR burst is one word access per beat. A size other than 4 bytes, a burst type other than INCR, or an address not aligned to 4 bytes is answered with SLVERR after all its beats are consumed (a read gives zeros), and nothing reaches the memory. W is taken only after AW |
-| Peripheral bank | The five channels to the peripheral `p_*` port: one pulse of `p_we` or `p_re` per access, the read data taken in the clock of the pulse. Only a single beat is served; a longer burst is answered with SLVERR, consumed or given as zeros. A window nobody answers reads 0 and a write has no effect, both with OKAY |
-| Router | One master, two slaves, no clock of delay. 0x40000000 to 0x43FFFFFF is the SDRAM, 0x80000000 and above the peripherals, anything else is accepted, all its beats consumed or given as zeros, and answered with DECERR. A W that arrives before its AW waits, and the beats after the first follow the same decision up to the one with wlast; B and R return from the slave that took the request |
+| Peripheral bank | The five channels to the peripheral `p_*` port: one pulse of `p_we` or `p_re` per access, the read data taken in the clock of the pulse. Only a single beat is served; a longer burst is answered with SLVERR, consumed or given as zeros. A window nobody answers reads 0 and a write has no effect, both with OKAY. An access to the padding of a window gets SLVERR with `strict_periph` |
+| Router | One master, two slaves, no clock of delay. `mem_base` to `mem_last` is the SDRAM, the windows of the table are the peripherals, anything else is accepted, all its beats consumed or given as zeros, and answered with DECERR. A W that arrives before its AW waits, and the beats after the first follow the same decision up to the one with wlast; B and R return from the slave that took the request |
 
 The SDRAM controller moves the four words of a line in one opening of the row (see [sdram_line.md](../ram/sdram_line.md)), so the burst of the bus is one request to the controller, not four.
 

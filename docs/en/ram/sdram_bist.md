@@ -122,6 +122,7 @@ The cocotb tests live in `tests/python/unittests/ram/sdram_bist.py` and run over
 | :--- | :--- |
 | `SdramBist` | `CAPTURE_EXTRA` equal to 0, no extra clock before sampling the read data |
 | `SdramBistRegisteredPins` | `CAPTURE_EXTRA` equal to 1, with one extra clock before sampling the read data |
+| `SdramBistOpenPage` | `open_page` true in the controller, with `CAPTURE_EXTRA` equal to 0 |
 
 | Test | Checks |
 | :--- | :--- |
@@ -131,7 +132,7 @@ The cocotb tests live in `tests/python/unittests/ram/sdram_bist.py` and run over
 | `test_random_addresses` | mode 3 ends without failure and moves $2 \cdot 2^{8}$ words |
 | `test_a_flipped_bit_is_found` | a bit flipped in the chip between the write and the read is reported with the exact address and bit |
 
-The simulation system uses a window of $2^{8}$, a sweep of $2^{10}$ and a random size of $2^{8}$ words. There is no formal proof of this block, and the proofs in [formal.md](../formal/formal.md) cover the arbiter and the AXI bridges.
+The simulation system uses a window of $2^{8}$, a sweep of $2^{10}$ and a random size of $2^{8}$ words. There is no formal proof of this block.
 
 ---
 

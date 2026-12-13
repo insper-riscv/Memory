@@ -4,13 +4,15 @@ Latency counting machine of the emulated memory models. A leaf block counts the 
 
 ## 1. Role of the component in the SoC
 
-The emulated FLASH and RAM backend imitates the timing of a device by copying the same $n_{cycles}$ of the chip catalog into the `latency` generic. The counting of that time exists once, here, and three blocks reuse it.
+The emulated FLASH and RAM backend imitates the timing of a device by copying the same $n_{cycles}$ of the chip catalog into the `latency` generic. The counting of that time exists once, here, and the blocks in the table reuse it.
 
 | Block | Counts |
 | :--- | :--- |
 | [flash_chip](../rom/flash_chip.md) | One, loaded with `first_latency` on a new request and with `next_latency` between the words of a line |
 | [ram_chip](../ram/ram_chip.md) | One per port (data and instruction), loaded with `latency` |
 | [onchip_ram_port](../ram/onchip_ram_port.md) | One, loaded with `latency` when the generic is greater than zero |
+| [sram_ctrl](../ram/sram_ctrl.md) | One, loaded with the duration of each phase of the chip cycle |
+| [nor_flash_ctrl](../rom/nor_flash_ctrl.md) | One, loaded with the duration of each phase of the chip cycle and of the wait after a command |
 
 ## 2. Interface
 
@@ -51,7 +53,7 @@ The counter holds the edges that remain, counting the current one, and decrement
 | Entry `LatencyCounter` of `tests/python/tests.json`, module `tests.python.unittests.latency.latency_counter` | The last edge for every $N$ from 0 to 39, 100 and 255; silence without a load; a load on the last edge; a load in the middle; a reset in the middle |
 | Formal proof `formal/latency_counter/run.sh` | An oracle written in the properties says on which edge each output rises, and the induction proof (unbounded, with `max_count` equal to 6) shows that the counter follows it under any sequence of loads and resets; cover of the situations and seven mutants of the VHDL, all caught |
 
-The entries that exercise the block inside the models are those of the `flash_chip`, the `ram_chip` and the `onchip_ram_port`.
+The entries that exercise the block inside the models are those of the blocks in section 1.
 
 ---
 

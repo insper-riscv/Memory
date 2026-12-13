@@ -21,7 +21,7 @@ Todo código de hardware do projeto é escrito e validado sob a norma **IEEE 107
 | Norma da linguagem | VHDL-2008 (`--std=08`) em todos os arquivos `.vhd` |
 | Pacotes IEEE permitidos | Apenas `ieee.std_logic_1164.all` e `ieee.numeric_std.all` |
 | Pacotes proibidos | `std_logic_arith`, `std_logic_unsigned` e `std_logic_signed` nunca devem ser utilizados |
-| Instanciação de módulos | Instanciação direta de entidade (`inst_nome : entity work.nome_da_entidade`) para todo código do projeto, sem exceção e sem declaração `component`. A única exceção é a lista estreita de primitivas de fabricante sem entidade visível ao VHDL, definida em `vendor_primitives.yaml` do `riscv-tools`; `altsyncram` e `sld_virtual_jtag` (exigem `library altera_mf;`) e `sdram_platform_pll` (sem biblioteca) levam `component`, porque o Quartus Lite 25.1 recusa a instanciação direta delas (erro 10481). PLL gerado e documentado entra em `tree.vhdl_style.exclude` do `paths.yaml` |
+| Instanciação de módulos | Instanciação direta de entidade (`inst_nome : entity work.nome_da_entidade`) para todo código do projeto, sem exceção e sem declaração `component`. A única exceção é a lista estreita de primitivas de fabricante sem entidade visível ao VHDL, definida em `vendor_primitives.yaml` do `riscv-tools`; `altsyncram` e `sld_virtual_jtag` (exigem `library altera_mf;`) e `sdram_platform_pll` (sem biblioteca) levam `component`, porque o Quartus Lite 25.1 recusa a instanciação direta delas (erro 10481). As macros de ROM e de SRAM da `block_ram` do ASIC, caixas-pretas sem arquitetura no projeto, também levam `component`. PLL gerado e documentado e as cascas finas de IP e de primitiva de fabricante entram em `tree.vhdl_style.exclude` do `paths.yaml` |
 | Mapeamento de portas (`port map`) | Associar sempre por nome (`i_porta => sinal`) e utilizar sinais intermediários para expressões lógicas ou fatias dinâmicas, pois o GHDL exige expressões globalmente estáticas nos formais/atuais de porta |
 | Inferência de latches | Todo sinal atribuído em processo combinacional ou atribuição condicional deve receber valor padrão explícito em todos os ramos (`else` / `when others =>`) |
 
@@ -64,11 +64,11 @@ A metodologia de projeto para reuso de blocos de hardware segue o livro *Reuse M
 
 ## 2. Norma C e Programas de Teste
 
-Todo código em C do projeto, onde quer que esteja (programas de teste, runtime e código de inicialização das plataformas), é escrito sob a norma **ISO/IEC 9899:2024 (C23)** e compilado com a flag `-std=c23`. O C é a linguagem dos programas que exercitam o processador, e é por meio deles que os módulos de hardware são verificados na simulação e na placa.
+Todo código em C do projeto, onde quer que esteja (programas de teste, runtime e código de inicialização das plataformas), é escrito sob a norma **ISO/IEC 9899:2024 (C23)** e compilado com a flag `-std=gnu23`. O C é a linguagem dos programas que exercitam o processador, e é por meio deles que os módulos de hardware são verificados na simulação e na placa.
 
 | Regra | Especificação |
 | :--- | :--- |
-| Norma da linguagem | C23 (`-std=c23`) em todos os arquivos `.c` e `.h` |
+| Norma da linguagem | C23 com extensões do GCC (`-std=gnu23`) em todos os arquivos `.c` e `.h` |
 | Extensões do compilador | Não utilizar extensões GNU quando houver equivalente na norma |
 | Biblioteca padrão | picolibc, conforme a imagem de toolchain do Infra |
 
@@ -189,7 +189,7 @@ Ao adicionar, renomear ou remover qualquer arquivo versionado, atualize imediata
 - `docs/`
 - `README.md`, `README.en.md` e a documentação afetada
 
-O CI roda essas verificações a cada push. Num pull request de alguém de fora do projeto, ele só começa depois que um membro que pode fazer o merge aprova a execução na página do pull request.
+O CI roda essas verificações em cada pull request e em cada push na `main`. O job `Repository: Version-Bump` exige que um pull request suba a versão do `pyproject.toml` e do `uv.lock` acima da versão da `main`, salvo quando ele só muda documentação, arquivos de CI ou ponteiros de submódulo. Num pull request de alguém de fora do projeto, ele só começa depois que um membro que pode fazer o merge aprova a execução na página do pull request.
 
 ---
 

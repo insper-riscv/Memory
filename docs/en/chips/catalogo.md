@@ -13,7 +13,8 @@ The `chips/` folder keeps one file per memory chip that some board carries. The 
 | `kind` | `sdram`, `sram`, `nor` or `serial_flash` |
 | `organization` | `words` and `width`, and for the SDRAM also `banks`, `row_bits` and `col_bits` |
 | `cas_latency` | Column latency of the SDRAM |
-| `timing` | Timings with the datasheet names, in picoseconds when the name ends in `_ps`; in the serial flash, `max_spi_mhz`, `read_spi_mhz` and `fast_read_spi_mhz` are the SPI clock ceilings in MHz, general, of the READ instruction and of FAST_READ (the `epcs_xip` picks `clk_div` from them) |
+| `tck_cl2_ps` | Optional, shortest SDRAM clock period with CAS latency 2, in picoseconds |
+| `timing` | Timings with the datasheet names, in picoseconds when the name ends in `_ps`; in the serial flash, `max_spi_mhz`, `read_spi_mhz` and `fast_read_spi_mhz` are the SPI clock ceilings in MHz, general, of the READ instruction and of FAST_READ (the `clk_div` of `epcs_xip` is chosen from them) |
 | `io_timing` | Setup, hold and access times of the pins, in nanoseconds, used in the `.sdc` |
 | `sector_bytes`, `boot_sector_bytes` | Erase sector of the FLASH |
 | `max_mhz` | Clock ceiling of the grade |

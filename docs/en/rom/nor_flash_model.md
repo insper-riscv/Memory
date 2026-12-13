@@ -89,8 +89,6 @@ The byte at address $a$ starts as byte 3 of the `pattern_word` of [sim_util_pkg]
 
 | Source | Content |
 | :--- | :--- |
-| `Plans/Multi-FPGA/05-FRENTES-E-TRILHAS.md`, task M.5.4 | Chip model that reads the catalog times and fails if the controller violates one |
-| `Plans/Multi-FPGA/placas/de2-115.md`, section 5.3 | `inferido` times of the S29GL064N90 |
 | `chips/S29GL064N90.yaml` | Catalog times, mirrored in [chip_timing_pkg](chip_timing_pkg.md) |
 
 ---

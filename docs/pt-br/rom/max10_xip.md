@@ -25,7 +25,7 @@ O adaptador só lê. Ele não tem porta de escrita nem de CSR, então nunca grav
 | `window_bytes` | `positive` | 262144 | Tamanho da janela vista pelo SoC, uma potência de dois de 16 bytes em diante |
 | `base_word` | `natural` | 16384 | Palavra do espaço de dados da megafunção que é a palavra zero da janela |
 
-O padrão é a primeira metade da CFM2 (palavras 16384 a 81919), o setor de usuário só de leitura do IP gerado. A soma de `base_word` com as palavras da janela cabe no espaço de dados de `2^data_addr_bits` palavras.
+O padrão são os primeiros 256 KB da CFM2 (palavras 16384 a 81919), o setor de usuário só de leitura do IP gerado. A soma de `base_word` com as palavras da janela cabe no espaço de dados de `2^data_addr_bits` palavras.
 
 ### 2.2. Portas de leitura
 

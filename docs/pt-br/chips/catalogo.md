@@ -13,7 +13,8 @@ A pasta `chips/` guarda um arquivo por chip de memória que alguma placa carrega
 | `kind` | `sdram`, `sram`, `nor` ou `serial_flash` |
 | `organization` | `words` e `width`, e na SDRAM também `banks`, `row_bits` e `col_bits` |
 | `cas_latency` | Latência de coluna da SDRAM |
-| `timing` | Tempos com os nomes do datasheet, em picossegundos quando o nome termina em `_ps`; na flash serial, `max_spi_mhz`, `read_spi_mhz` e `fast_read_spi_mhz` são os tetos do clock SPI em MHz, geral, da instrução READ e da FAST_READ (o `epcs_xip` escolhe `clk_div` por eles) |
+| `tck_cl2_ps` | Opcional, menor período de relógio da SDRAM com latência CAS 2, em picossegundos |
+| `timing` | Tempos com os nomes do datasheet, em picossegundos quando o nome termina em `_ps`; na flash serial, `max_spi_mhz`, `read_spi_mhz` e `fast_read_spi_mhz` são os tetos do clock SPI em MHz, geral, da instrução READ e da FAST_READ (o `clk_div` do `epcs_xip` é escolhido por eles) |
 | `io_timing` | Setup, hold e acesso dos pinos, em nanossegundos, usados no `.sdc` |
 | `sector_bytes`, `boot_sector_bytes` | Setor de apagamento da FLASH |
 | `max_mhz` | Teto de relógio do grau |

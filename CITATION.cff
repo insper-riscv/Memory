@@ -3,13 +3,16 @@ message: "Se você usar este software, cite-o com os metadados abaixo. / If you 
 type: software
 title: "Memory: memórias do SoC RISC-V RV32"
 abstract: >-
-  Modelos de simulação e IPs Quartus das memórias do SoC RISC-V RV32 em
-  VHDL-2008, com testes por entidade em cocotb/GHDL. Desenvolvido no Capstone
+  Memórias do SoC RISC-V RV32 em VHDL-2008 (controladores, caches, pontes
+  AXI4, modelos de simulação e IPs Quartus), com testes por entidade em cocotb/GHDL. Desenvolvido no Capstone
   do Insper, financiado pelo CTI Renato Archer.
 authors:
   - family-names: Hix
     given-names: Lucas
     alias: Peng1104
+  - family-names: Oliveira
+    given-names: Breno Schneider Salles de
+    alias: brnoschsaloli
   - family-names: Neto
     given-names: Pedro Carvalho Ribeiro
     alias: Ribs2004

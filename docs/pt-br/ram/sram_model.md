@@ -38,6 +38,7 @@ Na leitura, com `CE#` e `OE#` baixos e `WE#` alto, `o_sram_dq` vale `'X'` até $
 | Leitura encerrada antes do tempo | Mudança de endereço, `CE#`, `OE#` ou `WE#` antes de `t_aa_ns` |
 | Ciclo de endereço | Mudança de endereço em menos de `t_rc_ns` durante uma leitura ou uma escrita |
 | Pulso de `WE#` | Menor que `t_pwe_ns` |
+| Escrita sem seleção | `WE#` descendo com `CE#` alto |
 | Preparação da escrita | Endereço estável por menos de `t_aw_ns`, `CE#` baixo por menos de `t_sce_ns` ou dado estável por menos de `t_sd_ns` antes da subida |
 | Ciclo de escrita | De uma descida de `WE#` à seguinte, menos que `t_wc_ns` |
 | Retenção | Endereço ou dado mudando antes de `t_ha_ns` ou `t_hd_ns` depois da subida, ou o endereço mudando com `WE#` baixo |
@@ -55,8 +56,6 @@ Na leitura, com `CE#` e `OE#` baixos e `WE#` alto, `o_sram_dq` vale `'X'` até $
 
 | Fonte | Conteúdo |
 | :--- | :--- |
-| `Plans/Multi-FPGA/05-FRENTES-E-TRILHAS.md`, tarefa M.5.5 | Controlador de SRAM com modelo e testes |
-| `Plans/Multi-FPGA/placas/de2-115.md`, seção 5.2 | Tempos `inferido` da IS61WV102416BLL-10 |
 | `chips/IS61WV102416BLL-10.yaml` | Tempos do catálogo, espelhados em [chip_timing_pkg](../rom/chip_timing_pkg.md) |
 
 ---

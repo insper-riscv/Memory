@@ -8,7 +8,7 @@ Um meio de um hospedeiro ler e escrever qualquer palavra da SDRAM pela JTAG enqu
 | :--- | :--- | :--- |
 | Núcleo Virtual JTAG | Clock da JTAG | Os registradores de instrução e de dados, e a passagem de um comando |
 | Mestre de depuração | Clock do controlador (142,857 MHz) | Executa um comando: lê, escreve e preenche |
-| Árbitro | Clock do controlador | Atende o core e o mestre de depuração, um pedido por vez, alternando quando os dois esperam |
+| Árbitro | Clock do controlador | Atende as pontes de dados e de instruções do core e o mestre de depuração, um pedido por vez, em revezamento |
 
 Um acesso do hospedeiro nunca muda o que o core vê, porque os dois leem e escrevem o mesmo chip.
 
@@ -72,7 +72,7 @@ Uma escrita é igual sem o passo 4. Para um bloco, op 5 e op 6 continuam da últ
 
 ## 5. O árbitro
 
-A ponte do core é o mestre A e o mestre de depuração é o mestre B. Quando os dois esperam, o árbitro alterna, então um acesso do core espera no máximo um acesso de depuração (cerca de 13 clocks do controlador). Com um preenchimento longo em andamento, os acessos do core levaram no máximo 7 ciclos do core, num clock de 56 ns, contra 5 sem tráfego de depuração.
+A ponte de dados do core é o mestre A, a de instruções é o mestre I e o mestre de depuração é o mestre B. Quando vários esperam, o árbitro os reveza, então um acesso do core espera no máximo um acesso de cada um dos outros (o de depuração leva cerca de 13 clocks do controlador). Com um preenchimento longo em andamento, os acessos do core levaram no máximo 7 ciclos do core, num clock de 56 ns, contra 5 sem tráfego de depuração.
 
 ## 6. Limites
 
@@ -85,7 +85,7 @@ Todo backend de RAM e de FLASH oferece uma porta de depuração ao hospedeiro, e
 | Realização | Porta de depuração | Observação |
 | :--- | :--- | :--- |
 | RAM emulada | `i_dbg_word_addr` e `o_dbg_word_data` do modelo; no FPGA, o carregador de memória pela JTAG | Leitura sem cache |
-| SDRAM e SRAM | Mestre de depuração que é o segundo mestre do controlador | O cruzamento de domínio é por inversão de sinal, como na ponte da SDRAM |
+| SDRAM e SRAM | Mestre de depuração, que na SDRAM é o mestre B do árbitro e na SRAM passa pelo [ram_dbg_port](ram_dbg_port.md) | O cruzamento de domínio é por inversão de sinal, como na ponte da SDRAM |
 | FLASH emulada | Porta B do armazenamento, dona do carregador com o núcleo parado | Escrita só com o núcleo em reset |
 | FLASH de dispositivo | Controlador de FLASH usando os comandos de [flash_cmd_port](../rom/flash_cmd_port.md) | O carregador de JTAG usa os mesmos comandos |
 

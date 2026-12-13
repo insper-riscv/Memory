@@ -179,9 +179,6 @@ Todas as esperas são contadas pela [latency_counter](../latency/latency_counter
 
 | Fonte | Conteúdo |
 | :--- | :--- |
-| `Plans/Multi-FPGA/05-FRENTES-E-TRILHAS.md`, tarefa M.5.4 | Controlador de FLASH NOR de 8 bits com leitura em página, comandos K4 e alinhamento de setor |
-| `Plans/Multi-FPGA/01-ARQUITETURA.md`, seções 3 e 4 | Contrato K2 e K4, backend `dispositivo/nor` e latência $\lceil t / T \rceil$ |
-| `Plans/Multi-FPGA/placas/de2-115.md`, seção 5.3 | Pinos, largura de 8 bits, 23 bits de endereço e os tempos `inferido` do S29GL064N90 |
 | Datasheet Spansion S29GL064N | Sequências de comando em modo byte, página de 8 palavras, `RY` e `RESET#` (valores de memória, a conferir) |
 
 ---

@@ -63,7 +63,7 @@ Cada porta lê na borda de subida do seu clock, quando a habilitação está em 
 
 | Entrada de `tests/python/tests.json` | Módulo cocotb | O que cobre |
 | :--- | :--- | :--- |
-| `ROM` | `tests.python.unittests.sim.rom` | Leituras síncronas de palavras do arquivo `testROM.hex` (parâmetro `ROM_FILE`) e a saída mantida quando a habilitação está em `'0'`, apenas na porta 1 |
+| `ROM` | `tests.python.unittests.rom.rom_simulation` | Leituras síncronas de palavras do arquivo `testROM.hex` (parâmetro `ROM_FILE`) e a saída mantida quando a habilitação está em `'0'`, apenas na porta 1 |
 
 A porta 2 não é exercitada por esse teste.
 

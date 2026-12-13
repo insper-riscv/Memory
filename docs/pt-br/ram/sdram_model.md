@@ -75,11 +75,11 @@ Cada violação abaixo falha a simulação.
 | Comando | Regra |
 | :--- | :--- |
 | primeiro comando | só depois de `T_INIT_PS` desde o início da energização |
-| LOAD MODE REGISTER | depois de um PRECHARGE de todos os bancos e de pelo menos dois refreshes, fora do intervalo de um refresh, com o valor `MODE_REG` |
+| LOAD MODE REGISTER | depois de um PRECHARGE de todos os bancos e de pelo menos dois refreshes, fora do intervalo de um refresh, com o valor de `dram_mode_register` para `dq_width` e `cas_ck` |
 | PRECHARGE | fora do intervalo de um refresh; um banco aberto só fecha depois de `T_RAS_PS` e de `T_WR_PS` desde o último dado de escrita, no PRECHARGE de um banco e no de todos |
 | AUTO REFRESH | depois de um PRECHARGE de todos os bancos, com todos os bancos fechados e fora do tempo de PRECHARGE, e fora do intervalo de outro refresh |
 | ACTIVE | depois do registrador de modo, depois de `T_MRD_CK` clocks, fora de um refresh, com o banco fechado, depois de `T_RP_PS` do fechamento do banco e de `T_RC_PS` do ACTIVE anterior do mesmo banco |
-| READ ou WRITE | depois do registrador de modo, com o banco aberto, depois de `T_RCD_PS` do ACTIVE, sem sobrepor a rajada anterior e com coluna par |
+| READ ou WRITE | depois do registrador de modo, com o banco aberto, depois de `T_RCD_PS` do ACTIVE, sem sobrepor a rajada anterior e com coluna múltipla do número de beats |
 | refresh periódico | depois do registrador de modo, dois refreshes nunca ficam mais de `T_REFI_PS` afastados |
 
 O modelo não verifica o intervalo entre ACTIVE de bancos diferentes, o tempo $t_{RRD}$. O controlador o cobre com o intervalo de $T_{RC}$ entre dois ACTIVE de qualquer banco.
@@ -106,7 +106,7 @@ para o READ. No WRITE, $t_{cmd} + B\,T_{CK}$ é trocado por $t_{cmd} + (B - 1)\,
 
 | Instância | Onde | Ligação |
 | :--- | :--- | :--- |
-| `inst_chip` em `sdram_system` | topo de simulação do subsistema | `tck_ps` e `init_file` vindos dos generics do topo, `i_reinit` ligado ao reset do lado do controlador, portas de depuração levadas à porta do topo |
+| `inst_chip` em `sdram_system` | topo de simulação do subsistema | `tck_ps`, `init_file`, a geometria e `cas_ck` vindos dos generics do topo, `i_reinit` ligado ao reset do lado do controlador, portas de depuração levadas à porta do topo |
 | `inst_chip` em `sdram_bist_system` | topo de simulação do autoteste | generics padrão e `i_reinit` ligado ao reset do autoteste |
 
 O topo une os pinos DQ. O [sdram_ctrl](sdram_ctrl.md) os dirige quando `o_dram_dq_oe` vale `'1'`, e o modelo dirige nos demais casos. O topo do subsistema é por sua vez usado pelos topos da cache de dados e do escravo AXI.

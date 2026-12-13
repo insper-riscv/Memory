@@ -116,7 +116,7 @@ The JTAG port of the external bus UART is another Virtual JTAG instance, describ
 
 ## 5. Verification
 
-The tests of `tests/python/unittests/ram/sdram_debug_port.py` (entry `SdramDebugPort` of `tests/python/tests.json`) drive `i_tck`, `i_tdi` and the virtual chain states of `sdram_system`, so every command goes through the real JTAG core.
+The tests of `tests/python/unittests/ram/sdram_debug_port.py` (entry `SdramDebugPort` of `tests/python/tests.json`) drive `i_tck`, `i_tdi` and the virtual chain states of `sdram_system`, so every command goes through the real JTAG core. The tests of `sdram_jtag_core.py` (entry `SdramJtagCore`) drive the core alone, without the debug master. The table gathers tests of both entries.
 
 | Test | Checks in the JTAG core |
 | :--- | :--- |

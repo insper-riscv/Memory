@@ -10,7 +10,7 @@ Cocotb testbenches for the simulation models of this repository. They drive the 
 tests/python/
 ├── runner.py                    # catalog loader and cocotb/GHDL driver
 ├── tests.json                   # catalog: name -> {toplevel, sources, test_module, ...}
-├── unittests/{cache,ram,rom,barramento}/  # one file per entity or per simulation model
+├── unittests/{barramento,block_ram,cache,latency,ram,rom,sim}/  # one file per entity or per simulation model
 │   └── rom/data/                # fixtures read by a test (for example testROM.hex)
 ├── ../vhdl/                     # testbench wrappers a cocotb test needs
 └── sim_build/                   # generated: <group>/<name>/{waves.ghw, ...} per test

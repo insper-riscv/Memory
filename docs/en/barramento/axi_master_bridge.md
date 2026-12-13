@@ -121,9 +121,9 @@ Each wait of the slave adds one cycle to the phase in which it occurs.
 
 ## 4. Integration
 
-- The AXI4 interconnect (`ext_axi_interconnect`, of the Insper-RISC-V repository) instantiates the bridge as the master and connects the AXI output to the router. On each access it chooses between the direct access of the core (word) and the access of the cache (word or line), and ties `i_byteena_x` to all bits at `'1'`. The `o_err` output is not used.
+- The AXI4 interconnect (`ext_axi_interconnect`, of the Platform repository) instantiates the bridge as the master and connects the AXI output to the router. On each access it chooses between the direct access of the core (word) and the access of the cache (word or line), and ties `i_byteena_x` to all bits at `'1'`. The `o_err` output leaves the interconnect as `o_error` on the direct accesses of the core.
 - The simulation top of the data cache connects the bridge directly to a word slave, with no router.
-- The word contract side is the same as that of a core memory bridge, and the AXI side is accepted by the AXI router of the Insper-RISC-V repository and by `axi_slave_word_bridge`.
+- The word contract side is the same as that of a core memory bridge, and the AXI side is accepted by the AXI router of the Platform repository and by `axi_slave_word_bridge`.
 
 See [dcache_axi.md](dcache_axi.md) for the full data path and [AXI_UNALIGNED_BYTE_STORE.md](../bugs/AXI_UNALIGNED_BYTE_STORE.md) for why the address leaves aligned to the word.
 

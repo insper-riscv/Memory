@@ -92,7 +92,7 @@ The command is seen 2 edges of `i_clk` after the flip of `i_cmd_tog` is sampled,
 
 | Item | Description |
 | :--- | :--- |
-| Instantiated in | `src/cyclone-v/external-data/external-data_top.vhd` of the Insper-RISC-V repository (instance `u_sdram_debug`, on the controller clock) and `src/RAM/SoC/sim/sdram_system.vhd` (instance `inst_dbg`) |
+| Instantiated in | `src/cyclone-v/external-data/external-data_top.vhd` of the Insper-RISC-V repository (instance `inst_sdram_debug`, on the controller clock) and `src/RAM/SoC/sim/sdram_system.vhd` (instance `inst_dbg`) |
 | Receives commands from | `sdram_jtag_core`, directly in simulation and through the wrapper `src/RAM/FPGA/Cyclone-V/sdram_jtag_shell.vhd` (which holds the Virtual JTAG) on the board |
 | Delivers requests to | the master B port of `sdram_arbiter`, which carries them to the controller |
 | Uses | the `synchronizer` of the Common-Components library, two instances, one for `i_cmd_tog` and one for `i_init_done` |
@@ -116,7 +116,7 @@ The cocotb tests of `tests/python/unittests/ram/sdram_debug_port.py` run the com
 | `test_other_instructions_are_a_bypass` | another JTAG instruction sends nothing to the memory |
 | `test_the_core_is_not_starved_by_a_long_fill` | a long fill does not delay the core beyond the arbiter bound |
 
-The tests of command 7 are in `tests/python/unittests/ram/sdram_dbg_master.py` (entry `SdramDbgMaster`, with the arbiter modeled by a dictionary) and in `sdram_debug_port.py`.
+The tests of command 7 are in `tests/python/unittests/ram/sdram_dbg_master.py` (entries `SdramDbgMaster` and `SdramDbgMaster23`, with the arbiter modeled by a dictionary) and in `sdram_debug_port.py`.
 
 There is no formal proof of this block. The proof in [formal.md](../formal/formal.md) covers the arbiter, with master B modeled by the assumptions about the environment.
 

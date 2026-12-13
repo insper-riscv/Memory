@@ -89,8 +89,6 @@ O byte de endereço $a$ começa no byte 3 da palavra `pattern_word` de [sim_util
 
 | Fonte | Conteúdo |
 | :--- | :--- |
-| `Plans/Multi-FPGA/05-FRENTES-E-TRILHAS.md`, tarefa M.5.4 | Modelo de chip que lê os tempos do catálogo e falha se o controlador violar um |
-| `Plans/Multi-FPGA/placas/de2-115.md`, seção 5.3 | Tempos `inferido` do S29GL064N90 |
 | `chips/S29GL064N90.yaml` | Tempos do catálogo, espelhados em [chip_timing_pkg](chip_timing_pkg.md) |
 
 ---

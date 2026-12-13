@@ -5,10 +5,10 @@
 ```text
                      ┌─ dcache ─┐
 porta do core ── split ──┤          ├── axi_master_bridge ── axi_router ──┬── axi_slave_word_bridge ── sdram_cpu_bridge ── árbitro ── controlador ── chip
- (bit 31)            └─ direto ─┘                                       └── axi_slave_periph_bank ── p_* (oito slots de periférico)
+ (mapa)              └─ direto ─┘                                       └── axi_slave_periph_bank ── p_* (oito slots de periférico)
 ```
 
-Os endereços com o bit 31 em zero são o espaço da SDRAM e passam pela cache, exceto os últimos 4 KB (0x43FFF000 a 0x43FFFFFF). Os endereços com o bit 31 em um são a janela de periféricos (os bits 30:28 escolhem o periférico e os bits 9:2 a palavra). As duas exceções vão direto ao mestre, sem cache. Os últimos 4 KB guardam as palavras que o hospedeiro compartilha com o programa (tohost, fromhost, stdout), que o hospedeiro lê e escreve pela porta de depuração da SDRAM, atrás da cache. Todos os blocos à esquerda da ponte da SDRAM rodam no clock do core, e a ponte cruza para o clock da memória como antes.
+O espaço da SDRAM vai de `mem_base` a `mem_last` (0x40000000 a 0x43FFFFFF por padrão) e passa pela cache, exceto os últimos 4 KB. As janelas de periféricos vêm de uma tabela de bases e máscaras (por padrão, a base do periférico $i$ é `0x80000000 | i << 28`), com a palavra nos bits `periph_addr_width`+1 a 2 do endereço. As duas exceções vão direto ao mestre, sem cache. Os últimos 4 KB guardam as palavras que o hospedeiro compartilha com o programa (tohost, fromhost, stdout), que o hospedeiro lê e escreve pela porta de depuração da SDRAM, atrás da cache. Todos os blocos à esquerda da ponte da SDRAM rodam no clock do core, e a ponte cruza para o clock da memória como antes.
 
 As duas pontes (`axi_master_bridge` e `axi_slave_word_bridge`) ficam neste repositório (`src/barramento/SoC/`). O roteador, o banco de periféricos e o interconector AXI4 decodificam o mapa da plataforma e conhecem os periféricos, então ficam no repositório Platform (`src/interconnect/`).
 
@@ -25,14 +25,14 @@ O periférico 7 (0xF0000000) é o controle da cache: uma escrita na sua primeira
 | Política de escrita | Write-back, write-allocate |
 | Divisão do endereço (janela padrão de 64 MB) | Bits 25:12 tag, 11:4 linha, 3:2 palavra; com `window_bits` maior, a tag cresce até o bit `window_bits`-1 |
 | Contrato com o core | O acesso fica na porta enquanto o estágio está parado, `ready` é um nível até `mem_advance`, e `rdata` muda só nessa borda |
-| Acerto | Pronto em 2 clocks (as RAMs leem com registrador, como as RAMs de bloco) |
+| Acerto | Pronto em 2 clocks (as RAMs leem com registrador, como as RAMs de bloco); com o genérico `hit_latency` igual a 1 e a leitura adiantada válida, 1 clock (ver [dcache.md](../cache/dcache.md), seção 3.11) |
 | Falha limpa | Um pedido de linha (uma rajada de quatro beats no barramento), depois as quatro palavras para a RAM |
 | Falha suja | As quatro palavras da linha antiga saem da RAM, um pedido de escrita de linha, e depois o pedido de linha acima |
 | `WRITE_THROUGH` (genérico) | Todo store também vai à memória antes de terminar, e um store que falha não traz a linha, então nenhuma linha fica suja e a memória sempre guarda o que o core escreveu. Uma porta de depuração que lê a SDRAM atrás da cache (o hospedeiro da plataforma da SDRAM) precisa disso |
 | Reset | Todas as linhas inválidas |
 | `flush` | Um pedido, atendido antes de qualquer acesso que espera: escreve de volta toda linha suja (uma varredura das 256 linhas, três clocks para cada limpa), as linhas continuam válidas e ficam limpas, e `busy` fica alto do clock seguinte ao pedido até `flush_done` pulsar |
 
-O AXI4-Lite não tem rajada, então uma linha se move como quatro acessos de uma palavra. Outro mestre que escreve na SDRAM (a porta de depuração JTAG) deve fazê-lo enquanto a cache não guarda nada desses endereços, depois do reset ou depois de um `flush` para o dado que a cache ainda guarda sujo.
+Uma linha se move como uma rajada AXI4 (seção 3). Outro mestre que escreve na SDRAM (a porta de depuração JTAG) deve fazê-lo enquanto a cache não guarda nada desses endereços, depois do reset ou depois de um `flush` para o dado que a cache ainda guarda sujo.
 
 ## 3. Pontes AXI4
 
@@ -42,8 +42,8 @@ O barramento leva os campos de rajada (comprimento, tamanho, tipo de rajada) e o
 | :--- | :--- |
 | Ponte mestre | O contrato de palavra do core, com uma extensão de linha, para os cinco canais. Uma palavra é um beat, e uma linha (alinhada em 16 bytes) é uma rajada INCR de quatro beats. AW e W são oferecidos juntos, B e R só são aceitos depois de o pedido ser aceito, e uma leitura cujo último beat não carrega rlast é informada em `err` |
 | Ponte escrava da SDRAM | Os cinco canais para o contrato de palavra da ponte da SDRAM. Uma rajada de quatro beats alinhada em 16 bytes é um acesso de linha do controlador, e qualquer outra rajada INCR é um acesso de palavra por beat. Um tamanho diferente de 4 bytes, um tipo de rajada diferente de INCR ou um endereço não alinhado em 4 bytes é respondido com SLVERR depois de todos os seus beats serem consumidos (uma leitura dá zeros), e nada chega à memória. W só é aceito depois de AW |
-| Banco de periféricos | Os cinco canais para a porta `p_*` do periférico, com um pulso de `p_we` ou `p_re` por acesso e o dado lido no clock do pulso. Só um beat único é atendido, e uma rajada mais longa é respondida com SLVERR, consumida ou dada como zeros. Uma janela que ninguém responde lê 0 e uma escrita não tem efeito, ambos com OKAY |
-| Roteador | Um mestre, dois escravos, sem clock de atraso. 0x40000000 a 0x43FFFFFF é a SDRAM, 0x80000000 em diante são os periféricos, e qualquer outro endereço é aceito, com todos os seus beats consumidos ou dados como zeros, e respondido com DECERR. Um W que chega antes do seu AW espera, e os beats depois do primeiro seguem a mesma decisão até o que tem wlast. B e R voltam do escravo que recebeu o pedido |
+| Banco de periféricos | Os cinco canais para a porta `p_*` do periférico, com um pulso de `p_we` ou `p_re` por acesso e o dado lido no clock do pulso. Só um beat único é atendido, e uma rajada mais longa é respondida com SLVERR, consumida ou dada como zeros. Uma janela que ninguém responde lê 0 e uma escrita não tem efeito, ambos com OKAY. Um acesso ao padding de uma janela recebe SLVERR com `strict_periph` |
+| Roteador | Um mestre, dois escravos, sem clock de atraso. `mem_base` a `mem_last` é a SDRAM, as janelas da tabela são os periféricos, e qualquer outro endereço é aceito, com todos os seus beats consumidos ou dados como zeros, e respondido com DECERR. Um W que chega antes do seu AW espera, e os beats depois do primeiro seguem a mesma decisão até o que tem wlast. B e R voltam do escravo que recebeu o pedido |
 
 O controlador da SDRAM move as quatro palavras de uma linha numa só abertura da linha de memória (ver [sdram_line.md](../ram/sdram_line.md)), então a rajada do barramento é um pedido ao controlador, e não quatro.
 

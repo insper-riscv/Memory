@@ -57,7 +57,7 @@ On Shift-DR with instruction 2, the block waits for the first bit with value 1, 
 
 ## 4. Verification
 
-The `FlashLoader` test drives this block through the `i_jtag_*` ports of the `flash_system` top, the way the Virtual JTAG would (see [flash_loader](flash_loader.md)).
+The `FlashLoader` test drives this block through the `i_jtag_*` ports of the `flash_system` top, the way the Virtual JTAG would (see [flash_loader](flash_loader.md)). The `FlashJtagCore` test exercises the block on its own, with the testbench playing the loader.
 
 ---
 

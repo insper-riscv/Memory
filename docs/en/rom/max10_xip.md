@@ -25,7 +25,7 @@ The adapter only reads. It has no write or CSR port, so it never programs, erase
 | `window_bytes` | `positive` | 262144 | Size of the window the SoC sees, a power of two from 16 bytes up |
 | `base_word` | `natural` | 16384 | Word of the data space of the megafunction that is word zero of the window |
 
-The default is the first half of the CFM2 (words 16384 to 81919), the read-only user sector of the generated IP. The sum of `base_word` and the words of the window fits the data space of `2^data_addr_bits` words.
+The default is the first 256 KB of the CFM2 (words 16384 to 81919), the read-only user sector of the generated IP. The sum of `base_word` and the words of the window fits the data space of `2^data_addr_bits` words.
 
 ### 2.2. Read ports
 

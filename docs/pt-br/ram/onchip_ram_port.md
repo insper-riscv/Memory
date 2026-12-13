@@ -119,6 +119,8 @@ O topo de simulação `onchip_ram_system` liga o adaptador ao `ram_simulation`, 
 | `OnchipRamDcache` | `onchip_ram_dcache` | `WITH_CACHE` verdadeiro |
 | `OnchipRamDcacheWriteThrough` | `onchip_ram_dcache` | `WITH_CACHE` e `WRITE_THROUGH` verdadeiros |
 | `OnchipRamDcacheChip` | `onchip_ram_dcache` | `WITH_CACHE` e `USE_CHIP` verdadeiros |
+| `OnchipRamPortBlock` | `onchip_ram_port_block` | `size_bytes` igual a 4096, o adaptador sozinho, com o bloco de RAM feito pelo teste |
+| `OnchipRamPortBlockOffset` | `onchip_ram_port_block_offset` | os mesmos e `base_kib` igual a 8 |
 
 | Teste | Verifica |
 | :--- | :--- |
