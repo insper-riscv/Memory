@@ -2,7 +2,7 @@
 
 ## 1. Função do componente no SoC
 
-O IP interno da RAM é a memória de dados do core quando a RAM fica dentro da FPGA. É uma memória de uma porta, com leitura e escrita síncronas e habilita de bytes, implementada em blocos de memória do dispositivo por uma instância de [block_ram](../block_ram/block_ram.md), que encapsula a megafunção `altsyncram` da biblioteca `altera_mf` do Quartus (fora deste repositório). Segundo o README do repositório, os IPs também simulam no GHDL pelos modelos `altera_mf` da Intel, e o modelo de simulação de uso geral da RAM é o descrito em [ram_simulation.md](ram_simulation.md).
+O IP interno da RAM é a memória de dados do core quando a RAM fica dentro da FPGA. É uma memória de uma porta, com leitura e escrita síncronas e habilita de bytes, implementada em blocos de memória do dispositivo por uma instância de [block_ram](../block_ram/block_ram.md), que encapsula a megafunção `altsyncram` da biblioteca `altera_mf` do Quartus (fora deste repositório). O modelo de simulação de uso geral da RAM é o descrito em [ram_simulation.md](ram_simulation.md).
 
 ## 2. Interface
 
@@ -63,10 +63,10 @@ A instância não recebe arquivo de inicialização (`init_file` em `UNUSED`) e 
 
 | Item | Descrição |
 | :--- | :--- |
-| Instanciado em | `src/simulation/internal-mem/quartus/core_fpga_test.vhd` do repositório Insper-RISC-V, instância `u_ram`, no clock `pll_clk_idexmem` |
+| Instanciado em | `src/simulation/internal-mem/quartus/core_fpga_test.vhd` do repositório Insper-RISC-V, instância `inst_ram`, no clock `pll_clk_idexmem` |
 | Endereço | o endereço de byte da RAM do core menos a base da RAM (`0x00008000`), em palavras, truncado a 16 bits |
-| Profundidade | `size_bytes` preserva os 16 bits de endereço e `word_count` recebe a quantidade de palavras da faixa de RAM definida pelo mapa da plataforma |
-| Habilitas | `i_rden` e `i_wren` são os da RAM do core combinados com o habilita da RAM e com a negação da seleção da UART, de modo que um acesso à UART não alcança a RAM |
+| Profundidade | `size_bytes` recebe o tamanho da RAM interna definido pelo mapa da plataforma (256 KB nesse desenho, o que dá os 16 bits de endereço), e `word_count` fica no padrão |
+| Habilitas | `i_rden` e `i_wren` são os da RAM do core combinados com o habilita da RAM |
 | Dado | `i_data` e `i_byteena` vêm dos sinais de escrita da RAM do core, e `o_q` volta ao core como dado lido |
 
 O mapa de memória, a faixa da RAM interna (`0x00008000` a `0x3FFFFFFF` por padrão) e o contrato de ready do barramento estão no contrato de barramento e memória do repositório Core. A `RAM` é a única memória do desenho de memória interna com o editor de conteúdo em sistema, porque a FLASH é regravada pelo carregador, então a instância dela tem o índice 0.

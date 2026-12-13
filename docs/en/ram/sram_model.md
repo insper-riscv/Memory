@@ -38,6 +38,7 @@ On a read, with `CE#` and `OE#` low and `WE#` high, `o_sram_dq` is `'X'` until $
 | Read ended too early | Change of address, `CE#`, `OE#` or `WE#` before `t_aa_ns` |
 | Address cycle | Address change in less than `t_rc_ns` during a read or a write |
 | `WE#` pulse | Smaller than `t_pwe_ns` |
+| Write without select | `WE#` falling with `CE#` high |
 | Write setup | Address stable for less than `t_aw_ns`, `CE#` low for less than `t_sce_ns` or data stable for less than `t_sd_ns` before the rise |
 | Write cycle | From one `WE#` fall to the next, less than `t_wc_ns` |
 | Hold | Address or data changing before `t_ha_ns` or `t_hd_ns` after the rise, or the address changing with `WE#` low |
@@ -55,8 +56,6 @@ On a read, with `CE#` and `OE#` low and `WE#` high, `o_sram_dq` is `'X'` until $
 
 | Source | Content |
 | :--- | :--- |
-| `Plans/Multi-FPGA/05-FRENTES-E-TRILHAS.md`, task M.5.5 | SRAM controller with model and tests |
-| `Plans/Multi-FPGA/placas/de2-115.md`, section 5.2 | `inferido` times of the IS61WV102416BLL-10 |
 | `chips/IS61WV102416BLL-10.yaml` | Catalog times, mirrored in [chip_timing_pkg](../rom/chip_timing_pkg.md) |
 
 ---

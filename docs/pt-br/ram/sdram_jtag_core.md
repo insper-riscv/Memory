@@ -116,7 +116,7 @@ A porta JTAG da UART do barramento externo é outra instância do Virtual JTAG, 
 
 ## 5. Verificação
 
-Os testes de `tests/python/unittests/ram/sdram_debug_port.py` (entrada `SdramDebugPort` de `tests/python/tests.json`) conduzem `i_tck`, `i_tdi` e os estados da cadeia virtual do `sdram_system`, de modo que cada comando passa pelo núcleo JTAG real.
+Os testes de `tests/python/unittests/ram/sdram_debug_port.py` (entrada `SdramDebugPort` de `tests/python/tests.json`) conduzem `i_tck`, `i_tdi` e os estados da cadeia virtual do `sdram_system`, de modo que cada comando passa pelo núcleo JTAG real. Os testes de `sdram_jtag_core.py` (entrada `SdramJtagCore`) conduzem o núcleo sozinho, sem o mestre de depuração. A tabela reúne testes das duas entradas.
 
 | Teste | Verifica no núcleo JTAG |
 | :--- | :--- |

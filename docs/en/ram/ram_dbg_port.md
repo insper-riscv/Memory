@@ -15,7 +15,7 @@ A chip with a single port, such as the [SRAM](sram_ctrl.md), has no entry for th
 | Chip | `o_addr`, `o_rden`, `o_wren`, `o_wdata`, `o_byteena`, `o_line`, `o_wdata_x`, `o_advance`, `i_ready`, `i_rdata`, `i_rdata_x` | The same contract, on the side of the chip |
 | Resets | `i_rst`, `i_cpu_rst` | The one of the block and the one of the core |
 
-The generic `addr_bits` is the number of bits of the word address of the debug master. The three sides use the same clock.
+The generic `addr_bits` (default 23) is the number of bits of the word address of the debug master. The three sides use the same clock.
 
 ## 3. Behaviour
 

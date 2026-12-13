@@ -33,7 +33,7 @@ Abaixo da base o resultado dá a volta em 26 bits. Quem usa a função testa a b
 | Verificação | Cobertura |
 | :--- | :--- |
 | Entrada `RamPkg` de `tests/python/tests.json`, módulo `tests.python.unittests.ram.ram_pkg`, testbench `tests/vhdl/ram_pkg_tb.vhd` | Base zero; base de 512 KiB com o endereço igual à base, logo depois e longe dela; endereço abaixo da base, que dá a volta; bits acima dos 26 baixos ignorados |
-| Entradas `RamChipOffset`, `OnchipRamOffset` e `SramCtrl` | O pacote em uso dentro de cada memória com base diferente de zero |
+| Entradas `RamChipOffset`, `OnchipRamOffset` e `SramCtrl100` | O pacote em uso dentro de cada memória com base diferente de zero |
 
 ---
 

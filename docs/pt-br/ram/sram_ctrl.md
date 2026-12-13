@@ -103,9 +103,6 @@ O topo da placa faz o tristate de `SRAM_DQ` com `o_sram_dq_oe`. O modelo [sram_m
 
 | Fonte | Conteúdo |
 | :--- | :--- |
-| `Plans/Multi-FPGA/05-FRENTES-E-TRILHAS.md`, tarefa M.5.5 | Controlador de SRAM com modelo e testes |
-| `Plans/Multi-FPGA/01-ARQUITETURA.md`, seções 4 e 4.1 | Backend `dispositivo/sram`, dois acessos por palavra e ciclo duplo quando $T$ é menor que o tempo de acesso |
-| `Plans/Multi-FPGA/placas/de2-115.md`, seção 5.2 | Pinos, largura de 16 bits e tempos `inferido` da IS61WV102416BLL-10 |
 | `chips/IS61WV102416BLL-10.yaml` | Tempos do catálogo, espelhados em [chip_timing_pkg](../rom/chip_timing_pkg.md) |
 
 ---

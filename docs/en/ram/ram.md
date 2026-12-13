@@ -2,7 +2,7 @@
 
 ## 1. Role of the component in the SoC
 
-The internal RAM IP is the data memory of the core when the RAM sits inside the FPGA. It is a single-port memory with synchronous read and write and byte enables, implemented in device memory blocks by an instance of [block_ram](../block_ram/block_ram.md), which wraps the `altsyncram` megafunction of Quartus' `altera_mf` library (outside this repository). According to the README of the repository, the IPs also simulate in GHDL through Intel's `altera_mf` models, and the general-purpose simulation model of the RAM is the one described in [ram_simulation.md](ram_simulation.md).
+The internal RAM IP is the data memory of the core when the RAM sits inside the FPGA. It is a single-port memory with synchronous read and write and byte enables, implemented in device memory blocks by an instance of [block_ram](../block_ram/block_ram.md), which wraps the `altsyncram` megafunction of Quartus' `altera_mf` library (outside this repository). The general-purpose simulation model of the RAM is the one described in [ram_simulation.md](ram_simulation.md).
 
 ## 2. Interface
 
@@ -63,10 +63,10 @@ The instance gets no initialization file (`init_file` at `UNUSED`) and the `.qip
 
 | Item | Description |
 | :--- | :--- |
-| Instantiated in | `src/simulation/internal-mem/quartus/core_fpga_test.vhd` of the Insper-RISC-V repository, instance `u_ram`, on the `pll_clk_idexmem` clock |
+| Instantiated in | `src/simulation/internal-mem/quartus/core_fpga_test.vhd` of the Insper-RISC-V repository, instance `inst_ram`, on the `pll_clk_idexmem` clock |
 | Address | the byte address of the core RAM minus the RAM base (`0x00008000`), in words, truncated to 16 bits |
-| Depth | `size_bytes` preserves the 16-bit address and `word_count` receives the number of words in the RAM range defined by the platform map |
-| Enables | `i_rden` and `i_wren` are those of the core RAM combined with the RAM enable and the negation of the UART selection, so a UART access does not reach the RAM |
+| Depth | `size_bytes` receives the internal RAM size defined by the platform map (256 KB in this design, which gives the 16 address bits), and `word_count` stays at its default |
+| Enables | `i_rden` and `i_wren` are those of the core RAM combined with the RAM enable |
 | Data | `i_data` and `i_byteena` come from the RAM write signals of the core, and `o_q` returns to the core as read data |
 
 The memory map, the internal RAM range (`0x00008000` to `0x3FFFFFFF` by default) and the ready contract of the bus are in the bus and memory contract of the Core repository. The `RAM` is the only memory of the internal memory design with the In-System Memory Content Editor, because the FLASH is rewritten by the loader, so its instance has index 0.

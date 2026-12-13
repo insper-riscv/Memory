@@ -97,9 +97,10 @@ In the simulation top of the subsystem the arbiter connects the blocks below, al
 | formal proof | [props.sv](../../../formal/sdram_arbiter/props.sv), run by [run.sh](../../../formal/run.sh) | one request at a time to the controller with stable buses, every grant carrying the word of a master that was waiting, every answer once and with the toggle of its request, read data equal to the controller's, a wait bounded at 20 clocks, coverage of the situations and mutants that the proof must reject |
 | simulation, master A | `SdramSystem` and `SdramDebugPort`, in [sdram_system.py](../../../tests/python/unittests/ram/sdram_system.py) | word and line accesses of the core crossing the arbiter |
 | simulation, master B | `SdramDebugPort`, in [sdram_debug_port.py](../../../tests/python/unittests/ram/sdram_debug_port.py) | read, write, fill and simultaneous traffic from the core and the host, including the wait bound of the core during a long fill |
+| simulation, the arbiter alone | `SdramArbiter`, in [sdram_arbiter.py](../../../tests/python/unittests/ram/sdram_arbiter.py) | the three masters, the turn taking, the line requests and the reset |
 | simulation, subsystem behind the cache and AXI | `DataCache`, `DataCacheWriteThrough` and `AxiSdramSlave` | the same subsystem, driven on the core side by the data cache and by the AXI slave |
 
-The formal properties deal with word 0 (`we`, address, data, enables and read data). The extra line buses are free inputs with no property of their own. The simulation tests of the subsystem do not drive master I, and the formal proof covers it.
+The formal properties deal with word 0 (`we`, address, data, enables and read data). The extra line buses are free inputs with no property of their own. In the subsystem, master I is driven by `SdramWindow`, in [sdram_window.py](../../../tests/python/unittests/ram/sdram_window.py).
 
 ---
 

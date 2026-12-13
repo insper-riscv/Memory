@@ -128,6 +128,7 @@ The synchronizer comes from Common-Components (`src/common/src/synchronizer.vhd`
 | `tests.json` entry | Test module | What it exercises in the bridge |
 | :--- | :--- | :--- |
 | `SdramSystem` | [sdram_system.py](../../../tests/python/unittests/ram/sdram_system.py) | write and read with every byte-enable mask, read data that changes only when the pipeline advances (pipeline held for extra cycles after ready), core and controller clocks in different relations (14 ns, 53 ns with offset and 100 ns with offset, against 7 ns), latency bounds in core cycles, line accesses and a mix of lines and words |
+| `SdramCpuBridge` | [sdram_cpu_bridge.py](../../../tests/python/unittests/ram/sdram_cpu_bridge.py) | the bridge alone, with 50 and 100 MHz clocks, word and line accesses, ready and data held until the advance and no request before the initialization |
 | `SdramDebugPort` | [sdram_debug_port.py](../../../tests/python/unittests/ram/sdram_debug_port.py) | core accesses concurrent with the host, with a wait bound |
 | `DataCache`, `DataCacheWriteThrough` and `AxiSdramSlave` | [axi_sdram_slave.py](../../../tests/python/unittests/barramento/axi_sdram_slave.py) and the cache modules | the bridge behind the cache and the AXI slave, with line and word bursts |
 | `SdramCpuBridgeWindowNeutral`, `SdramCpuBridgeWindowMsb0`, `SdramCpuBridgeWindowMsb1`, `SdramCpuBridgeWindow16`, `SdramCpuBridgeWindow48` and `SdramCpuBridgeWindowMsb1Offset` | [sdram_cpu_bridge_window.py](../../../tests/python/unittests/ram/sdram_cpu_bridge_window.py) | the address the controller receives for each combination of `fixed_msb` and `word_offset`, in read, write and line |
@@ -136,7 +137,7 @@ The synchronizer comes from Common-Components (`src/common/src/synchronizer.vhd`
 
 The formal proof in `formal/sdram_cpu_bridge` checks the address with the defaults and with a window (`fixed_msb` `'1'` and `word_offset` 16), and the mutants of that window (loose fixed bit, lost offset and wrong offset) fail it. With `early_rdata`, the same proof runs on a netlist where a finished read already shows the captured data, with the mutants that do not show it or show it on a write.
 
-The instruction instance uses the same description as the data instance, and only the window test drives it.
+The instruction instance uses the same description as the data instance, and is driven by `SdramWindow` and by the `RamRangeSystem` and `RamRangeSystemSlow` tests.
 
 ---
 

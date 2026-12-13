@@ -103,9 +103,6 @@ The board top does the `SRAM_DQ` tristate with `o_sram_dq_oe`. The [sram_model](
 
 | Source | Content |
 | :--- | :--- |
-| `Plans/Multi-FPGA/05-FRENTES-E-TRILHAS.md`, task M.5.5 | SRAM controller with model and tests |
-| `Plans/Multi-FPGA/01-ARQUITETURA.md`, sections 4 and 4.1 | `dispositivo/sram` backend, two accesses per word and double cycle when $T$ is smaller than the access time |
-| `Plans/Multi-FPGA/placas/de2-115.md`, section 5.2 | Pins, 16-bit width and `inferido` times of the IS61WV102416BLL-10 |
 | `chips/IS61WV102416BLL-10.yaml` | Catalog times, mirrored in [chip_timing_pkg](../rom/chip_timing_pkg.md) |
 
 ---

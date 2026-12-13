@@ -122,6 +122,7 @@ Os testes cocotb ficam em `tests/python/unittests/ram/sdram_bist.py` e rodam sob
 | :--- | :--- |
 | `SdramBist` | `CAPTURE_EXTRA` igual a 0, sem clock extra antes de amostrar o dado lido |
 | `SdramBistRegisteredPins` | `CAPTURE_EXTRA` igual a 1, com um clock extra antes de amostrar o dado lido |
+| `SdramBistOpenPage` | `open_page` verdadeiro no controlador, com `CAPTURE_EXTRA` igual a 0 |
 
 | Teste | Verifica |
 | :--- | :--- |
@@ -131,7 +132,7 @@ Os testes cocotb ficam em `tests/python/unittests/ram/sdram_bist.py` e rodam sob
 | `test_random_addresses` | o modo 3 termina sem falha e move $2 \cdot 2^{8}$ palavras |
 | `test_a_flipped_bit_is_found` | um bit invertido no chip entre a escrita e a leitura é reportado com o endereço e o bit exatos |
 
-O sistema de simulação usa janela de $2^{8}$, varredura de $2^{10}$ e aleatório de $2^{8}$ palavras. Não há prova formal deste bloco, e as provas de [formal.md](../formal/formal.md) cobrem o árbitro e as pontes AXI.
+O sistema de simulação usa janela de $2^{8}$, varredura de $2^{10}$ e aleatório de $2^{8}$ palavras. Não há prova formal deste bloco.
 
 ---
 

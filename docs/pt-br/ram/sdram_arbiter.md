@@ -97,9 +97,10 @@ No topo de simulação do subsistema o árbitro liga os blocos abaixo, todos no 
 | prova formal | [props.sv](../../../formal/sdram_arbiter/props.sv), executada por [run.sh](../../../formal/run.sh) | um pedido por vez ao controlador com barramentos estáveis, cada concessão com a palavra de um mestre que esperava, cada resposta uma vez e com o toggle do seu pedido, dado lido igual ao do controlador, espera limitada a 20 clocks, cobertura das situações e mutantes que a prova precisa reprovar |
 | simulação, mestre A | `SdramSystem` e `SdramDebugPort`, em [sdram_system.py](../../../tests/python/unittests/ram/sdram_system.py) | acessos de palavra e de linha do núcleo atravessando o árbitro |
 | simulação, mestre B | `SdramDebugPort`, em [sdram_debug_port.py](../../../tests/python/unittests/ram/sdram_debug_port.py) | leitura, escrita, preenchimento e tráfego simultâneo do núcleo e do hospedeiro, incluindo o limite de espera do núcleo durante um preenchimento longo |
+| simulação, o árbitro sozinho | `SdramArbiter`, em [sdram_arbiter.py](../../../tests/python/unittests/ram/sdram_arbiter.py) | os três mestres, o revezamento, os pedidos de linha e o reset |
 | simulação, subsistema atrás da cache e do AXI | `DataCache`, `DataCacheWriteThrough` e `AxiSdramSlave` | o mesmo subsistema, dirigido no lado do núcleo pela cache de dados e pelo escravo AXI |
 
-As propriedades formais tratam as palavras 0 (`we`, endereço, dado, habilita e dado lido). Os barramentos extras de linha são entradas livres sem propriedade própria. Os testes de simulação do subsistema não dirigem o mestre I, e ele é coberto pela prova formal.
+As propriedades formais tratam as palavras 0 (`we`, endereço, dado, habilita e dado lido). Os barramentos extras de linha são entradas livres sem propriedade própria. No subsistema, o mestre I é dirigido por `SdramWindow`, em [sdram_window.py](../../../tests/python/unittests/ram/sdram_window.py).
 
 ---
 

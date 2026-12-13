@@ -18,14 +18,14 @@ As quatro palavras de uma linha ficam na mesma linha de memória e no mesmo banc
 
 | Item | Regra |
 | :--- | :--- |
-| Espaçamento dos comandos | 2 clocks, o tamanho de uma rajada de dois |
+| Espaçamento dos comandos | 2 clocks, o tamanho de uma rajada de dois; com `dq_width` igual a 32 a rajada tem um beat e sai um comando por clock |
 | Dado de leitura | O beat m (0 a 7) é amostrado CAS latency + 2 + m clocks depois do primeiro READ |
 | Próximo ACTIVE depois de uma linha | O maior entre tRC, o último READ mais a latência CAS e a rajada, e o último WRITE mais a rajada, tWR e tRP |
 | Modelo do chip | Aceita um segundo READ dois clocks depois do primeiro numa linha aberta; reprova a simulação em qualquer violação de tempo |
 
 ## 3. Onde é usado
 
-O árbitro leva um pedido de linha do mestre A (a ponte do core) com as palavras extras e responde com as palavras extras; o mestre B (a porta de depuração) move uma palavra por vez. A ponte do core (`sdram_cpu_bridge`) recebe `line` com `rden` ou `wren` e mantém o contrato de que `rdata` e `rdata_x` só mudam em `mem_advance`.
+O árbitro leva um pedido de linha dos mestres A e I (as pontes de dados e de instruções do core) com as palavras extras e responde com as palavras extras; o mestre B (a porta de depuração) move uma palavra por vez. A ponte do core (`sdram_cpu_bridge`) recebe `line` com `rden` ou `wren` e mantém o contrato de que `rdata` e `rdata_x` só mudam em `mem_advance`.
 
 Uma leitura de linha leva 7 clocks do core, contra 20 de quatro leituras de palavra no teste de sistema (clock do core 8 vezes mais lento que o da SDRAM).
 

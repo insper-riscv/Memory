@@ -15,7 +15,7 @@ The DE0-CV carries a 512 Mbit (32M x 16) SDR SDRAM. The timings come from the AC
 | ACTIVE to ACTIVE, same bank, and REF to REF (tRC) | 60 ns, 9 cycles | `T_RC_PS` = 60000 and `T_RFC_PS` = 63000 | 9 | 6 (tRFC: 7) |
 | Last write data to PRECHARGE (tDPL) | 14 ns, 2 cycles | `T_WR_PS` = 14000 | 2 | 2 |
 | LOAD MODE REGISTER to any command (tMRD) | 14 ns, 2 cycles | `T_MRD_CK` = 2 | 2 | 2 |
-| Refresh | 8192 cycles in 64 ms | `T_REFI_PS` = 7812500 | 1116 | 782 |
+| Refresh | 8192 cycles in 64 ms | `T_REFI_PS` = 7812500 | 1117 | 782 |
 | Power-up wait before the first command | 100 us | `T_INIT_PS` = 200 us | |  |
 | AUTO REFRESH commands at power-up | at least 2 | `INIT_REFRESHES` = 8 | |  |
 | CAS latency | 3 up to 143 MHz, 2 up to 133 MHz (tCK2 of 7.5 ns) | `CAS_LATENCY` = 3 (default), `T_CK_CL2_PS` = 7500 | |  |

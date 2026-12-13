@@ -128,6 +128,7 @@ O sincronizador vem de Common-Components (`src/common/src/synchronizer.vhd`). O 
 | Entrada de `tests.json` | Módulo de teste | O que exercita na ponte |
 | :--- | :--- | :--- |
 | `SdramSystem` | [sdram_system.py](../../../tests/python/unittests/ram/sdram_system.py) | escrita e leitura com todas as máscaras de bytes, dado lido que só muda quando o pipeline avança (pipeline parado por ciclos extras depois do pronto), clocks do núcleo e do controlador em relações diferentes (14 ns, 53 ns com deslocamento e 100 ns com deslocamento, contra 7 ns), limites de latência em ciclos do núcleo, acessos de linha e mistura de linhas e palavras |
+| `SdramCpuBridge` | [sdram_cpu_bridge.py](../../../tests/python/unittests/ram/sdram_cpu_bridge.py) | a ponte sozinha, com clocks de 50 e 100 MHz, acessos de palavra e de linha, pronto e dado mantidos até o avanço e nenhum pedido antes da inicialização |
 | `SdramDebugPort` | [sdram_debug_port.py](../../../tests/python/unittests/ram/sdram_debug_port.py) | acessos do núcleo concorrentes com o hospedeiro, com limite de espera |
 | `DataCache`, `DataCacheWriteThrough` e `AxiSdramSlave` | [axi_sdram_slave.py](../../../tests/python/unittests/barramento/axi_sdram_slave.py) e os módulos da cache | a ponte atrás da cache e do escravo AXI, com rajadas de linha e de palavra |
 | `SdramCpuBridgeWindowNeutral`, `SdramCpuBridgeWindowMsb0`, `SdramCpuBridgeWindowMsb1`, `SdramCpuBridgeWindow16`, `SdramCpuBridgeWindow48` e `SdramCpuBridgeWindowMsb1Offset` | [sdram_cpu_bridge_window.py](../../../tests/python/unittests/ram/sdram_cpu_bridge_window.py) | o endereço que o controlador recebe para cada combinação de `fixed_msb` e `word_offset`, em leitura, escrita e linha |
@@ -136,7 +137,7 @@ O sincronizador vem de Common-Components (`src/common/src/synchronizer.vhd`). O 
 
 A prova formal de `formal/sdram_cpu_bridge` verifica o endereço com os padrões e com uma janela (`fixed_msb` `'1'` e `word_offset` 16), e os mutantes dessa janela (bit fixo solto, deslocamento perdido e deslocamento errado) a reprovam. Com `early_rdata`, a mesma prova roda numa netlist em que a leitura terminada já mostra o dado capturado, com os mutantes que não o mostram ou o mostram numa escrita.
 
-A instância de instruções usa a mesma descrição da instância de dados, e só o teste de janela a dirige.
+A instância de instruções usa a mesma descrição da instância de dados, e é dirigida pelo `SdramWindow` e pelos testes `RamRangeSystem` e `RamRangeSystemSlow`.
 
 ---
 

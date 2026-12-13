@@ -92,7 +92,7 @@ O comando é visto 2 bordas de `i_clk` depois de a inversão de `i_cmd_tog` ser 
 
 | Item | Descrição |
 | :--- | :--- |
-| Instanciado em | `src/cyclone-v/external-data/external-data_top.vhd` do repositório Insper-RISC-V (instância `u_sdram_debug`, no clock do controlador) e `src/RAM/SoC/sim/sdram_system.vhd` (instância `inst_dbg`) |
+| Instanciado em | `src/cyclone-v/external-data/external-data_top.vhd` do repositório Insper-RISC-V (instância `inst_sdram_debug`, no clock do controlador) e `src/RAM/SoC/sim/sdram_system.vhd` (instância `inst_dbg`) |
 | Recebe comandos de | `sdram_jtag_core`, direto na simulação e pelo invólucro `src/RAM/FPGA/Cyclone-V/sdram_jtag_shell.vhd` (que contém o Virtual JTAG) na placa |
 | Entrega pedidos a | a porta do mestre B de `sdram_arbiter`, que os leva ao controlador |
 | Usa | o sincronizador `synchronizer` da biblioteca Common-Components, duas instâncias, uma para `i_cmd_tog` e uma para `i_init_done` |
@@ -116,7 +116,7 @@ Os testes cocotb de `tests/python/unittests/ram/sdram_debug_port.py` rodam o sis
 | `test_other_instructions_are_a_bypass` | outra instrução do JTAG não envia nada à memória |
 | `test_the_core_is_not_starved_by_a_long_fill` | um preenchimento longo não atrasa o core além do limite do árbitro |
 
-Os testes do comando 7 estão em `tests/python/unittests/ram/sdram_dbg_master.py` (entrada `SdramDbgMaster`, com o árbitro modelado por um dicionário) e em `sdram_debug_port.py`.
+Os testes do comando 7 estão em `tests/python/unittests/ram/sdram_dbg_master.py` (entradas `SdramDbgMaster` e `SdramDbgMaster23`, com o árbitro modelado por um dicionário) e em `sdram_debug_port.py`.
 
 Não há prova formal deste bloco. A prova de [formal.md](../formal/formal.md) cobre o árbitro, com o mestre B modelado pelas hipóteses sobre o ambiente.
 
