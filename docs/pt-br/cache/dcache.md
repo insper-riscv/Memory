@@ -23,9 +23,9 @@ A visão geral do caminho do core até a SDRAM, as medições de custo e as esco
 | `size_bits` | positive | 32768 | Tamanho da cache em bits, potência de dois de pelo menos 256 (duas linhas). 32768 é 4 KB e 4096 é 4 kbit |
 | `window_bits` | natural de 26 a 29 | 26 | Largura da janela de endereços da cache: $2^{\texttt{window\_bits}}$ bytes (26 é 64 MiB, 27 é 128 MiB). A tag guarda os bits abaixo dela |
 | `base_sdram` | vetor de 6 bits | `010000` | Bits 31 a 26 dos endereços da SDRAM no lado da memória (0x40000000); entram só os bits de 31 até `window_bits` |
-| `base_flash` | vetor de 6 bits | `001000` | Bits 31 a 26 dos endereços de instruções no lado da memória (0x20000000); entram só os bits de 31 até `window_bits` |
-| `flash_base_kib` | natural | 524288 | Base da região de instruções em KiB; o que cai nela é tratado como instrução (0x20000000) |
-| `flash_end_kib` | natural | 1048576 | Fim exclusivo da região de instruções em KiB (0x40000000) |
+| `base_instr` | vetor de 6 bits | `001000` | Bits 31 a 26 dos endereços de instruções no lado da memória (0x20000000); entram só os bits de 31 até `window_bits` |
+| `instr_base_kib` | natural | 524288 | Base da região de instruções em KiB; o que cai nela é tratado como instrução (0x20000000) |
+| `instr_end_kib` | natural | 1048576 | Fim exclusivo da região de instruções em KiB (0x40000000) |
 | `write_through` | boolean | falso | Verdadeiro faz todo store ir também à memória e a falha de store não trazer a linha |
 | `write_buffer` | natural de 0 a 16 | 0 | Palavras da fila de escrita entre o core e a memória; exige `write_through`, e 0 não tem fila |
 | `scratch_kib` | natural de 0 a 256 | 0 | Tamanho em KiB da memória interna dentro da janela da SDRAM, uma potência de dois; 0 não tem memória interna |
@@ -84,13 +84,13 @@ Com $I = \log_2(\texttt{size\_bits}) - 7$ bits de índice, a cache tem $2^I$ lin
 | Palavra na linha | 3 a 2 | 2 |
 | Índice | $I+3$ a 4 | $I$ |
 | Tag | `window_bits`$-1$ a $I+4$ | $W-4-I$ |
-| Região | Calculada a partir de `flash_base_kib` e `flash_end_kib`; vira o bit mais significativo da tag | 1 |
+| Região | Calculada a partir de `instr_base_kib` e `instr_end_kib`; vira o bit mais significativo da tag | 1 |
 
 $$
 \text{TAG\_BITS} = W - 3 - I
 $$
 
-Aqui $W$ é `window_bits`. Os bits de 31 a $W$ não são guardados. Num pedido ao lado da memória, a cache os reconstrói com os bits de 5 a $W-26$ de `base_flash` (região de instruções) ou `base_sdram`. Com o tamanho padrão e `window_bits` igual a 26, $I = 8$ (256 linhas) e a tag tem 15 bits; com 27, a janela cobre os 128 MiB da SDRAM da DE2-115 e a tag tem 16 bits. A largura é fixada em geração pelo mapa da plataforma (`D_CACHE_WINDOW_BITS`).
+Aqui $W$ é `window_bits`. Os bits de 31 a $W$ não são guardados. Num pedido ao lado da memória, a cache os reconstrói com os bits de 5 a $W-26$ de `base_instr` (região de instruções) ou `base_sdram`. Com o tamanho padrão e `window_bits` igual a 26, $I = 8$ (256 linhas) e a tag tem 15 bits; com 27, a janela cobre os 128 MiB da SDRAM da DE2-115 e a tag tem 16 bits. A largura é fixada em geração pelo mapa da plataforma (`D_CACHE_WINDOW_BITS`).
 
 A escolha da base, no preenchimento e na escrita de volta, usa o bit mais significativo da tag (o bit de região), para qualquer tamanho.
 

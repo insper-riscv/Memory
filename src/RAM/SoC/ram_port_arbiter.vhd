@@ -1,11 +1,11 @@
 -- =============================================================================
 -- Árbitro da porta de dados e da porta de instruções para um chip de RAM de uma porta
 --
--- O SoC tem uma porta de RAM para os dados (mestre A, que lê e escreve) e outra para a busca de instruções (mestre B,
--- que só lê). Um chip que tem uma porta só (a SRAM e a RAM emulada) recebe os dois por este bloco. Cada lado tem o
--- contrato de dados do ram_chip: o pedido fica no barramento até o_ready, o_ready é um nível até o advance e o dado
--- lido só muda na borda desse advance. A SDRAM e o modelo de chip já têm as duas portas e não passam por aqui.
---
+-- O SoC tem, na memória de dados, uma porta para os dados (mestre A, que lê e escreve) e outra para a busca de
+-- instruções (mestre B, que só lê). Um chip que tem uma porta só (a SRAM e a RAM emulada) recebe os dois por este
+-- bloco. Cada lado tem o contrato de dados do ram_chip: o pedido fica no barramento até o_ready, o_ready é um nível
+-- até o advance e o dado lido só muda na borda desse advance. A SDRAM e o modelo de chip já têm as duas portas e não
+-- passam por aqui.
 -- Concessão. Com o chip livre, o pedido é registrado como dono na borda e chega ao chip no ciclo seguinte, então cada
 -- acesso leva um ciclo a mais. Com os dois pedindo, ganha o mestre que não foi atendido por último (A na primeira
 -- vez). O dono fica com o chip até a borda em que o pronto do chip e o advance dele valem juntos, então um acesso

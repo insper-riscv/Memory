@@ -4,7 +4,7 @@
 
 ## 1. Role of the component in the SoC
 
-The SoC reaches the external RAM through two ports, the data one and the instruction fetch one. This arbiter lets a chip with a single port, such as the [SRAM](sram_ctrl.md) or the [emulated block RAM](onchip_ram_port.md), serve both. The [SDRAM](sdram_arbiter.md) and the [simulation chip](ram_chip.md) already have both ports and do not go through it.
+The SoC reaches the external data memory through two ports, the data one and the instruction fetch one. This arbiter lets a chip with a single port, such as the [SRAM](sram_ctrl.md) or the [emulated block RAM](onchip_ram_port.md), serve both. The [SDRAM](sdram_arbiter.md) and the [simulation chip](ram_chip.md) already have both ports and do not go through it.
 
 ## 2. Interface
 
@@ -39,11 +39,11 @@ The chip has a single read register, which the access of the other master change
 
 ## 4. Integration
 
-Behind one [range decoder](../cache/mem_range_decoder.md) per port, each single port chip has its own arbiter. The test system in [ram_range_system.vhd](../../../src/RAM/SoC/sim/ram_range_system.vhd) shows the wiring with the SRAM and with the emulated RAM. The byte enables of words 1 to 3 of a line go fixed to the chip, because the RAM port of the SoC does not have them.
+Behind one [range decoder](../cache/mem_range_decoder.md) per port, each single port chip has its own arbiter. The test system in [dmem_range_system.vhd](../../../src/RAM/SoC/sim/dmem_range_system.vhd) shows the wiring with the SRAM and with the emulated RAM. The byte enables of words 1 to 3 of a line go fixed to the chip, because the RAM port of the SoC does not have them.
 
 ## 5. Verification
 
-The `RamPortArbiter` test checks the grant and the data of each master. The `RamRangeSystem` and `RamRangeSystemSlow` tests of `tests/python/tests.json` exercise the arbiter with the SRAM and with the emulated RAM. The formal proof is in [blocks.md](../formal/blocks.md).
+The `RamPortArbiter` test checks the grant and the data of each master. The `DmemRangeSystem` and `DmemRangeSystemSlow` tests of `tests/python/tests.json` exercise the arbiter with the SRAM and with the emulated RAM. The formal proof is in [blocks.md](../formal/blocks.md).
 
 ---
 

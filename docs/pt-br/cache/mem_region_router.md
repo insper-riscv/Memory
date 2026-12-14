@@ -17,9 +17,9 @@ Dois tipos de pedido à memória de instruções nunca chegam ao chip e são con
 
 | Generic | Tipo | Padrão | Significado |
 | :--- | :--- | :--- | :--- |
-| `flash_base_kib` | natural | 524288 | Base da região de instruções em KiB (0x20000000) |
-| `flash_end_kib` | natural | 1048576 | Fim exclusivo da região de instruções em KiB (0x40000000) |
-| `flash_window_kib` | natural | 1024 | Tamanho em KiB da janela que o chip atende a partir da base; a leitura além dela devolve zero |
+| `instr_base_kib` | natural | 524288 | Base da região de instruções em KiB (0x20000000) |
+| `instr_end_kib` | natural | 1048576 | Fim exclusivo da região de instruções em KiB (0x40000000) |
+| `instr_window_kib` | natural | 1024 | Tamanho em KiB da janela que o chip atende a partir da base; a leitura além dela devolve zero |
 | `hold_rdata` | boolean | false | O dado lido segue a região do último pedido concluído, e não o endereço atual (mestre sem cache de dados, ver a seção 3.4) |
 
 ### 2.2. Portas do mestre
@@ -60,13 +60,13 @@ Dois tipos de pedido à memória de instruções nunca chegam ao chip e são con
 
 | Porta | Direção | Largura | Significado |
 | :--- | :--- | ---: | :--- |
-| `o_f_addr` | saída | 32 | Endereço do pedido (igual a `i_addr`) |
-| `o_f_rden` | saída | 1 | Leitura, em 1 só para leituras de instruções dentro da janela |
-| `o_f_line` | saída | 1 | Pedido de linha (igual a `i_line`) |
-| `o_f_advance` | saída | 1 | `i_advance` apenas para pedidos de instruções que chegam ao chip |
-| `i_f_ready` | entrada | 1 | Pedido concluído |
-| `i_f_rdata` | entrada | 32 | Palavra lida |
-| `i_f_rdata_x` | entrada | 96 | Palavras 1 a 3 da linha lida (padrão zeros) |
+| `o_imem_addr` | saída | 32 | Endereço do pedido (igual a `i_addr`) |
+| `o_imem_rden` | saída | 1 | Leitura, em 1 só para leituras de instruções dentro da janela |
+| `o_imem_line` | saída | 1 | Pedido de linha (igual a `i_line`) |
+| `o_imem_advance` | saída | 1 | `i_advance` apenas para pedidos de instruções que chegam ao chip |
+| `i_imem_ready` | entrada | 1 | Pedido concluído |
+| `i_imem_rdata` | entrada | 32 | Palavra lida |
+| `i_imem_rdata_x` | entrada | 96 | Palavras 1 a 3 da linha lida (padrão zeros) |
 
 A porta de instruções não tem escrita nem dado de escrita, porque nenhum pedido de escrita chega ao chip.
 
@@ -77,7 +77,7 @@ A porta de instruções não tem escrita nem dado de escrita, porque nenhum pedi
 Com $A$ o endereço e $B$, $E$ e $W$ os generics em KiB, as condições são as seguintes.
 
 $$
-\text{flash} = (A \ge 1024\,B) \wedge (A < 1024\,E)
+\text{instr} = (A \ge 1024\,B) \wedge (A < 1024\,E)
 $$
 
 $$
@@ -85,14 +85,14 @@ $$
 $$
 
 $$
-\text{local} = \text{flash} \wedge (\texttt{i\_wren} \vee (\texttt{i\_rden} \wedge \text{além}))
+\text{local} = \text{instr} \wedge (\texttt{i\_wren} \vee (\texttt{i\_rden} \wedge \text{além}))
 $$
 
 | Condição | Destino do pedido | `o_ready` | `o_rdata` e `o_rdata_x` |
 | :--- | :--- | :--- | :--- |
 | `local` | Nenhum, concluído no roteador | Registrador de pedido local | Zeros |
-| `flash` e não `local` | Instruções | `i_f_ready` | Dados de instruções |
-| não `flash` | SDRAM | `i_s_ready` | Dados da SDRAM |
+| `instr` e não `local` | Instruções | `i_imem_ready` | Dados de instruções |
+| não `instr` | SDRAM | `i_s_ready` | Dados da SDRAM |
 
 Os endereços do pedido e os dados de escrita seguem para as duas saídas sem condição, mas só a saída escolhida recebe o pedido de leitura, o de escrita e o `i_advance`.
 
@@ -114,7 +114,7 @@ $$
 \text{conclui} = (\texttt{i\_rden} \vee \texttt{i\_wren}) \wedge \texttt{i\_advance} \wedge \texttt{o\_ready}
 $$
 
-Na borda em que `conclui` vale, os registradores `flash` e `local` recebem as condições da seção 3.1; fora dela, mantêm o valor. O reset os zera, e o dado lido volta a ser o da SDRAM. Com `hold_rdata` em `false` nenhum registrador existe e o comportamento é o da seção 3.1.
+Na borda em que `conclui` vale, os registradores `instr` e `local` recebem as condições da seção 3.1; fora dela, mantêm o valor. O reset os zera, e o dado lido volta a ser o da SDRAM. Com `hold_rdata` em `false` nenhum registrador existe e o comportamento é o da seção 3.1.
 
 ## 4. Integração
 
@@ -132,9 +132,9 @@ Os testes são cocotb em `tests/python/unittests/cache`, registrados em `tests/p
 | Entrada de `tests.json` | Módulo de teste | O que cobre |
 | :--- | :--- | :--- |
 | `MemRegionRouter` | [mem_region_router.py](../../../tests/python/unittests/cache/mem_region_router.py) | Leitura de linha à SDRAM e à memória de instruções, store à memória de instruções absorvido, leitura fora da janela devolve zero, store à SDRAM repassado, sequência mista |
-| `MemRegionRouterLow` | [mem_region_router_low.py](../../../tests/python/unittests/cache/mem_region_router_low.py) | Generics `flash_base_kib` igual a 2, `flash_end_kib` igual a 32 e `flash_window_kib` igual a 30; leitura dentro da região chega à memória de instruções, bordas da região, store à memória de instruções absorvido e à SDRAM repassado |
+| `MemRegionRouterLow` | [mem_region_router_low.py](../../../tests/python/unittests/cache/mem_region_router_low.py) | Generics `instr_base_kib` igual a 2, `instr_end_kib` igual a 32 e `instr_window_kib` igual a 30; leitura dentro da região chega à memória de instruções, bordas da região, store à memória de instruções absorvido e à SDRAM repassado |
 | `MemRegionRouterHold` | [mem_region_router_hold.py](../../../tests/python/unittests/cache/mem_region_router_hold.py) | Generic `hold_rdata` em `true`; o dado de instruções e o da SDRAM continuam depois que o endereço muda, e um store absorvido deixa zero |
-| `MemRegionRouterWindow16`, `MemRegionRouterWindow32` e `MemRegionRouterWindow48` | [mem_region_router_window.py](../../../tests/python/unittests/cache/mem_region_router_window.py) | Memória de instruções de 16, 32 e 48 MiB a partir de 4 KiB, com `flash_window_kib` igual ao tamanho da região; leitura na primeira linha, acima de 1 MiB, no meio e na última linha chega ao chip, as bordas da região vão à SDRAM ou à memória de instruções conforme o lado, e um store alto na memória de instruções é absorvido |
+| `MemRegionRouterWindow16`, `MemRegionRouterWindow32` e `MemRegionRouterWindow48` | [mem_region_router_window.py](../../../tests/python/unittests/cache/mem_region_router_window.py) | Memória de instruções de 16, 32 e 48 MiB a partir de 4 KiB, com `instr_window_kib` igual ao tamanho da região; leitura na primeira linha, acima de 1 MiB, no meio e na última linha chega ao chip, as bordas da região vão à SDRAM ou à memória de instruções conforme o lado, e um store alto na memória de instruções é absorvido |
 | `FlashPath` | [flash_path.py](../../../tests/python/unittests/cache/flash_path.py) | Dois roteadores, a icache, o árbitro e o chip juntos; store à memória de instruções nunca chega ao chip, leitura além da janela devolve zero sem tocar o chip, pedidos à SDRAM não tocam o caminho das instruções |
 
 ---

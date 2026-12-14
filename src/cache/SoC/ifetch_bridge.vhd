@@ -40,7 +40,7 @@
 -- código escrito visível à busca.
 --
 -- Endereço: o núcleo usa o PC; a região (1 = instruções, pelos genéricos
--- flash_base_kib e flash_end_kib) escolhe a base dos bits 31 até window_bits (base_flash ou
+-- instr_base_kib e instr_end_kib) escolhe a base dos bits 31 até window_bits (base_instr ou
 -- base_sdram) e os bits window_bits-1:0 do PC seguem, como na icache.
 -- ========================================================================
 
@@ -61,15 +61,15 @@ entity ifetch_bridge is
         -- window_bits entram, os de baixo são da tag.
         base_sdram   : std_logic_vector(5 downto 0) := "010000";
         -- Bits 31:26 dos endereços de instruções (0x20000000), acrescentados do lado da memória.
-        base_flash   : std_logic_vector(5 downto 0) := "001000";
+        base_instr   : std_logic_vector(5 downto 0) := "001000";
         -- Base, em KiB, da região de instruções; o que cai nela é tratado como instrução (0x20000000 por padrão).
         -- Origem: o espaço de endereços da região de instruções que as caches do Memory enxergam, não o mapa
         -- do Core, por isso o padrão difere dos defaults do Core.
-        flash_base_kib : natural                      := 524288;
+        instr_base_kib : natural                      := 524288;
         -- Fim exclusivo, em KiB, da região de instruções (0x40000000 por padrão). Origem: o espaço de
         -- endereços da região de instruções que as caches do Memory enxergam, não o mapa do Core, por isso o
         -- padrão difere dos defaults do Core.
-        flash_end_kib  : natural                      := 1048576
+        instr_end_kib  : natural                      := 1048576
     );
     port (
         -- Clock do núcleo: o do registrador de busca, da máquina de estados e do reset.
@@ -180,8 +180,8 @@ architecture rtl of ifetch_bridge is
 
         low(LOW_BIT - 1 downto 0) := (others => '0');
 
-        if in_window(addr, flash_base_kib, flash_end_kib) = '1' then
-            return base_flash(5 downto window_bits - 26) & low;
+        if in_window(addr, instr_base_kib, instr_end_kib) = '1' then
+            return base_instr(5 downto window_bits - 26) & low;
         end if;
 
         return base_sdram(5 downto window_bits - 26) & low;

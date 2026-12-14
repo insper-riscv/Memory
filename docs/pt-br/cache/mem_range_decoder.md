@@ -12,7 +12,7 @@ O decodificador de faixas faz vários chips de memória parecerem um só, em fai
 | Porta de dados da RAM | Dados do [chip de RAM](../ram/ram_chip.md), leitura e escrita | Escravos atrasados e `late_outside` verdadeiro |
 | Porta de instruções da RAM | Instruções do [chip de RAM](../ram/ram_chip.md), só leitura | A mesma, com as portas de escrita sem conexão |
 
-O bloco tem um só mestre. Na FLASH, o árbitro entre a busca e os dados ([flash_arbiter](flash_arbiter.md)) entra antes dele. Na RAM, cada porta do SoC tem o seu decodificador, e um chip de uma porta só recebe os dois pelo [ram_port_arbiter](../ram/ram_port_arbiter.md).
+O bloco tem um só mestre. Na memória de instruções, o árbitro entre a busca e os dados ([flash_arbiter](flash_arbiter.md)) entra antes dele. Na memória de dados, cada porta do SoC tem o seu decodificador, e um chip de uma porta só recebe os dois pelo [ram_port_arbiter](../ram/ram_port_arbiter.md).
 
 ## 2. Interface
 
@@ -117,7 +117,7 @@ Depois da borda do avanço de uma leitura, o dado é o do pedido concluído em t
 
 ### 3.5. Escrita
 
-A escrita é uma transação como a leitura, com a mesma escolha de faixa e o mesmo fim. Só o `o_s_wren` do escravo escolhido sobe, e com os dois pedidos juntos vale a escrita, como no chip de RAM. A porta de RAM do SoC não tem habilita de bytes das palavras 1 a 3 de uma linha, e quem liga cada chip a fixa como faz com um chip só.
+A escrita é uma transação como a leitura, com a mesma escolha de faixa e o mesmo fim. Só o `o_s_wren` do escravo escolhido sobe, e com os dois pedidos juntos vale a escrita, como no chip de RAM. A porta da memória de dados do SoC não tem habilita de bytes das palavras 1 a 3 de uma linha, e quem liga cada chip a fixa como faz com um chip só.
 
 ### 3.6. Ocupado
 
@@ -148,7 +148,7 @@ Na RAM, o decodificador de cada porta liga cada faixa ao chip dela como abaixo. 
 | RAM emulada em bloco | Mestre A do `ram_port_arbiter` | Mestre B do mesmo árbitro |
 | Modelo de chip de simulação | Porta de dados | Porta de instruções |
 
-O sistema de teste em [ram_range_system.vhd](../../../src/RAM/SoC/sim/ram_range_system.vhd) monta os três primeiros casos atrás das duas portas.
+O sistema de teste em [dmem_range_system.vhd](../../../src/RAM/SoC/sim/dmem_range_system.vhd) monta os três primeiros casos atrás das duas portas.
 
 ## 5. Verificação
 
@@ -161,7 +161,7 @@ Os testes são cocotb em `tests/python/unittests/cache`, registrados em `tests/p
 | `MemRangeDecoderRamHoles` | o mesmo | As faixas soltas com os três escravos atrasados e `late_outside` verdadeiro |
 | `MemRangeDecoderOne` | o mesmo | Um só escravo, atrasado |
 | `MemRangeDecoderRam` | o mesmo | Três escravos atrasados e `late_outside` verdadeiro |
-| `RamRangeSystem`, `RamRangeSystemSlow` | [ram_range_system.py](../../../tests/python/unittests/ram/ram_range_system.py) | Leitura e escrita nas três memórias de dados, habilita de bytes, fronteiras, fora de faixa, latências diferentes e as duas portas ao mesmo tempo |
+| `DmemRangeSystem`, `DmemRangeSystemSlow` | [dmem_range_system.py](../../../tests/python/unittests/ram/dmem_range_system.py) | Leitura e escrita nas três memórias de dados, habilita de bytes, fronteiras, fora de faixa, latências diferentes e as duas portas ao mesmo tempo |
 | `MemRangeSystem` | [mem_range_system.py](../../../tests/python/unittests/cache/mem_range_system.py) | Leitura em sequência através das três memórias, saltos entre elas e a latência própria de cada uma |
 
 ---

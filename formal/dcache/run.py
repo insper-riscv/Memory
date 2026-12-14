@@ -253,7 +253,7 @@ MUTANTS = (
         common.Mutant(
             "hit_store_not_cached",
             "/if look_now = '1' and hit_u = '1' and i_wren = '1' and "
-            "is_rom = '0' and i_bypass = '0' and is_scr = '0' then/{n;s/"
+            "is_instr = '0' and i_bypass = '0'/{n;n;s/"
             "wr_q <= '1';/wr_q <= '0';/}",
             "24",
             "-DDATA",
@@ -279,8 +279,8 @@ MUTANTS = (
         ),
         common.Mutant(
             "write_back_on_hit",
-            "s/elsif (write_through or is_rom = '1' or i_bypass = '1') and "
-            "i_wren = '1' then/elsif (is_rom = '1' or i_bypass = '1') and "
+            "s/elsif (write_through or is_instr = '1' or i_bypass = '1') and "
+            "i_wren = '1' then/elsif (is_instr = '1' or i_bypass = '1') and "
             "i_wren = '1' then/",
             "24",
             "-DDATA",

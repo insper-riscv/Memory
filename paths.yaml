@@ -187,7 +187,8 @@ provides:
     requires: [Common-Components/utils, cache_pkg]
     sources:
       - src/cache/SoC/mem_region_router.vhd
-  # The decoder that makes several memories one: the address range picks the chip behind the flash port or a RAM port.
+  # The decoder that makes several memories one: the address range picks the chip behind the instruction memory port
+  # or a data memory port.
   mem_range_decoder:
     requires: [Common-Components/utils]
     sources:
@@ -196,7 +197,7 @@ provides:
     requires: [mem_range_decoder]
     sources:
       - src/cache/SoC/sim/mem_range_decoder_tb.vhd
-  # The arbiter of the data and instruction RAM ports in front of a RAM chip with a single port.
+  # The arbiter of the data and instruction ports of the data memory, in front of a RAM chip with a single port.
   ram_port_arbiter:
     requires: [Common-Components/utils]
     sources:
@@ -206,10 +207,10 @@ provides:
     requires: [Common-Components/utils]
     sources:
       - src/RAM/SoC/ram_dbg_port.vhd
-  ram_range_system:
+  dmem_range_system:
     requires: [Common-Components/utils, mem_range_decoder, ram_port_arbiter, onchip_ram_port, ram_simulation, sram_ctrl, sram_model, sdram]
     sources:
-      - src/RAM/SoC/sim/ram_range_system.vhd
+      - src/RAM/SoC/sim/dmem_range_system.vhd
   mem_range_system:
     requires: [Common-Components/utils, mem_range_decoder, flash_chip, sdram]
     sources:

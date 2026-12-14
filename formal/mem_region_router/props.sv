@@ -7,12 +7,12 @@
 module props (input clk);
   localparam [31:0] BASE = 32'h20000000, END = 32'h40000000, WIN_END = 32'h20100000;
   (* anyseq *) wire rst;
-  (* anyseq *) wire [31:0] addr, wdata, s_rdata, f_rdata;
+  (* anyseq *) wire [31:0] addr, wdata, s_rdata, imem_rdata;
   (* anyseq *) wire [3:0] byteena;
-  (* anyseq *) wire [95:0] wdata_x, s_rdata_x, f_rdata_x;
-  (* anyseq *) wire rden, wren, line, advance, s_ready, f_ready;
-  wire ready, s_rden, s_wren, s_line, s_adv, f_rden, f_line, f_adv, d_local;
-  wire [31:0] rdata, s_addr, s_wdata, f_addr;
+  (* anyseq *) wire [95:0] wdata_x, s_rdata_x, imem_rdata_x;
+  (* anyseq *) wire rden, wren, line, advance, s_ready, imem_ready;
+  wire ready, s_rden, s_wren, s_line, s_adv, imem_rden, imem_line, imem_adv, d_local;
+  wire [31:0] rdata, s_addr, s_wdata, imem_addr;
   wire [3:0] s_byteena;
   wire [95:0] rdata_x, s_wdata_x;
 
@@ -21,7 +21,7 @@ module props (input clk);
     .i_advance(advance), .o_ready(ready), .o_rdata(rdata), .o_rdata_x(rdata_x),
     .o_s_addr(s_addr), .o_s_wdata(s_wdata), .o_s_byteena(s_byteena), .o_s_rden(s_rden), .o_s_wren(s_wren), .o_s_line(s_line),
     .o_s_wdata_x(s_wdata_x), .o_s_advance(s_adv), .i_s_ready(s_ready), .i_s_rdata(s_rdata), .i_s_rdata_x(s_rdata_x),
-    .o_f_addr(f_addr), .o_f_rden(f_rden), .o_f_line(f_line), .o_f_advance(f_adv), .i_f_ready(f_ready), .i_f_rdata(f_rdata), .i_f_rdata_x(f_rdata_x),
+    .o_imem_addr(imem_addr), .o_imem_rden(imem_rden), .o_imem_line(imem_line), .o_imem_advance(imem_adv), .i_imem_ready(imem_ready), .i_imem_rdata(imem_rdata), .i_imem_rdata_x(imem_rdata_x),
     .dbg_local_ready(d_local));
 
   reg f_past_valid = 0, f_past2 = 0;
@@ -34,9 +34,9 @@ module props (input clk);
     p_local_req <= local_req;
   end
 
-  wire in_flash = addr >= BASE && addr < END;
+  wire in_instr = addr >= BASE && addr < END;
   wire beyond   = addr >= WIN_END;
-  wire local_req = in_flash && (wren || (rden && beyond));
+  wire local_req = in_instr && (wren || (rden && beyond));
 
   // ---- o ambiente ----
   always @* if (!f_past_valid) assume (rst);
@@ -47,28 +47,28 @@ module props (input clk);
 
   always @* if (f_past_valid) begin
     // 1. Fora da região de instruções, o acesso inteiro vai ao resto da memória e a de instruções não vê nada.
-    if (!in_flash) begin
+    if (!in_instr) begin
       assert (s_rden == rden && s_wren == wren && s_adv == advance);
-      assert (!f_rden && !f_adv);
+      assert (!imem_rden && !imem_adv);
       assert (ready == s_ready && rdata == s_rdata && rdata_x == s_rdata_x);
     end
     // 2. Na região de instruções, o resto da memória nunca é acessado.
-    if (in_flash) assert (!s_rden && !s_wren && !s_adv);
+    if (in_instr) assert (!s_rden && !s_wren && !s_adv);
     // 3. Leitura na janela vai à memória de instruções; a resposta e o dado são os dela.
-    if (in_flash && !local_req) begin
-      assert (f_rden == rden && f_adv == advance);
-      assert (ready == f_ready && rdata == f_rdata && rdata_x == f_rdata_x);
+    if (in_instr && !local_req) begin
+      assert (imem_rden == rden && imem_adv == advance);
+      assert (ready == imem_ready && rdata == imem_rdata && rdata_x == imem_rdata_x);
     end
     // 4. Escrita na região de instruções e leitura além da janela não chegam a ninguém; devolvem zero.
     if (local_req) begin
-      assert (!f_rden && !f_adv && !s_rden && !s_wren);
+      assert (!imem_rden && !imem_adv && !s_rden && !s_wren);
       assert (rdata == 32'h0 && rdata_x == 96'h0);
       assert (ready == d_local);
     end
     // 5. No máximo um destino por acesso.
-    assert (!(s_rden && f_rden) && !(s_wren && f_rden));
+    assert (!(s_rden && imem_rden) && !(s_wren && imem_rden));
     // 6. Endereço, dado e máscara passam sem mudar.
-    assert (s_addr == addr && f_addr == addr && s_wdata == wdata && s_byteena == byteena && s_line == line && f_line == line);
+    assert (s_addr == addr && imem_addr == addr && s_wdata == wdata && s_byteena == byteena && s_line == line && imem_line == line);
   end
 
   // 7. Sem travar: um acesso local pendente é concluído no ciclo seguinte, e a resposta cai depois do avanço.
@@ -81,8 +81,8 @@ module props (input clk);
   always @(posedge clk) if (f_past_valid) begin
     cover (local_req && ready && wren);
     cover (local_req && ready && rden);
-    cover (in_flash && !local_req && f_rden && ready);
-    cover (!in_flash && s_rden && ready);
+    cover (in_instr && !local_req && imem_rden && ready);
+    cover (!in_instr && s_rden && ready);
   end
 `endif
 endmodule

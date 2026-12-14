@@ -68,7 +68,7 @@ entity nor_flash_ctrl is
         -- Tamanho da página de gravar, em bytes, potência de dois de 8 bytes até sector_bytes.
         page_bytes    : positive                      := 256;
         -- Endereço do início do chip no mapa do SoC, somado ao deslocamento na região de invalidação.
-        base_addr     : addr_st := std_logic_vector(FLASH_BASE(ADDR_BITS - 1 downto 0));
+        base_addr     : addr_st := std_logic_vector(INSTR_BASE(ADDR_BITS - 1 downto 0));
         -- Acesso aleatório (endereço e CE# até o dado), em ns.
         t_acc_ns      : natural                       := NOR_T_ACC_NS;
         -- Acesso dentro da página, em ns.

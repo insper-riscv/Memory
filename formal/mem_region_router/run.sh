@@ -50,28 +50,28 @@ main() {
   # Mutantes do VHDL: cada defeito tem de fazer a prova de segurança falhar.
   export MUT_DEPTH=12
   local expr
-  expr='s/is_flash <= in_window(i_addr, flash_base_kib, flash_end_kib);/'
-  expr+='is_flash <= in_window(i_addr, flash_base_kib, flash_end_kib + 1) '
+  expr='s/is_instr <= in_window(i_addr, instr_base_kib, instr_end_kib);/'
+  expr+='is_instr <= in_window(i_addr, instr_base_kib, instr_end_kib + 1) '
   expr+='when i_addr(9 downto 0) = "0000000000" else '
-  expr+='in_window(i_addr, flash_base_kib, flash_end_kib);/'
+  expr+='in_window(i_addr, instr_base_kib, instr_end_kib);/'
   start_mutant end_inclusive "${expr}"
-  expr='s/is_local <= is_flash and (i_wren or (i_rden and beyond));/'
-  expr+='is_local <= is_flash and (i_rden and beyond);/'
+  expr='s/is_local <= is_instr and (i_wren or (i_rden and beyond));/'
+  expr+='is_local <= is_instr and (i_rden and beyond);/'
   start_mutant write_not_local "${expr}"
   start_mutant slave_sees_flash \
-    "s/o_s_rden    <= i_rden and not is_flash;/o_s_rden    <= i_rden;/"
+    "s/o_s_rden    <= i_rden and not is_instr;/o_s_rden    <= i_rden;/"
   expr="s/o_rdata[[:space:]]*<= (others => '0') when rd_local = '1' else/"
-  expr+="o_rdata <= i_f_rdata when rd_local = '1' else/"
+  expr+="o_rdata <= i_imem_rdata when rd_local = '1' else/"
   start_mutant local_not_zero "${expr}"
   start_mutant local_hangs \
     "s/elsif is_local = '1' then/elsif false then/"
-  expr='s/o_f_rden    <= i_rden and is_flash and not is_local;/'
-  expr+='o_f_rden    <= i_rden and is_flash;/'
+  expr='s/o_imem_rden    <= i_rden and is_instr and not is_local;/'
+  expr+='o_imem_rden    <= i_rden and is_instr;/'
   start_mutant flash_gets_local "${expr}"
   start_mutant window_by_base \
-    "s/flash_base_kib + flash_window_kib/flash_base_kib/"
+    "s/instr_base_kib + instr_window_kib/instr_base_kib/"
   start_mutant advance_to_both \
-    "s/o_s_advance <= i_advance and not is_flash;/o_s_advance <= i_advance;/"
+    "s/o_s_advance <= i_advance and not is_instr;/o_s_advance <= i_advance;/"
   wait
 
   expect "safety, unbounded (k-induction)" PASS safety

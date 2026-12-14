@@ -1,4 +1,4 @@
-"""Verificação formal do árbitro de portas da RAM.
+"""Verificação formal do árbitro de portas da memória de dados.
 
 Veja docs/pt-br/formal/formal.md. Precisa de ghdl, yosys, sby e do
 solver do engine (FORMAL_ENGINE), todos na imagem de toolchain do

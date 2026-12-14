@@ -137,7 +137,7 @@ O sincronizador vem de Common-Components (`src/common/src/synchronizer.vhd`). O 
 
 A prova formal de `formal/sdram_cpu_bridge` verifica o endereço com os padrões e com uma janela (`fixed_msb` `'1'` e `word_offset` 16), e os mutantes dessa janela (bit fixo solto, deslocamento perdido e deslocamento errado) a reprovam. Com `early_rdata`, a mesma prova roda numa netlist em que a leitura terminada já mostra o dado capturado, com os mutantes que não o mostram ou o mostram numa escrita.
 
-A instância de instruções usa a mesma descrição da instância de dados, e é dirigida pelo `SdramWindow` e pelos testes `RamRangeSystem` e `RamRangeSystemSlow`.
+A instância de instruções usa a mesma descrição da instância de dados, e é dirigida pelo `SdramWindow` e pelos testes `DmemRangeSystem` e `DmemRangeSystemSlow`.
 
 ---
 

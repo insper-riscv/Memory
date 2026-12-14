@@ -1,4 +1,4 @@
-"""Três chips de RAM atrás das portas de RAM do SoC.
+"""Três chips de RAM na memória de dados do SoC.
 
 As portas são a de dados e a de instruções. O sistema junta uma SRAM,
 uma block RAM emulada e um par de bridges de SDRAM em faixas contíguas
@@ -36,20 +36,20 @@ REQUESTS = 600
 # Nenhuma espera chega a isso, só o acesso próprio e um da outra porta.
 LONGEST_WAIT = 120
 DATA_INPUTS = (
-    "i_ramd_addr",
-    "i_ramd_wdata",
-    "i_ramd_byteena",
-    "i_ramd_rden",
-    "i_ramd_wren",
-    "i_ramd_line",
-    "i_ramd_advance",
-    "i_ramd_wdata_x",
+    "i_dmemd_addr",
+    "i_dmemd_wdata",
+    "i_dmemd_byteena",
+    "i_dmemd_rden",
+    "i_dmemd_wren",
+    "i_dmemd_line",
+    "i_dmemd_advance",
+    "i_dmemd_wdata_x",
 )
 INSTRUCTION_INPUTS = (
-    "i_rami_addr",
-    "i_rami_rden",
-    "i_rami_line",
-    "i_rami_advance",
+    "i_dmemi_addr",
+    "i_dmemi_rden",
+    "i_dmemi_line",
+    "i_dmemi_advance",
 )
 
 
@@ -115,9 +115,9 @@ class Reference:
 
 
 class Port:
-    """Uma porta de RAM do SoC, que dirige requisições e as confere.
+    """Uma porta da memória de dados do SoC, que dirige requisições e as confere.
 
-    Liga a porta com o prefixo `name` (ramd ou rami).
+    Liga a porta com o prefixo `name` (dmemd ou dmemi).
     """
 
     def __init__(self, dut: Dut, name: str, reference: Reference):
@@ -147,7 +147,7 @@ class Port:
         self._set("addr", BASE + access.offset)
         self._set("line", int(access.line))
         self._set("advance", int(access.hold < 0))
-        if self.name == "rami":
+        if self.name == "dmemi":
             self._set("rden", 1)
             return
         self._set("rden", int(not access.write))
@@ -160,7 +160,7 @@ class Port:
     def _release(self) -> None:
         self._set("rden", 0)
         self._set("advance", 0)
-        if self.name == "ramd":
+        if self.name == "dmemd":
             self._set("wren", 0)
 
     async def _wait_ready(self) -> int:
@@ -219,8 +219,8 @@ async def start(dut: Dut) -> tuple[Port, Port]:
     dut.i_rst.value = 0
     await settle(dut)
     reference = Reference()
-    data = Port(dut, "ramd", reference)
-    fetch = Port(dut, "rami", reference)
+    data = Port(dut, "dmemd", reference)
+    fetch = Port(dut, "dmemi", reference)
     return data, fetch
 
 

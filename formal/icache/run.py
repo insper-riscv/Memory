@@ -122,7 +122,7 @@ MUTANTS = (
         ),
         common.Mutant(
             "tag_always_matches",
-            "s/tag_match <= '1' when tag_rd = (flash_q \\& "
+            "s/tag_match <= '1' when tag_rd = (instr_q \\& "
             "addr_q(window_bits - 1 downto TAG_LOW)) else '0';/tag_match <= "
             "'1';/",
             "28",

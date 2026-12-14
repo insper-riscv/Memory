@@ -146,16 +146,16 @@ async def start(dut: Dut):
     f = Slave(
         dut,
         RequestPins(
-            dut.o_f_addr,
-            dut.o_f_rden,
+            dut.o_imem_addr,
+            dut.o_imem_rden,
             None,
-            dut.o_f_line,
-            dut.o_f_advance,
+            dut.o_imem_line,
+            dut.o_imem_advance,
         ),
         ReplyPins(
-            dut.i_f_ready,
-            dut.i_f_rdata,
-            dut.i_f_rdata_x,
+            dut.i_imem_ready,
+            dut.i_imem_rdata,
+            dut.i_imem_rdata_x,
         ),
         0x22220000,
     )
