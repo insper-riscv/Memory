@@ -1,6 +1,6 @@
-"""Testa o caminho de busca da FLASH sem cache, de ponta a ponta.
+"""Testa o caminho de busca de instruções sem cache, de ponta a ponta.
 
-Cobre a ponte de busca, dois roteadores de região, o árbitro da FLASH e
+Cobre a ponte de busca, dois roteadores de região, o árbitro de FLASH e
 o chip, com o chip a 24 ciclos da primeira palavra e 4 entre palavras.
 
 """

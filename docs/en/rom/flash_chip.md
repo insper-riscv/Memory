@@ -4,7 +4,7 @@ Model of the external FLASH as the SoC sees it: a read-only chip that serves sin
 
 ## 1. Role of the component in the SoC
 
-The FLASH occupies the region that starts at `0x20000000` when the ROM is external to the core (map in [02-barramento-e-memoria.md](https://github.com/insper-riscv/Core/blob/main/docs/pt-br/contracts/02-barramento-e-memoria.md)). The instruction cache and the data cache reach it through a region router and an arbiter, and the chip answers with the same handshake contract that the SDRAM bridge gives the core.
+The instruction region starts at `0x20000000` when the instruction memory is external to the core (map in [02-barramento-e-memoria.md](https://github.com/insper-riscv/Core/blob/main/docs/pt-br/contracts/02-barramento-e-memoria.md)). The instruction cache and the data cache reach it through a region router and an arbiter, and the chip answers with the same handshake contract that the SDRAM bridge gives the core.
 
 ### 1.1. Handshake contract
 

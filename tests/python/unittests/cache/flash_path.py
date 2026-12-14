@@ -1,6 +1,6 @@
-"""Testa o caminho da FLASH de ponta a ponta.
+"""Testa o caminho das instruções de ponta a ponta.
 
-Cobre a icache, dois roteadores de região, o árbitro da FLASH e o chip.
+Cobre a icache, dois roteadores de região, o árbitro de FLASH e o chip.
 
 """
 
@@ -19,7 +19,7 @@ from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.clocking import wait_clocks
 from tests.python.unittests.dut import Dut
 
-SLOW_CLOCKS = 12  # Ciclos que uma linha da flash leva, no mínimo
+SLOW_CLOCKS = 12  # Ciclos que uma linha do chip de FLASH leva, no mínimo
 FAST_CLOCKS = 2  # Ciclos de um pedido que pula o chip, no máximo
 
 FLASH = 0x20000000
@@ -51,7 +51,7 @@ async def start(dut: Dut):
 
 @cocotb.test()
 async def test_instruction_fetch_from_the_flash(dut: Dut):
-    """Verifica a busca de instruções na flash."""
+    """Verifica a busca de instruções na memória de instruções."""
     await start(dut)
     base = FLASH + 0x10230
     for i in range(4):
@@ -94,7 +94,7 @@ async def test_both_masters_at_once_get_their_own_data(dut: Dut):
 
 @cocotb.test()
 async def test_a_store_to_the_flash_never_reaches_the_chip(dut: Dut):
-    """Verifica que um store na flash nunca chega ao chip."""
+    """Verifica que um store de instruções nunca chega ao chip."""
     await start(dut)
     _, _, waited = await b_request(
         dut, FLASH + 0x900, options=BRequestOptions(wr=1)
@@ -117,7 +117,7 @@ async def test_a_read_past_the_window_is_zero_and_skips_the_chip(dut: Dut):
 
 @cocotb.test()
 async def test_sdram_requests_do_not_touch_the_flash_path(dut: Dut):
-    """Verifica que pedidos da sdram não tocam o caminho da flash."""
+    """Verifica que a sdram não usa o caminho de instruções."""
     await start(dut)
     check_steered(await sdram_side_seen(dut, SDRAM + 0x40))
     check_equal(int(dut.o_chip_reqs.value), 0)

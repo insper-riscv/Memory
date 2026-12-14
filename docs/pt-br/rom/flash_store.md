@@ -4,9 +4,9 @@ IP interno de ROM de uma porta que serve de armazenamento do chip de FLASH exter
 
 ## 1. Função do componente no SoC
 
-Este IP é a memória de bloco da FPGA que o [flash_chip](flash_chip.md) comanda. O chip entrega o endereço registrado e recebe a palavra uma borda depois, e o conteúdo é regravado pelo hospedeiro por JTAG. Trocar o conteúdo não muda o chip. O mapa de endereços da FLASH externa (`0x20000000`) está em [02-barramento-e-memoria.md](https://github.com/insper-riscv/Core/blob/main/docs/pt-br/contracts/02-barramento-e-memoria.md).
+Este IP é a memória de bloco da FPGA que o [flash_chip](flash_chip.md) comanda. O chip entrega o endereço registrado e recebe a palavra uma borda depois, e o conteúdo é regravado pelo hospedeiro por JTAG. Trocar o conteúdo não muda o chip. O mapa de endereços da memória de instruções externa (`0x20000000`) está em [02-barramento-e-memoria.md](https://github.com/insper-riscv/Core/blob/main/docs/pt-br/contracts/02-barramento-e-memoria.md).
 
-### 1.1. Diferença entre os IPs de FLASH
+### 1.1. Diferença entre os IPs de memória de instruções
 
 A tabela comparativa está em [flash](flash.md). Em relação à [flash](flash.md), este IP tem 256 KB por padrão (contra 32 KB), outro arquivo de inicialização (`./flash_init.mif`) e atende o chip, não o núcleo. Não há segunda cópia, porque o chip é o único leitor e as duas leituras do núcleo (instrução e dado) passam pelo chip.
 

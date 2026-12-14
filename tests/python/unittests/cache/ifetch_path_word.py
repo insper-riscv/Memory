@@ -1,4 +1,4 @@
-"""Testa o caminho de busca da FLASH sem cache, com fetch_line falso.
+"""Testa a busca de instruções sem cache, com fetch_line falso.
 
 Toda instrução é um pedido de palavra, então cada uma paga a latência
 da primeira palavra do chip.

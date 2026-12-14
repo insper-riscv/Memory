@@ -2,7 +2,7 @@
 
 ## 1. Role of the component in the SoC
 
-The fetch bridge hands the core the instruction of the fetch address by reading it directly from the external memory, for the platform with an external FLASH and no instruction cache. It takes the place of the [icache](icache.md) with the same contract on the core side and the same line contract on the memory side, so swapping one for the other does not change what wires them.
+The fetch bridge hands the core the instruction of the fetch address by reading it directly from the external memory, for the platform with an external instruction memory and no instruction cache. It takes the place of the [icache](icache.md) with the same contract on the core side and the same line contract on the memory side, so swapping one for the other does not change what wires them.
 
 It is not a cache. There is no data RAM, no tag vector, no valid bit per line and no reuse by index. There is a single fetch register, which holds the requested word (or the line of four words that contains it, depending on the `fetch_line` generic) and the address it belongs to.
 
@@ -10,7 +10,7 @@ It is not a cache. There is no data RAM, no tag vector, no valid bit per line an
 | :--- | :--- |
 | Storage | One fetch register, of one word or of one line of four words |
 | Serves | Only the current fetch address, held or walking inside the same line |
-| Regions served | SDRAM and FLASH, the base of each added on the memory side |
+| Regions served | SDRAM and instructions, the base of each added on the memory side |
 | Clock | One, the core clock |
 | Request to the memory | Word or line, with the line contract of the [icache](icache.md) |
 
@@ -25,9 +25,9 @@ The first address outside the register, the target of a branch included, starts 
 | `fetch_line` | boolean | `true` | Asks for the line of four words that contains the address (`true`) or only its word (`false`) |
 | `window_bits` | natural from 26 to 29 | 26 | Width of the address window: $2^{\texttt{window\_bits}}$ bytes (26 is 64 MiB, 27 is 128 MiB). The request carries the address bits below it |
 | `base_sdram` | 6-bit vector | `010000` | Bits 31 to 26 of the SDRAM addresses on the memory side (0x40000000); only bits 31 down to `window_bits` are used |
-| `base_flash` | 6-bit vector | `001000` | Bits 31 to 26 of the FLASH addresses on the memory side (0x20000000); only bits 31 down to `window_bits` are used |
-| `flash_base_kib` | natural | 524288 | Base of the FLASH region in KiB; whatever falls in it is treated as FLASH |
-| `flash_end_kib` | natural | 1048576 | Exclusive end of the FLASH region in KiB |
+| `base_flash` | 6-bit vector | `001000` | Bits 31 to 26 of the instruction addresses on the memory side (0x20000000); only bits 31 down to `window_bits` are used |
+| `flash_base_kib` | natural | 524288 | Base of the instruction region in KiB; whatever falls in it is treated as an instruction |
+| `flash_end_kib` | natural | 1048576 | Exclusive end of the instruction region in KiB |
 
 ### 2.2. Ports
 
@@ -36,7 +36,7 @@ The first address outside the register, the target of a branch included, starts 
 | `i_clk` | input | 1 | Core clock; the one of the fetch register and of the state machine |
 | `i_rst` | input | 1 | Reset, active at 1; discards the fetch register |
 | `i_addr` | input | 32 | Fetch address (the PC) |
-| `i_sel` | input | 1 | The fetch address belongs to the SDRAM or to the FLASH |
+| `i_sel` | input | 1 | The fetch address belongs to the SDRAM or to the instruction region |
 | `o_ready` | output | 1 | The instruction on `o_data` is the one of the current address |
 | `o_data` | output | 32 | Fetched instruction |
 | `i_invalidate` | input | 1 | Pulse that discards the fetch register (default 0) |
@@ -106,7 +106,7 @@ A pulse on `i_invalidate` discards the register in the same cycle. If a request 
 
 | Instance | File | Connection |
 | :--- | :--- | :--- |
-| `inst_bridge` | `src/cache/SoC/sim/flash_path_system.vhd` (generic `use_bridge` true) | `i_clk` on the core clock; memory side wired to a [mem_region_router](mem_region_router.md), whose FLASH output goes to master A of the [flash_arbiter](flash_arbiter.md) |
+| `inst_bridge` | `src/cache/SoC/sim/flash_path_system.vhd` (generic `use_bridge` true) | `i_clk` on the core clock; memory side wired to a [mem_region_router](mem_region_router.md), whose instruction output goes to master A of the [flash_arbiter](flash_arbiter.md) |
 
 The bridge request is a read, of a word or of a line. In the simulation system, the SDRAM output of the bridge router has no slave.
 
@@ -118,7 +118,7 @@ The tests are cocotb tests in `tests/python/unittests/cache`, registered in `tes
 | :--- | :--- | :--- |
 | `IfetchBridge` | [ifetch_bridge.py](../../../tests/python/unittests/cache/ifetch_bridge.py) | A miss followed by words of the line without waiting, sequential code across lines, `o_ready` falls with the address, a held address makes no new request, branches, region base in the request, an unselected address, invalidation and invalidation during a request, a branch during a request, one miss pulse per request, reset |
 | `IfetchBridgeWord` | [ifetch_bridge_word.py](../../../tests/python/unittests/cache/ifetch_bridge_word.py) | `fetch_line` false, one word request per instruction, a held word makes no new request |
-| `IfetchPath` | [ifetch_path.py](../../../tests/python/unittests/cache/ifetch_path.py) | FLASH fetch end to end with the bridge, two routers, the arbiter and the 24-clock chip, clocks per instruction, branches, a wait with `o_ready` low, `fence.i` and `fence.i` during the wait, the data master sharing the chip, a SDRAM address kept off the chip |
+| `IfetchPath` | [ifetch_path.py](../../../tests/python/unittests/cache/ifetch_path.py) | Instruction fetch end to end with the bridge, two routers, the arbiter and the 24-clock chip, clocks per instruction, branches, a wait with `o_ready` low, `fence.i` and `fence.i` during the wait, the data master sharing the chip, a SDRAM address kept off the chip |
 | `IfetchPathWord` | [ifetch_path_word.py](../../../tests/python/unittests/cache/ifetch_path_word.py) | The same path with `fetch_line` false and the clocks per instruction |
 
 ---

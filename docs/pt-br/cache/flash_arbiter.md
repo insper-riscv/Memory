@@ -70,11 +70,11 @@ A concessão custa um ciclo entre o primeiro `i_*_rden` visto e o dono assumir o
 
 | Instância | Arquivo | Conexão |
 | :--- | :--- | :--- |
-| `inst_arbiter` | `src/cache/SoC/sim/flash_path_system.vhd` | Mestre A ligado à saída da FLASH do roteador da icache; mestre B ligado à saída da FLASH do roteador da porta B; saída ligada ao chip `flash_chip` |
+| `inst_arbiter` | `src/cache/SoC/sim/flash_path_system.vhd` | Mestre A ligado à saída de instruções do roteador da icache; mestre B ligado à saída de instruções do roteador da porta B; saída ligada ao chip `flash_chip` |
 
-Os roteadores que alimentam o árbitro são o [mem_region_router](mem_region_router.md). O árbitro não conhece escritas, pois o roteador conclui qualquer escrita à FLASH sem repassá-la.
+Os roteadores que alimentam o árbitro são o [mem_region_router](mem_region_router.md). O árbitro não conhece escritas, pois o roteador conclui qualquer escrita à memória de instruções sem repassá-la.
 
-O árbitro serve a qualquer par de mestres de leitura que sigam o contrato do chip, e a mesma entidade se repete em série. Quando a SDRAM guarda a FLASH, o mestre A é a face da FLASH (já arbitrada entre a busca e os dados), o mestre B é a porta de instruções que alcança a RAM de dados, e a saída vai à ponte de instruções da SDRAM ([sdram_cpu_bridge](../ram/sdram_cpu_bridge.md)). O árbitro e a ponte ficam no caminho do barramento (`on_bus: true` no mapa da plataforma), nunca na porta direta do núcleo, e nada neles supõe que o outro lado seja a SDRAM: a ponte e o chip da FLASH emulada trocam de lugar sem mudar o árbitro.
+O árbitro serve a qualquer par de mestres de leitura que sigam o contrato do chip, e a mesma entidade se repete em série. Quando a SDRAM guarda as instruções, o mestre A é a face das instruções (já arbitrada entre a busca e os dados), o mestre B é a porta de instruções que alcança a memória de dados, e a saída vai à ponte de instruções da SDRAM ([sdram_cpu_bridge](../ram/sdram_cpu_bridge.md)). O árbitro e a ponte ficam no caminho do barramento (`on_bus: true` no mapa da plataforma), nunca na porta direta do núcleo, e nada neles supõe que o outro lado seja a SDRAM: a ponte e o chip da FLASH emulada trocam de lugar sem mudar o árbitro.
 
 ## 5. Verificação
 
@@ -83,7 +83,7 @@ Os testes são cocotb em `tests/python/unittests/cache`, registrados em `tests/p
 | Entrada de `tests.json` | Módulo de teste | O que cobre |
 | :--- | :--- | :--- |
 | `FlashArbiter` | [flash_arbiter.py](../../../tests/python/unittests/cache/flash_arbiter.py) | Pedidos isolados de cada mestre, A vence o primeiro empate e B segue, uma concessão nunca é cortada, B não passa fome com pedidos seguidos de A |
-| `FlashPath` | [flash_path.py](../../../tests/python/unittests/cache/flash_path.py) | Dois mestres ao mesmo tempo recebem cada um o seu dado, B lê uma linha com a icache livre, a busca de instrução da FLASH de ponta a ponta |
+| `FlashPath` | [flash_path.py](../../../tests/python/unittests/cache/flash_path.py) | Dois mestres ao mesmo tempo recebem cada um o seu dado, B lê uma linha com a icache livre, a busca de instrução da memória de instruções de ponta a ponta |
 
 ---
 

@@ -1,9 +1,9 @@
 -- =============================================================================
--- Porta JTAG do carregador da FLASH
+-- Porta JTAG do carregador da memória de instruções
 --
 -- Lógica atrás de uma instância do Virtual JTAG (sld_virtual_jtag no invólucro
 -- flash_jtag_shell, conduzida pelo testbench em simulação), no clock JTAG tck, e
--- a entrega dos comandos ao flash_loader, que roda no clock da porta B da FLASH.
+-- a entrega dos comandos ao flash_loader, que roda no clock da porta B da memória de instruções.
 --
 -- O Virtual JTAG tem um registrador de instrução de 2 bits e um registrador de
 -- dados por instrução:

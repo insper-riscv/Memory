@@ -117,7 +117,7 @@ After that the acknowledge crosses the synchronizer back to the core clock, and 
 
 The two instances of `sdram_system` take the window through generics of their own (`data_fixed_msb`, `data_word_offset`, `ins_fixed_msb` and `ins_word_offset`).
 
-The bridge and the arbiter sit on the bus path. External memory (SDRAM, SRAM and real external FLASH) is read by the core through the bus, which the platform map declares with `on_bus: true`, and only dedicated-port memory (`on_bus: false`) is read straight from the core port without going through them. The instruction bridge does not assume what lies beyond it: it serves the instruction and constant reads of the FLASH face and any other read master that follows the contract of section 1, such as the instruction port that reaches the data RAM.
+The bridge and the arbiter sit on the bus path. External memory (SDRAM, SRAM and real external FLASH) is read by the core through the bus, which the platform map declares with `on_bus: true`, and only dedicated-port memory (`on_bus: false`) is read straight from the core port without going through them. The instruction bridge does not assume what lies beyond it: it serves the instruction and constant reads of the instruction face and any other read master that follows the contract of section 1, such as the instruction port that reaches the data memory.
 
 The other bridges of the repository follow the same core-side contract, among them the AXI master bridge, the data cache and the external RAM model.
 

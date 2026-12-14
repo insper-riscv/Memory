@@ -63,8 +63,8 @@
 -- fila vazia, então um fence ou um hospedeiro que espere o fim do flush vê todos os stores na memória. Zero desliga a
 -- fila e deixa o comportamento da escrita direta sem fila.
 --
--- Divisão do endereço (janela de 2**window_bits bytes por região, 64 MiB por padrão): região (1 = FLASH, pelos genéricos
--- flash_base_kib e flash_end_kib), bits window_bits-1:12
+-- Divisão do endereço (janela de 2**window_bits bytes por região, 64 MiB por padrão): região (1 = instruções, pelos
+-- genéricos flash_base_kib e flash_end_kib), bits window_bits-1:12
 -- tag, 11:4 linha, 3:2 palavra. Os demais bits a partir de window_bits não são guardados; o
 -- lado da memória acrescenta a base da região neles (base_flash ou base_sdram).
 --
@@ -73,16 +73,16 @@
 -- incluído), como o controlador de FLASH pede depois de apagar ou gravar. A cache derruba por índice (guarda a tag, não
 -- o
 -- endereço completo): toda linha limpa cujo índice cai em algum endereço da região, mesmo a de outra região com o mesmo
--- índice. Uma linha suja nunca é derrubada, porque só a SDRAM tem linhas sujas e a FLASH nunca é escrita pela cache. Um
--- preenchimento em andamento cuja linha cai na região não valida a linha, e o acesso que o pediu a traz de novo. O
--- pedido
+-- índice. Uma linha suja nunca é derrubada, porque só a SDRAM tem linhas sujas e a memória de instruções nunca é
+-- escrita pela cache. Um preenchimento em andamento cuja linha cai na região não valida a linha, e o acesso que o pediu
+-- a traz de novo. O pedido
 -- é registrado e aplicado no ciclo seguinte, então nenhuma linha da região acerta a partir do segundo ciclo depois do
 -- pulso.
 -- Um pedido com i_inval_last menor que i_inval_first não tem efeito.
 --
--- FLASH: os loads trazem e guardam a linha como na SDRAM. Um store à FLASH nunca
+-- Instruções: os loads trazem e guardam a linha como na SDRAM. Um store à memória de instruções nunca
 -- altera a cache, nem num acerto nem numa falha, e só é repassado à memória, onde o
--- roteador de região o conclui sem efeito: a FLASH ignora escritas, e uma linha
+-- roteador de região o conclui sem efeito: a memória de instruções ignora escritas, e uma linha
 -- atualizada mostraria um dado que o chip não tem.
 -- =============================================================================
 
@@ -104,14 +104,14 @@ entity dcache is
         -- Bits 31:26 dos endereços da SDRAM (0x40000000), acrescentados do lado da memória; só os bits de 31 até
         -- window_bits entram, os de baixo são da tag.
         base_sdram    : std_logic_vector(5 downto 0) := "010000";
-        -- Bits 31:26 dos endereços da FLASH (0x20000000), acrescentados do lado da memória.
+        -- Bits 31:26 dos endereços de instruções (0x20000000), acrescentados do lado da memória.
         base_flash    : std_logic_vector(5 downto 0) := "001000";
-        -- Base, em KiB, da região da FLASH; o que cai nela é tratado como FLASH (0x20000000 por padrão).
-        -- Origem: o espaço de endereços da região da FLASH que as caches do Memory enxergam, não o mapa
+        -- Base, em KiB, da região de instruções; o que cai nela é tratado como instrução (0x20000000 por padrão).
+        -- Origem: o espaço de endereços da região de instruções que as caches do Memory enxergam, não o mapa
         -- do Core, por isso o padrão difere dos defaults do Core.
         flash_base_kib  : natural                      := 524288;
-        -- Fim exclusivo, em KiB, da região da FLASH (0x40000000 por padrão). Origem: o espaço de
-        -- endereços da região da FLASH que as caches do Memory enxergam, não o mapa do Core, por isso o
+        -- Fim exclusivo, em KiB, da região de instruções (0x40000000 por padrão). Origem: o espaço de
+        -- endereços da região de instruções que as caches do Memory enxergam, não o mapa do Core, por isso o
         -- padrão difere dos defaults do Core.
         flash_end_kib   : natural                      := 1048576;
         -- Verdadeiro: todo store vai também à memória e a falha de store não traz a linha (nenhuma linha fica suja).
@@ -267,7 +267,7 @@ architecture rtl of dcache is
     constant INDEX_BITS : natural := index_bits_of(size_bits);
     -- Linhas da cache.
     constant LINES      : natural := 2 ** INDEX_BITS;
-    -- Bits da tag: a região (FLASH ou não) e os bits window_bits-1 até INDEX_BITS + 4.
+    -- Bits da tag: a região (instruções ou não) e os bits window_bits-1 até INDEX_BITS + 4.
     constant TAG_BITS   : natural := window_bits - 3 - INDEX_BITS;
     -- Primeiro bit da tag no endereço, logo acima do índice e do deslocamento dentro da linha.
     constant TAG_LOW    : natural := INDEX_BITS + 4;
@@ -337,7 +337,7 @@ architecture rtl of dcache is
 
     -- Tag do endereço do acesso.
     signal req_tag    : std_logic_vector(TAG_BITS - 1 downto 0);
-    -- O endereço do pedido está na região da FLASH.
+    -- O endereço do pedido está na região de instruções.
     signal is_rom     : std_logic;
     -- Índice da linha do endereço do acesso.
     signal req_idx    : std_logic_vector(INDEX_BITS - 1 downto 0);
@@ -857,7 +857,8 @@ begin
                                 st <= S_BY_REQ;
                             elsif (write_through or is_rom = '1' or i_bypass = '1') and i_wren = '1' then
                                 -- a RAM da cache recebe a palavra num acerto (ram_we); a memória a recebe nos dois casos.
-                                -- Um store à FLASH nunca atualiza a cache, porque a FLASH ignora o store: só passa adiante
+                                -- Um store à memória de instruções nunca atualiza a cache, porque ela ignora o store:
+                                -- só passa adiante
                                 if FAST and st = S_IDLE and write_buffer > 0 and wb_cnt < WB_DEPTH then
                                     -- com a fila livre o store entra nela já neste ciclo (o que S_WT_REQ faria no seguinte)
                                     wb_a(wb_wr) <= wt_addr;

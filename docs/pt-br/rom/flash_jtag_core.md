@@ -1,10 +1,10 @@
 # flash_jtag_core
 
-Lógica atrás da instância do Virtual JTAG do carregador da FLASH, no clock da cadeia JTAG.
+Lógica atrás da instância do Virtual JTAG do carregador da memória de instruções, no clock da cadeia JTAG.
 
 ## 1. Função do componente no SoC
 
-No clock da cadeia JTAG, o bloco desloca o comando de 64 bits ou as palavras do STREAM vindos do hospedeiro, devolve o estado do comando anterior e entrega o comando ao [flash_loader](flash_loader.md), que roda no clock da porta B da FLASH. A instância do Virtual JTAG fica em `src/ROM/Cyclone-V/flash_jtag_shell.vhd`, e em simulação o testbench conduz as portas do bloco diretamente. Os registradores, os comandos e os limites do ponto de vista do hospedeiro estão em [flash_loader](flash_loader.md).
+No clock da cadeia JTAG, o bloco desloca o comando de 64 bits ou as palavras do STREAM vindos do hospedeiro, devolve o estado do comando anterior e entrega o comando ao [flash_loader](flash_loader.md), que roda no clock da porta B da memória de instruções. A instância do Virtual JTAG fica em `src/ROM/Cyclone-V/flash_jtag_shell.vhd`, e em simulação o testbench conduz as portas do bloco diretamente. Os registradores, os comandos e os limites do ponto de vista do hospedeiro estão em [flash_loader](flash_loader.md).
 
 ## 2. Interface
 

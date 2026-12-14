@@ -70,11 +70,11 @@ The grant costs one cycle between the first `i_*_rden` seen and the owner taking
 
 | Instance | File | Connection |
 | :--- | :--- | :--- |
-| `inst_arbiter` | `src/cache/SoC/sim/flash_path_system.vhd` | Master A wired to the FLASH output of the icache's router; master B wired to the FLASH output of port B's router; output wired to the `flash_chip` chip |
+| `inst_arbiter` | `src/cache/SoC/sim/flash_path_system.vhd` | Master A wired to the instruction output of the icache's router; master B wired to the instruction output of port B's router; output wired to the `flash_chip` chip |
 
-The routers that feed the arbiter are the [mem_region_router](mem_region_router.md). The arbiter knows nothing about writes, because the router completes any FLASH write without forwarding it.
+The routers that feed the arbiter are the [mem_region_router](mem_region_router.md). The arbiter knows nothing about writes, because the router completes any write to the instruction memory without forwarding it.
 
-The arbiter serves any pair of read masters that follow the chip contract, and the same entity repeats in series. When the SDRAM holds the FLASH, master A is the FLASH face (already arbitrated between fetch and data), master B is the instruction port that reaches the data RAM, and the output goes to the instruction bridge of the SDRAM ([sdram_cpu_bridge](../ram/sdram_cpu_bridge.md)). The arbiter and the bridge sit on the bus path (`on_bus: true` in the platform map), never on the direct port of the core, and nothing in them assumes the other side is the SDRAM: the bridge and the emulated FLASH chip swap places without changing the arbiter.
+The arbiter serves any pair of read masters that follow the chip contract, and the same entity repeats in series. When the SDRAM holds the instructions, master A is the instruction face (already arbitrated between fetch and data), master B is the instruction port that reaches the data RAM, and the output goes to the instruction bridge of the SDRAM ([sdram_cpu_bridge](../ram/sdram_cpu_bridge.md)). The arbiter and the bridge sit on the bus path (`on_bus: true` in the platform map), never on the direct port of the core, and nothing in them assumes the other side is the SDRAM: the bridge and the emulated FLASH chip swap places without changing the arbiter.
 
 ## 5. Verification
 
@@ -83,7 +83,7 @@ The tests are cocotb tests in `tests/python/unittests/cache`, registered in `tes
 | `tests.json` entry | Test module | What it covers |
 | :--- | :--- | :--- |
 | `FlashArbiter` | [flash_arbiter.py](../../../tests/python/unittests/cache/flash_arbiter.py) | Single requests from each master, A wins the first tie and B follows, a grant is never cut, B is not starved by back-to-back requests from A |
-| `FlashPath` | [flash_path.py](../../../tests/python/unittests/cache/flash_path.py) | Both masters at once each get their own data, B reads a line while the icache is idle, instruction fetch from the FLASH end to end |
+| `FlashPath` | [flash_path.py](../../../tests/python/unittests/cache/flash_path.py) | Both masters at once each get their own data, B reads a line while the icache is idle, instruction fetch from the instruction memory end to end |
 
 ---
 

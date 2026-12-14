@@ -2,7 +2,7 @@
 
 ## 1. Função do componente no SoC
 
-O adaptador da RAM interna põe o bloco de RAM da FPGA atrás do contrato de linha do lado da memória, o mesmo do [ram_chip](ram_chip.md). Com ele, uma RAM interna pode ficar atrás da cache de dados e do roteador de região, com a espera e o protocolo de linha de uma memória externa, e o requisitante não distingue um do outro. O adaptador não tem armazenamento próprio e é sintetizável: tem uma máquina de estados e os registradores do acesso, e o armazenamento é o bloco de RAM ligado às portas `o_mem_*` e `i_mem_q`, que pode ser o IP [ram](ram.md) na placa ou o modelo [ram_simulation](ram_simulation.md) na simulação.
+O adaptador da memória de dados interna põe o bloco de RAM da FPGA atrás do contrato de linha do lado da memória, o mesmo do [ram_chip](ram_chip.md). Com ele, uma memória de dados interna pode ficar atrás da cache de dados e do roteador de região, com a espera e o protocolo de linha de uma memória externa, e o requisitante não distingue um do outro. O adaptador não tem armazenamento próprio e é sintetizável: tem uma máquina de estados e os registradores do acesso, e o armazenamento é o bloco de RAM ligado às portas `o_mem_*` e `i_mem_q`, que pode ser o IP [ram](ram.md) na placa ou o modelo [ram_simulation](ram_simulation.md) na simulação.
 
 O bloco de RAM tem uma única porta de palavra com leitura registrada. O adaptador move uma linha de quatro palavras como quatro acessos seguidos a essa porta, um por borda, e usa a mesma porta para a depuração nos ciclos em que nenhum acesso a ocupa.
 
@@ -12,8 +12,8 @@ O bloco de RAM tem uma única porta de palavra com leitura registrada. O adaptad
 
 | Generic | Tipo | Padrão | Significado |
 | :--- | :--- | ---: | :--- |
-| `size_bytes` | positive | 1048576 | tamanho da janela da RAM em bytes, uma potência de dois de 16 bytes a 32 MB |
-| `base_kib` | natural | 0 | onde a RAM começa dentro dos 64 MB da região, em KiB; o endereço da RAM é o da região menos esta base |
+| `size_bytes` | positive | 1048576 | tamanho da janela da memória de dados em bytes, uma potência de dois de 16 bytes a 32 MB |
+| `base_kib` | natural | 0 | onde a memória de dados começa dentro dos 64 MB da região, em KiB; o endereço na memória é o da região menos esta base |
 | `latency` | natural | 0 | latência emulada em bordas, a mesma do `ram_chip`; zero deixa só a latência estrutural da seção 3.3 |
 
 Com $S$ igual a `size_bytes`, o índice de palavra do bloco de RAM tem $\log_2 S - 2$ bits, a mesma largura da porta `i_address` do IP `ram`.
@@ -97,7 +97,7 @@ A depuração lê o bloco pela mesma porta, nos ciclos em que o adaptador está 
 
 | Item | Descrição |
 | :--- | :--- |
-| Acima dele | a cache de dados ([dcache](../cache/dcache.md)) e, quando há ROM também atrás de cache, o roteador [mem_region_router](../cache/mem_region_router.md); as portas de linha carregam as linhas da cache |
+| Acima dele | a cache de dados ([dcache](../cache/dcache.md)) e, quando há memória de instruções também atrás de cache, o roteador [mem_region_router](../cache/mem_region_router.md); as portas de linha carregam as linhas da cache |
 | Abaixo dele | o IP [ram](ram.md) na placa, ou o [ram_simulation](ram_simulation.md) na simulação, ligados pelas portas `o_mem_*` e `i_mem_q` |
 | Lista de portas do requisitante | a porta de dados do [ram_chip](ram_chip.md), o que deixa o topo trocar um pelo outro |
 | Contagem da latência | o [latency_counter](../latency/latency_counter.md), que é também o do `ram_chip` e o do [flash_chip](../rom/flash_chip.md) |

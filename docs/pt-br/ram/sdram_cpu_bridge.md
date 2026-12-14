@@ -117,7 +117,7 @@ Depois disso a confirmação atravessa o sincronizador de volta ao clock do núc
 
 As duas instâncias de `sdram_system` recebem a janela por generics próprios (`data_fixed_msb`, `data_word_offset`, `ins_fixed_msb` e `ins_word_offset`).
 
-A ponte e o árbitro ficam no caminho do barramento. A memória externa (SDRAM, SRAM e FLASH externa real) é lida pelo núcleo através do barramento, o que o mapa da plataforma declara com `on_bus: true`, e só a memória de porta dedicada (`on_bus: false`) é lida direto da porta do núcleo sem passar por elas. A ponte de instruções não pressupõe o que há além dela: atende a leitura de instruções e de constantes da face da FLASH e qualquer outro mestre de leitura que siga o contrato da seção 1, como a porta de instruções que alcança a RAM de dados.
+A ponte e o árbitro ficam no caminho do barramento. A memória externa (SDRAM, SRAM e FLASH externa real) é lida pelo núcleo através do barramento, o que o mapa da plataforma declara com `on_bus: true`, e só a memória de porta dedicada (`on_bus: false`) é lida direto da porta do núcleo sem passar por elas. A ponte de instruções não pressupõe o que há além dela: atende a leitura de instruções e de constantes da face de instruções e qualquer outro mestre de leitura que siga o contrato da seção 1, como a porta de instruções que alcança a memória de dados.
 
 As outras pontes do repositório seguem o mesmo contrato do lado do núcleo, entre elas a do mestre AXI, a cache de dados e o modelo de RAM externa.
 

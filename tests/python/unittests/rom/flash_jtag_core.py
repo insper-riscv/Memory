@@ -1,9 +1,9 @@
 """flash_jtag_core.
 
-A porta JTAG do carregador da FLASH, isolada: o testbench faz o papel
-da instância Virtual JTAG (o clock, o dado de entrada e os estados de
-varredura) e do carregador atrás da porta, que responde a cada comando
-ecoando o toggle e uma resposta configurável.
+A porta JTAG do carregador das instruções, isolada: o testbench faz o
+papel da instância Virtual JTAG (o clock, o dado de entrada e os estados
+de varredura) e do carregador atrás da porta, que responde a cada
+comando ecoando o toggle e uma resposta configurável.
 
 """
 

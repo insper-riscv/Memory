@@ -1,18 +1,18 @@
 # flash
 
-True dual-port memory IP that holds the test program (the internal FLASH) in a single copy, read by the instruction fetch stage and by the MEM stage and written by the loader.
+True dual-port memory IP that holds the test program (the internal instruction memory) in a single copy, read by the instruction fetch stage and by the MEM stage and written by the loader.
 
 ## 1. Role of the component in the SoC
 
-The internal FLASH starts right after the BOOT_MEMORY and runs to the start of the RAM (`0x00001000` to `0x00007FFF` in the default map, see [02-barramento-e-memoria.md](https://github.com/insper-riscv/Core/blob/main/docs/pt-br/contracts/02-barramento-e-memoria.md)). Port A serves the instruction fetch (IF) stage. Port B serves the MEM stage, which reads the FLASH as data (for example to copy the `.data` section at startup), and the [flash_loader](flash_loader.md) loader, which writes it. The core only reads, because the write exists only on port B and the loader enables it only while the core is halted.
+The internal instruction memory starts right after the BOOT_MEMORY and runs to the start of the data memory (`0x00001000` to `0x00007FFF` in the default map, see [02-barramento-e-memoria.md](https://github.com/insper-riscv/Core/blob/main/docs/pt-br/contracts/02-barramento-e-memoria.md)). Port A serves the instruction fetch (IF) stage. Port B serves the MEM stage, which reads it as data (for example to copy the `.data` section at startup), and the [flash_loader](flash_loader.md) loader, which writes it. The core only reads, because the write exists only on port B and the loader enables it only while the core is halted.
 
-The fetch address indexes the IP directly, with no base subtraction, so the IP covers the whole range from zero to the start of the RAM and not only the logical FLASH span (32 KB of IP for 28 KB of FLASH). Each test image is left-padded with zeros up to the FLASH base before it becomes a `.mif`.
+The fetch address indexes the IP directly, with no base subtraction, so the IP covers the whole range from zero to the start of the data memory and not only the logical instruction span (32 KB of IP for 28 KB of instructions). Each test image is left-padded with zeros up to the base of the instruction memory before it becomes a `.mif`.
 
-### 1.1. Difference between the FLASH IPs
+### 1.1. Difference between the instruction memory IPs
 
 | IP | Role | Default size | Initialization file | Rewriting |
 | :--- | :--- | ---: | :--- | :--- |
-| [flash](flash.md) | Single copy of the internal FLASH, two ports | 32 KB | `./init.mif` | JTAG loader ([flash_loader](flash_loader.md)) |
+| [flash](flash.md) | Single copy of the internal instruction memory, two ports | 32 KB | `./init.mif` | JTAG loader ([flash_loader](flash_loader.md)) |
 | [flash_store](flash_store.md) | Storage behind the [flash_chip](flash_chip.md) chip | 256 KB | `./flash_init.mif` | In-System Memory Content Editor, instance `FLASH` |
 
 ## 2. Interface

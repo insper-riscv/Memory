@@ -4,9 +4,9 @@ Single-port internal ROM IP that serves as the storage of the external FLASH chi
 
 ## 1. Role of the component in the SoC
 
-This IP is the FPGA block memory that [flash_chip](flash_chip.md) drives. The chip hands over the registered address and receives the word one edge later, and the content is rewritten by the host over JTAG. Changing the content does not change the chip. The address map of the external FLASH (`0x20000000`) is in [02-barramento-e-memoria.md](https://github.com/insper-riscv/Core/blob/main/docs/pt-br/contracts/02-barramento-e-memoria.md).
+This IP is the FPGA block memory that [flash_chip](flash_chip.md) drives. The chip hands over the registered address and receives the word one edge later, and the content is rewritten by the host over JTAG. Changing the content does not change the chip. The address map of the external instruction memory (`0x20000000`) is in [02-barramento-e-memoria.md](https://github.com/insper-riscv/Core/blob/main/docs/pt-br/contracts/02-barramento-e-memoria.md).
 
-### 1.1. Difference between the FLASH IPs
+### 1.1. Difference between the instruction memory IPs
 
 The comparison table is in [flash](flash.md). Relative to [flash](flash.md), this IP is 256 KB by default (against 32 KB), has another initialization file (`./flash_init.mif`) and serves the chip, not the core. There is no second copy, because the chip is the only reader and both core reads (instruction and data) go through the chip.
 

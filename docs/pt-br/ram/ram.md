@@ -2,7 +2,7 @@
 
 ## 1. Função do componente no SoC
 
-O IP interno da RAM é a memória de dados do core quando a RAM fica dentro da FPGA. É uma memória de uma porta, com leitura e escrita síncronas e habilita de bytes, implementada em blocos de memória do dispositivo por uma instância de [block_ram](../block_ram/block_ram.md), que encapsula a megafunção `altsyncram` da biblioteca `altera_mf` do Quartus (fora deste repositório). O modelo de simulação de uso geral da RAM é o descrito em [ram_simulation.md](ram_simulation.md).
+O IP interno `ram` é a memória de dados do core quando ela fica dentro da FPGA. É uma memória de uma porta, com leitura e escrita síncronas e habilita de bytes, implementada em blocos de memória do dispositivo por uma instância de [block_ram](../block_ram/block_ram.md), que encapsula a megafunção `altsyncram` da biblioteca `altera_mf` do Quartus (fora deste repositório). O modelo de simulação de uso geral da memória de dados é o descrito em [ram_simulation.md](ram_simulation.md).
 
 ## 2. Interface
 
@@ -45,11 +45,11 @@ A `block_ram` fixa o restante: saída sem registrador (`UNREGISTERED`), sem habi
 
 ### 3.2. Latência
 
-O endereço, o dado e os habilitas são capturados na borda de subida de `i_clk`, e a saída não tem registrador, então `o_q` apresenta a palavra lida logo depois dessa borda, ou seja, a leitura tem latência de 1 ciclo. O contrato do core espera o dado da RAM interna no ciclo seguinte ao pedido (veja o contrato de barramento e memória do repositório Core).
+O endereço, o dado e os habilitas são capturados na borda de subida de `i_clk`, e a saída não tem registrador, então `o_q` apresenta a palavra lida logo depois dessa borda, ou seja, a leitura tem latência de 1 ciclo. O contrato do core espera o dado da memória de dados interna no ciclo seguinte ao pedido (veja o contrato de barramento e memória do repositório Core).
 
 ### 3.3. Inicialização
 
-A instância não recebe arquivo de inicialização (`init_file` em `UNUSED`) e o `.qip` não lista nenhum. A pasta contém um `init.mif` de 4096 palavras de 32 bits cujo conteúdo declarado é zero nos endereços `00A` a `FFF`, que não é usado pelo IP. Com `power_up_uninitialized` em `FALSE`, a RAM inicia com zeros, e o `instance_name` permite reescrever o conteúdo por JTAG depois da configuração da FPGA. A instância usa `word_count` para a profundidade física e `size_bytes` para a largura do endereço.
+A instância não recebe arquivo de inicialização (`init_file` em `UNUSED`) e o `.qip` não lista nenhum. A pasta contém um `init.mif` de 4096 palavras de 32 bits cujo conteúdo declarado é zero nos endereços `00A` a `FFF`, que não é usado pelo IP. Com `power_up_uninitialized` em `FALSE`, a memória inicia com zeros, e o `instance_name` permite reescrever o conteúdo por JTAG depois da configuração da FPGA. A instância usa `word_count` para a profundidade física e `size_bytes` para a largura do endereço.
 
 ### 3.4. Arquivos do IP
 
@@ -64,12 +64,12 @@ A instância não recebe arquivo de inicialização (`init_file` em `UNUSED`) e 
 | Item | Descrição |
 | :--- | :--- |
 | Instanciado em | `src/simulation/internal-mem/quartus/core_fpga_test.vhd` do repositório Insper-RISC-V, instância `inst_ram`, no clock `pll_clk_idexmem` |
-| Endereço | o endereço de byte da RAM do core menos a base da RAM (`0x00008000`), em palavras, truncado a 16 bits |
-| Profundidade | `size_bytes` recebe o tamanho da RAM interna definido pelo mapa da plataforma (256 KB nesse desenho, o que dá os 16 bits de endereço), e `word_count` fica no padrão |
-| Habilitas | `i_rden` e `i_wren` são os da RAM do core combinados com o habilita da RAM |
-| Dado | `i_data` e `i_byteena` vêm dos sinais de escrita da RAM do core, e `o_q` volta ao core como dado lido |
+| Endereço | o endereço de byte na memória de dados do core menos a base dela (`0x00008000`), em palavras, truncado a 16 bits |
+| Profundidade | `size_bytes` recebe o tamanho da memória de dados interna definido pelo mapa da plataforma (256 KB nesse desenho, o que dá os 16 bits de endereço), e `word_count` fica no padrão |
+| Habilitas | `i_rden` e `i_wren` são os da memória de dados do core combinados com o habilita dela |
+| Dado | `i_data` e `i_byteena` vêm dos sinais de escrita da memória de dados do core, e `o_q` volta ao core como dado lido |
 
-O mapa de memória, a faixa da RAM interna (`0x00008000` a `0x3FFFFFFF` por padrão) e o contrato de ready do barramento estão no contrato de barramento e memória do repositório Core. A `RAM` é a única memória do desenho de memória interna com o editor de conteúdo em sistema, porque a FLASH é regravada pelo carregador, então a instância dela tem o índice 0.
+O mapa de memória, a faixa da memória de dados interna (`0x00008000` a `0x3FFFFFFF` por padrão) e o contrato de ready do barramento estão no contrato de barramento e memória do repositório Core. A `RAM` é a única memória do desenho de memória interna com o editor de conteúdo em sistema, porque a memória de instruções é regravada pelo carregador, então a instância dela tem o índice 0.
 
 ## 5. Verificação
 

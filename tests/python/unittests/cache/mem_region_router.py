@@ -1,7 +1,7 @@
 """Testa o mem_region_router.
 
-Um mestre é direcionado a um escravo SDRAM ou a um escravo FLASH pelo
-bit 29 do endereço.
+Um mestre é direcionado a um escravo SDRAM ou a um escravo de instruções
+pelo bit 29 do endereço.
 
 """
 
@@ -32,7 +32,7 @@ def word(tag: int, addr: int) -> int:
 class RequestPins:
     """Os sinais do pedido que a porta escrava recebe.
 
-    A porta da FLASH não tem habilitação de escrita.
+    A porta de instruções não tem habilitação de escrita.
     """
 
     addr: Signal
@@ -237,7 +237,7 @@ async def test_line_read_goes_to_the_sdram(dut: Dut):
 
 
 async def check_flash_line(dut: Dut, flash: int):
-    """Confere que uma leitura de linha na flash só chega à flash."""
+    """Confere que a linha lida só vem da memória de instruções."""
     s, f = await start(dut)
     got = await read_line(dut, flash + 0x400)
     check_equal(got, line_words(0x22220000, flash + 0x400))
@@ -246,13 +246,13 @@ async def check_flash_line(dut: Dut, flash: int):
 
 @cocotb.test()
 async def test_line_read_goes_to_the_flash(dut: Dut):
-    """Verifica que a leitura de linha vai à flash."""
+    """Verifica que a leitura de linha vai à memória de instruções."""
     await check_flash_line(dut, FLASH)
 
 
 @cocotb.test()
 async def test_store_to_the_flash_is_absorbed(dut: Dut):
-    """Verifica que um store na flash é absorvido."""
+    """Verifica que um store de instruções é absorvido."""
     s, f = await start(dut)
     _, _, waited = await request(
         dut, FLASH + 0x80, options=RequestOptions(wr=1)

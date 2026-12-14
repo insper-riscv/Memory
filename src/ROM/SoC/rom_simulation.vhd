@@ -1,5 +1,5 @@
 -- =============================================================================
--- Modelo de simulação da ROM de instruções com duas portas de leitura
+-- Modelo de simulação da memória de instruções com duas portas de leitura
 --
 -- O conteúdo vem de rom_file, uma palavra de 32 bits por linha em hexadecimal. A
 -- segunda porta lê o mesmo vetor com clock próprio (paridade com a rom2port do
@@ -49,11 +49,11 @@ architecture rtl of rom_simulation is
     -- Bits de endereço das palavras da memória (falha se size_bytes não for uma potência de dois).
     constant MEMORY_ADDR_WIDTH : natural := log2_exact(size_bytes) - 2;
 
-    -- Vetor de palavras da ROM.
+    -- Vetor de palavras da memória de instruções.
     type rom_block_t is array(0 to 2 ** MEMORY_ADDR_WIDTH - 1)
       of std_logic_vector(data_width - 1 downto 0);
 
-    -- Conteúdo da ROM.
+    -- Conteúdo da memória de instruções.
     signal rom_mem    : rom_block_t                                      := (others => (others => '0'));
     -- Índice da palavra lida na porta 1.
     signal local_addr : std_logic_vector(MEMORY_ADDR_WIDTH - 1 downto 0) := (others => '0');

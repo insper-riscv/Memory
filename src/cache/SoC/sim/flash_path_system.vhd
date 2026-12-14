@@ -1,5 +1,5 @@
 -- =============================================================================
--- Caminho da FLASH de ponta a ponta, para o teste de conjunto
+-- Caminho das instruções de ponta a ponta, para o teste de conjunto
 --
 -- Liga o lado da busca (a cache de instruções, ou a ponte de busca no lugar
 -- dela quando use_bridge pede), dois roteadores de região, o árbitro de FLASH e
@@ -36,7 +36,7 @@ entity flash_path_system is
         -- Busca da cache de instruções ou da ponte: endereço do PC.
         i_addr       : in    std_logic_vector(31 downto 0);
         -- Busca da cache de instruções ou da ponte: o endereço pertence a uma região com cache (ou à
-        -- FLASH ou à SDRAM, na ponte).
+        -- memória de instruções ou à SDRAM, na ponte).
         i_sel        : in    std_logic;
         -- Busca da cache de instruções ou da ponte: pulso que derruba as linhas (na ponte, descarta o
         -- registrador de busca, o fence.i).

@@ -2,13 +2,13 @@
 
 ## 1. Role of the component in the SoC
 
-The icache is the core's read-only instruction cache. It sits on the fetch path of the SDRAM and FLASH addresses. The boot memory does not go through it. When the instruction at the fetch address is not stored, the cache holds the core waiting (no `o_ready`) and brings the four-word line from memory.
+The icache is the core's read-only instruction cache. It sits on the fetch path of the SDRAM and instruction region addresses. The boot memory does not go through it. When the instruction at the fetch address is not stored, the cache holds the core waiting (no `o_ready`) and brings the four-word line from memory.
 
 | Property | Value |
 | :--- | :--- |
 | Organization | Direct-mapped, 16-byte lines (four words), read-only |
 | Size | Generic `size_bits` (4 KB and 256 lines by default) |
-| Regions served | SDRAM and FLASH, told apart by one tag bit |
+| Regions served | SDRAM and instructions, told apart by one tag bit |
 | Clocks | Two, the instruction-memory clock (`i_clk`) and the core clock (`i_clk_cpu`) |
 | RAM read | Registered, as in FPGA block RAMs |
 
@@ -25,9 +25,9 @@ The core's stores are not observed by the cache. Only an invalidation (the progr
 | `size_bits` | positive | 32768 | Cache size in bits, a power of two of at least 256 (two lines). 32768 is 4 KB and 4096 is 4 kbit |
 | `window_bits` | natural from 26 to 29 | 26 | Width of the address window of the cache: $2^{\texttt{window\_bits}}$ bytes (26 is 64 MiB, 27 is 128 MiB). The tag stores the bits below it |
 | `base_sdram` | 6-bit vector | `010000` | Bits 31 to 26 of the SDRAM addresses on the memory side (0x40000000); only bits 31 down to `window_bits` are used |
-| `base_flash` | 6-bit vector | `001000` | Bits 31 to 26 of the FLASH addresses on the memory side (0x20000000); only bits 31 down to `window_bits` are used |
-| `flash_base_kib` | natural | 524288 | Base of the FLASH region in KiB; whatever falls in it is treated as FLASH (0x20000000) |
-| `flash_end_kib` | natural | 1048576 | Exclusive end of the FLASH region in KiB (0x40000000) |
+| `base_flash` | 6-bit vector | `001000` | Bits 31 to 26 of the instruction addresses on the memory side (0x20000000); only bits 31 down to `window_bits` are used |
+| `flash_base_kib` | natural | 524288 | Base of the instruction region in KiB; whatever falls in it is treated as an instruction (0x20000000) |
+| `flash_end_kib` | natural | 1048576 | Exclusive end of the instruction region in KiB (0x40000000) |
 | `sel_from_kib` | integer | -1 | With a non-negative value, the select comes from the registered address (selected from this address, in KiB) and `i_sel` is ignored |
 | `check_addr` | boolean | true | Checks on each lookup that the registered address is that of `i_addr`; with skewed clocks (the `i_clk` edge always before the core one) it can be turned off |
 
@@ -39,7 +39,7 @@ The core's stores are not observed by the cache. Only an invalidation (the progr
 | `i_clk_cpu` | input | 1 | Clock of the state machine, the valid sweep and the reset (the core clock) |
 | `i_rst` | input | 1 | Reset, active at 1; sweeps and invalidates every line |
 | `i_addr` | input | 32 | Fetch address (the PC) |
-| `i_sel` | input | 1 | The fetch address belongs to the SDRAM or the FLASH |
+| `i_sel` | input | 1 | The fetch address belongs to the SDRAM or the instruction region |
 | `o_ready` | output | 1 | The instruction on `o_data` is the one for the current address |
 | `o_data` | output | 32 | Fetched instruction |
 | `i_invalidate` | input | 1 | Pulse that asks for the sweep of every line (default 0) |
@@ -72,7 +72,7 @@ $$
 \text{TAG\_BITS} = W - 3 - I
 $$
 
-Here $W$ is `window_bits`. The region bit in the tag keeps a FLASH line and an SDRAM line with the same bits $W-1$ to $I+4$ from being confused. Bits 31 to $W$ are not stored, and the memory-side request rebuilds them with bits 5 down to $W-26$ of `base_flash` or `base_sdram`, according to the region bit of the line being filled. With `window_bits` equal to 26 (the default) these are the six bits of the base; with 27 the window covers the 128 MiB of the DE2-115 SDRAM and the base loses bit 26, which becomes the top bit of the address tag. The width is fixed at generation by the memory map of the platform (`I_CACHE_WINDOW_BITS`), so the default leaves the generated hardware unchanged.
+Here $W$ is `window_bits`. The region bit in the tag keeps an instruction line and an SDRAM line with the same bits $W-1$ to $I+4$ from being confused. Bits 31 to $W$ are not stored, and the memory-side request rebuilds them with bits 5 down to $W-26$ of `base_flash` or `base_sdram`, according to the region bit of the line being filled. With `window_bits` equal to 26 (the default) these are the six bits of the base; with 27 the window covers the 128 MiB of the DE2-115 SDRAM and the base loses bit 26, which becomes the top bit of the address tag. The width is fixed at generation by the memory map of the platform (`I_CACHE_WINDOW_BITS`), so the default leaves the generated hardware unchanged.
 
 ### 3.2. Lookup and core-side contract
 
@@ -141,7 +141,7 @@ where $i_{first}$ is the index of the address `i_inval_first`. A region with `i_
 
 | Instance | File | Connection |
 | :--- | :--- | :--- |
-| `inst_icache` | `src/cache/SoC/sim/flash_path_system.vhd` | `i_clk` and `i_clk_cpu` wired to the same clock; memory side wired to a [mem_region_router](mem_region_router.md), whose FLASH output goes to master A of the [flash_arbiter](flash_arbiter.md) |
+| `inst_icache` | `src/cache/SoC/sim/flash_path_system.vhd` | `i_clk` and `i_clk_cpu` wired to the same clock; memory side wired to a [mem_region_router](mem_region_router.md), whose instruction output goes to master A of the [flash_arbiter](flash_arbiter.md) |
 
 The icache request is always a line read. In the simulation system, the SDRAM output of the icache's router has no slave.
 
@@ -152,9 +152,9 @@ The tests are cocotb tests in `tests/python/unittests/cache`, registered in `tes
 | `tests.json` entry | Test module | What it covers |
 | :--- | :--- | :--- |
 | `InstructionCache` | [instruction_cache.py](../../../tests/python/unittests/cache/instruction_cache.py) | A miss followed by hits in the line, sequential code across lines, a conflict that evicts the line, an unselected address never hits or fills, invalidation of every line and during a fill, address change during a fill, regions do not alias, region base in fill addresses, one miss pulse per line, region invalidation (only the line of the region, several lines, index wrap-around, a region as big as the cache, a backwards region, during a fill inside and outside the region) |
-| `InstructionCacheSmall` | [instruction_cache_small.py](../../../tests/python/unittests/cache/instruction_cache_small.py) | `size_bits` equal to 4096, capacity of 32 lines, the 33rd line takes the place of the first, conflict at 512 bytes, FLASH and SDRAM at the same index conflict |
+| `InstructionCacheSmall` | [instruction_cache_small.py](../../../tests/python/unittests/cache/instruction_cache_small.py) | `size_bits` equal to 4096, capacity of 32 lines, the 33rd line takes the place of the first, conflict at 512 bytes, instructions and SDRAM at the same index conflict |
 | `InstructionCacheWindow128` | [instruction_cache_window.py](../../../tests/python/unittests/cache/instruction_cache_window.py) | `window_bits` equal to 27: bit 26 is part of the tag and the request of the last line of the 128 MiB carries the whole address |
-| `FlashPath` | [flash_path.py](../../../tests/python/unittests/cache/flash_path.py) | Instruction fetch from the FLASH end to end, with the icache, two routers, the arbiter and the chip |
+| `FlashPath` | [flash_path.py](../../../tests/python/unittests/cache/flash_path.py) | Instruction fetch from the instruction memory end to end, with the icache, two routers, the arbiter and the chip |
 
 ---
 

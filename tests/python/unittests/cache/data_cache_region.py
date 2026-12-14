@@ -1,7 +1,7 @@
 """Testa a invalidação da dcache por região.
 
-Um apagamento ou uma programação da FLASH atrás da cache, como o
-controlador da FLASH informa, descarta as linhas limpas da região e
+Um apagamento ou uma programação das instruções atrás da cache, como o
+controlador de FLASH informa, descarta as linhas limpas da região e
 nunca uma linha suja. Aqui a cache está no modo write-back.
 
 """
@@ -72,7 +72,7 @@ async def test_a_dirty_line_survives_the_region(dut: Dut):
     await access(dut, s, wr=0xCAFE0002)
     reads = len(mem.reads)
     mem.version = 1
-    # A região é uma linha da flash com o índice da linha suja.
+    # A região é uma linha de instruções com o índice da linha suja.
     await pulse_region(dut, FLASH + 0x540, FLASH + 0x54F)
     value, hit = await access(dut, s)
     check_equal(value, 0xCAFE0002)

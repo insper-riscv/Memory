@@ -95,13 +95,13 @@ At time zero, a process reads `init_file` line by line and writes each valid wor
 | Item | Description |
 | :--- | :--- |
 | Instantiated in | `src/simulation/modular_sim_top.vhd` of the Platform repository, instance `inst_ext_ram`, when `ram_external` or `has_dcache` is true, with `init_file` equal to `ram_file`, `latency` equal to `ext_ram_latency`, `size_bytes` equal to `ram_size_bytes` and `base_kib` equal to `ram_base_kib` modulo 65536 |
-| Above it | the data cache (`src/cache/SoC/dcache.vhd`), the instruction cache (`src/cache/SoC/icache.vhd`) and, when the ROM is also external, the `mem_region_router` router; the line ports carry the cache lines |
+| Above it | the data cache (`src/cache/SoC/dcache.vhd`), the instruction cache (`src/cache/SoC/icache.vhd`) and, when the instruction memory is also external, the `mem_region_router` router; the line ports carry the cache lines |
 | Latency counting | one [latency_counter](../latency/latency_counter.md) instance per port, the same machine as in [onchip_ram_port](onchip_ram_port.md) and [flash_chip](../rom/flash_chip.md) |
 | Contract | the same as the SDRAM bridge (`sdram_cpu_bridge`) and the external port of the core, described in [ext_interconnect.md](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/interconnect/ext_interconnect.md) |
 | Port list | the same as `sdram_system`, which lets the top swap one for the other |
 | Debug port | in the modular top, the testbench reads the HTIF `tohost` through it when it is in the chip, without going through the caches |
 
-The modular top feeds `ram_base_kib` and `ram_size_bytes` from the platform memory map. In the core map, the internal RAM spans `0x00008000` to `0x3FFFFFFF` by default and the external window starts at `0x40000000`, and the full map is in the bus and memory contract of the Core repository. The line access format, with word 1 in the lowest bits of the `_x` vectors, is that of the real SDRAM, described in [sdram_line.md](sdram_line.md), and the cache and bus path that leads to the SDRAM is in [dcache_axi.md](../barramento/dcache_axi.md).
+The modular top feeds `ram_base_kib` and `ram_size_bytes` from the platform memory map. In the core map, the internal data memory spans `0x00008000` to `0x3FFFFFFF` by default and the external window starts at `0x40000000`, and the full map is in the bus and memory contract of the Core repository. The line access format, with word 1 in the lowest bits of the `_x` vectors, is that of the real SDRAM, described in [sdram_line.md](sdram_line.md), and the cache and bus path that leads to the SDRAM is in [dcache_axi.md](../barramento/dcache_axi.md).
 
 ## 5. Verification
 

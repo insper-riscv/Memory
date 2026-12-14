@@ -1,15 +1,15 @@
 # flash_loader
 
-Carregador da FLASH interna: um hospedeiro grava a imagem de cada teste na única cópia da [flash](flash.md) pela JTAG, só com o núcleo parado.
+Carregador da memória de instruções interna: um hospedeiro grava a imagem de cada teste na única cópia da [flash](flash.md) pela JTAG, só com o núcleo parado.
 
 ## 1. Função do componente no SoC
 
-A FLASH interna tem uma só cópia, de duas portas. A porta B é do estágio MEM, que lê a FLASH como dado, até o hospedeiro mandar o comando de parada. A saída `o_halt` do carregador é ligada ao reset do núcleo no topo, então parar o carregador para o núcleo. Com o núcleo parado a porta B passa a ser do carregador, que escreve e lê palavras a pedido do hospedeiro. O núcleo só lê a FLASH, porque a escrita existe apenas na porta B.
+A memória de instruções interna tem uma só cópia, de duas portas. A porta B é do estágio MEM, que a lê como dado, até o hospedeiro mandar o comando de parada. A saída `o_halt` do carregador é ligada ao reset do núcleo no topo, então parar o carregador para o núcleo. Com o núcleo parado a porta B passa a ser do carregador, que escreve e lê palavras a pedido do hospedeiro. O núcleo só lê essa memória, porque a escrita existe apenas na porta B.
 
 | Bloco | Clock | Papel |
 | :--- | :--- | :--- |
 | [flash_jtag_core](flash_jtag_core.md) | Clock da JTAG | Registradores de instrução e de dados e a passagem de um comando |
-| `flash_loader` | Clock da porta B da FLASH | Executa o comando, comuta a porta B e guarda o estado de parada |
+| `flash_loader` | Clock da porta B da memória de instruções | Executa o comando, comuta a porta B e guarda o estado de parada |
 | `flash_jtag_shell` (`src/ROM/Cyclone-V/`) | | Instância do `virtual_jtag` do Common-Components (o `sld_virtual_jtag` da Intel) mais o `flash_jtag_core`, só para a FPGA |
 
 ### 1.1. Garantia de que o núcleo não lê durante a escrita
@@ -18,7 +18,7 @@ A FLASH interna tem uma só cópia, de duas portas. A porta B é do estágio MEM
 2. Uma escrita ou uma leitura pedida com o núcleo em execução é recusada, não altera a memória e acende o bit de recusa do status até a próxima parada.
 3. Com o núcleo parado o seletor da porta B escolhe o carregador, e o endereço do estágio MEM é ignorado.
 
-### 1.2. Porta de depuração da FLASH
+### 1.2. Porta de depuração da memória de instruções
 
 O carregador é a porta de depuração do backend de FLASH emulada, e a tabela da porta de depuração de cada backend está em [sdram_debug](../ram/sdram_debug.md), seção 7.
 
@@ -28,13 +28,13 @@ O carregador é a porta de depuração do backend de FLASH emulada, e a tabela d
 
 | Generic | Tipo | Padrão | Significado |
 | :--- | :--- | :--- | :--- |
-| `addr_width` | `positive` | 13 | Largura em bits do índice de palavra da FLASH |
+| `addr_width` | `positive` | 13 | Largura em bits do índice de palavra da memória de instruções |
 
 ### 2.2. Portas
 
 | Porta | Direção | Largura | Significado |
 | :--- | :--- | ---: | :--- |
-| `i_clk` | entrada | 1 | clock da porta B da FLASH |
+| `i_clk` | entrada | 1 | clock da porta B da memória de instruções |
 | `i_rst` | entrada | 1 | reset, ativo em `'1'`; não pode depender de `o_halt` |
 | `i_cmd_tog` | entrada | 1 | alternância que pede um comando |
 | `o_done_tog` | saída | 1 | alternância que confirma o comando |
@@ -47,7 +47,7 @@ O carregador é a porta de depuração do backend de FLASH emulada, e a tabela d
 | `o_halt` | saída | 1 | núcleo parado, para ligar ao reset do núcleo |
 | `i_mem_address` | entrada | `addr_width` | índice de palavra pedido pelo estágio MEM |
 | `i_mem_rden` | entrada | 1 | habilita de leitura do estágio MEM |
-| `o_address_b` | saída | `addr_width` | índice de palavra da porta B da FLASH |
+| `o_address_b` | saída | `addr_width` | índice de palavra da porta B da memória de instruções |
 | `o_rden_b` | saída | 1 | habilita de leitura da porta B |
 | `o_wren_b` | saída | 1 | habilita de escrita da porta B |
 | `o_data_b` | saída | 32 | dado de escrita da porta B |

@@ -49,7 +49,7 @@ async def test_the_last_line_of_the_window_is_requested_whole(dut: Dut):
 
 @cocotb.test()
 async def test_the_flash_and_the_upper_half_are_told_apart(dut: Dut):
-    """Verifica que o bit de região ainda separa a FLASH."""
+    """Verifica que o bit de região ainda separa as instruções."""
     mem = await start(dut)
     f = FLASH + 0x1230
     s = BASE + HALF_WINDOW + 0x1230

@@ -2,7 +2,7 @@
 
 🌐 [Português](../../pt-br/rom/lut_flash.md) · [English](../../en/rom/lut_flash.md)
 
-Dual-port internal FLASH that keeps its content in the logic of the FPGA instead of the blocks of RAM. The ports and the read behavior are those of [flash](flash.md), so the top swaps one for the other without changing the wiring.
+Dual-port internal instruction memory that keeps its content in the logic of the FPGA instead of the blocks of RAM. The ports and the read behavior are those of [flash](flash.md), so the top swaps one for the other without changing the wiring.
 
 ## 1. Role of the component in the SoC
 

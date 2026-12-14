@@ -1,8 +1,8 @@
 """Portas de busca e porta B dos testes de caminho de instruções.
 
-Reúne o que a ponte de busca, a icache e os caminhos da FLASH repetiam:
-segurar o endereço até o ready, fazer um pedido na porta B e olhar para
-onde um endereço da SDRAM é desviado.
+Reúne o que a ponte de busca, a icache e os caminhos de instruções
+repetiam: segurar o endereço até o ready, fazer um pedido na porta B e
+olhar para onde um endereço da SDRAM é desviado.
 """
 
 from dataclasses import dataclass

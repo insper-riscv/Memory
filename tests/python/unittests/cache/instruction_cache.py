@@ -167,8 +167,8 @@ async def test_regions_do_not_alias(dut: Dut):
         check_equal(data, word(addr))
         check_true(waited > LAT, f"{addr:#x} must be a miss of its own")
     check_equal(mem.requests, [s & ~0xF, f & ~0xF])
-    # A linha da FLASH substituiu a da SDRAM, então a linha da SDRAM
-    # erra de novo.
+    # A linha de instruções substituiu a da SDRAM, então a linha da
+    # SDRAM erra de novo.
     data, waited = await fetch(dut, s)
     check_true(data == word(s) and waited > LAT)
     check_equal(mem.requests[-1], s & ~0xF)
@@ -194,7 +194,7 @@ async def test_fill_addresses_carry_the_region_base(dut: Dut):
 
 @cocotb.test()
 async def test_flash_line_hits_in_the_line(dut: Dut):
-    """Verifica que uma linha da flash acerta dentro da linha."""
+    """Verifica que uma linha de instruções acerta dentro da linha."""
     mem = await start(dut)
     base = FLASH + 0x2230
     await fetch(dut, base)

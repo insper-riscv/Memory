@@ -4,7 +4,7 @@ Modelo da FLASH externa como o SoC a enxerga: um chip somente leitura que atende
 
 ## 1. Função do componente no SoC
 
-A FLASH ocupa a região que começa em `0x20000000` quando a ROM é externa ao núcleo (mapa em [02-barramento-e-memoria.md](https://github.com/insper-riscv/Core/blob/main/docs/pt-br/contracts/02-barramento-e-memoria.md)). A cache de instruções e a cache de dados chegam a ela por um roteador de região e por um árbitro, e o chip responde com o mesmo contrato de handshake que a ponte da SDRAM dá ao núcleo.
+A região de instruções começa em `0x20000000` quando a memória de instruções é externa ao núcleo (mapa em [02-barramento-e-memoria.md](https://github.com/insper-riscv/Core/blob/main/docs/pt-br/contracts/02-barramento-e-memoria.md)). A cache de instruções e a cache de dados chegam a ela por um roteador de região e por um árbitro, e o chip responde com o mesmo contrato de handshake que a ponte da SDRAM dá ao núcleo.
 
 ### 1.1. Contrato de handshake
 

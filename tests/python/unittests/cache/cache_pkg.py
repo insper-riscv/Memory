@@ -10,7 +10,7 @@ from cocotb.triggers import Timer
 from tests.python.unittests.checks import check_equal
 from tests.python.unittests.dut import Dut
 
-# Região da FLASH do mapa padrão, em KiB.
+# Região de instruções do mapa padrão, em KiB.
 BASE_KIB = 524288
 END_KIB = 1048576
 KIB = 1024

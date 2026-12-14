@@ -3,10 +3,10 @@
 --
 -- Mapeamento direto, linhas de 16 bytes (quatro palavras), somente leitura. O tamanho é o genérico
 -- size_bits, uma potência de dois: 32768 bits (4 KB, 256 linhas) por padrão e 4096 bits (4 kbit, 32 linhas).
--- Fica no caminho de busca dos endereços da SDRAM (0x40000000) e da FLASH
+-- Fica no caminho de busca dos endereços da SDRAM (0x40000000) e de instruções
 -- (0x20000000); a BOOT_MEMORY não passa por ela. A tag leva a região do endereço (dentro de [flash_base_kib,
 -- flash_end_kib)),
--- que distingue as duas regiões: sem ele, uma linha da FLASH e uma da SDRAM com os
+-- que distingue as duas regiões: sem ele, uma linha de instruções e uma da SDRAM com os
 -- mesmos bits de tag se confundiriam.
 --
 -- Lado do core: addr é o endereço de busca (o PC) e sel diz que é um endereço da
@@ -51,8 +51,8 @@
 -- stores do core, que a cache não observa: só um fence.i os torna visíveis à
 -- busca.
 --
--- Divisão do endereço (janela de 2**window_bits bytes por região, 64 MiB por padrão): região (1 = FLASH, pelos genéricos
--- flash_base_kib e flash_end_kib), bits window_bits-1:12
+-- Divisão do endereço (janela de 2**window_bits bytes por região, 64 MiB por padrão): região (1 = instruções, pelos
+-- genéricos flash_base_kib e flash_end_kib), bits window_bits-1:12
 -- tag, 11:4 linha, 3:2 palavra (com 256 linhas; o índice ocupa log2 do número de linhas bits a partir do
 -- bit 4 e a tag o que sobra até o bit window_bits-1). Os demais bits a partir de window_bits não são guardados; o
 -- lado da memória acrescenta a base da região neles (base_flash ou base_sdram).
@@ -76,14 +76,14 @@ entity icache is
         -- Bits 31:26 dos endereços da SDRAM (0x40000000), acrescentados do lado da memória; só os bits de 31 até
         -- window_bits entram, os de baixo são da tag.
         base_sdram   : std_logic_vector(5 downto 0) := "010000";
-        -- Bits 31:26 dos endereços da FLASH (0x20000000), acrescentados do lado da memória.
+        -- Bits 31:26 dos endereços de instruções (0x20000000), acrescentados do lado da memória.
         base_flash   : std_logic_vector(5 downto 0) := "001000";
-        -- Base, em KiB, da região da FLASH; o que cai nela é tratado como FLASH (0x20000000 por padrão).
-        -- Origem: o espaço de endereços da região da FLASH que as caches do Memory enxergam, não o mapa
+        -- Base, em KiB, da região de instruções; o que cai nela é tratado como instrução (0x20000000 por padrão).
+        -- Origem: o espaço de endereços da região de instruções que as caches do Memory enxergam, não o mapa
         -- do Core, por isso o padrão difere dos defaults do Core.
         flash_base_kib : natural                      := 524288;
-        -- Fim exclusivo, em KiB, da região da FLASH (0x40000000 por padrão). Origem: o espaço de
-        -- endereços da região da FLASH que as caches do Memory enxergam, não o mapa do Core, por isso o
+        -- Fim exclusivo, em KiB, da região de instruções (0x40000000 por padrão). Origem: o espaço de
+        -- endereços da região de instruções que as caches do Memory enxergam, não o mapa do Core, por isso o
         -- padrão difere dos defaults do Core.
         flash_end_kib  : natural                      := 1048576;
         -- Com valor não negativo, a seleção da cache sai do endereço registrado (selecionado a partir deste endereço,
@@ -105,7 +105,7 @@ entity icache is
 
         -- Endereço de busca (o PC).
         i_addr         : in    addr_st;
-        -- O endereço de busca pertence à FLASH ou à SDRAM ('1').
+        -- O endereço de busca pertence à região de instruções ou à SDRAM ('1').
         i_sel          : in    std_logic;
         -- A instrução em o_data é a do endereço atual ('1').
         o_ready        : out   std_logic;
@@ -167,7 +167,7 @@ architecture rtl of icache is
     constant INDEX_BITS : natural := index_bits_of(size_bits);
     -- Linhas da cache.
     constant LINES      : natural := 2 ** INDEX_BITS;
-    -- Bits da tag: a região (FLASH ou não) e os bits window_bits-1 até INDEX_BITS + 4.
+    -- Bits da tag: a região (instruções ou não) e os bits window_bits-1 até INDEX_BITS + 4.
     constant TAG_BITS   : natural := window_bits - 3 - INDEX_BITS;
     -- Primeiro bit da tag no endereço, logo acima do índice e do deslocamento dentro da linha.
     constant TAG_LOW    : natural := INDEX_BITS + 4;
@@ -236,9 +236,9 @@ architecture rtl of icache is
 
     -- A tag lida bate com a do endereço registrado.
     signal tag_match : std_logic;
-    -- O endereço registrado da busca está na região da FLASH.
+    -- O endereço registrado da busca está na região de instruções.
     signal flash_q     : std_logic;
-    -- O endereço da falha em andamento está na região da FLASH.
+    -- O endereço da falha em andamento está na região de instruções.
     signal flash_miss  : std_logic;
     -- A instrução pedida está na cache.
     signal hit       : std_logic;

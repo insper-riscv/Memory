@@ -1,8 +1,9 @@
 // Propriedades do mem_region_router, verificadas na netlist Verilog que o GHDL sintetiza do VHDL, com os
-// valores padrão dos genéricos (flash de 0x20000000 a 0x40000000, janela de 1 MiB). O núcleo e os dois lados
-// (o resto da memória e a flash) são entradas livres; o único registrador (a resposta local) é exposto.
-// O contrato: fora da flash o acesso vai ao resto da memória; na flash vai à flash só como leitura dentro da
-// janela; escrita na flash e leitura além da janela terminam no próprio roteador, devolvendo zero, sem travar.
+// valores padrão dos genéricos (instruções de 0x20000000 a 0x40000000, janela de 1 MiB). O núcleo e os dois lados
+// (o resto da memória e a memória de instruções) são entradas livres; o único registrador (a resposta local) é exposto.
+// O contrato: fora da região de instruções o acesso vai ao resto da memória; nela vai à memória de instruções só como
+// leitura dentro da janela; escrita na região de instruções e leitura além da janela terminam no próprio roteador,
+// devolvendo zero, sem travar.
 module props (input clk);
   localparam [31:0] BASE = 32'h20000000, END = 32'h40000000, WIN_END = 32'h20100000;
   (* anyseq *) wire rst;
@@ -45,20 +46,20 @@ module props (input clk);
   always @* assume (!advance || ready);
 
   always @* if (f_past_valid) begin
-    // 1. Fora da flash, o acesso inteiro vai ao resto da memória e a flash não vê nada.
+    // 1. Fora da região de instruções, o acesso inteiro vai ao resto da memória e a de instruções não vê nada.
     if (!in_flash) begin
       assert (s_rden == rden && s_wren == wren && s_adv == advance);
       assert (!f_rden && !f_adv);
       assert (ready == s_ready && rdata == s_rdata && rdata_x == s_rdata_x);
     end
-    // 2. Na flash, o resto da memória nunca é acessado.
+    // 2. Na região de instruções, o resto da memória nunca é acessado.
     if (in_flash) assert (!s_rden && !s_wren && !s_adv);
-    // 3. Leitura na janela vai à flash; a resposta e o dado são os da flash.
+    // 3. Leitura na janela vai à memória de instruções; a resposta e o dado são os dela.
     if (in_flash && !local_req) begin
       assert (f_rden == rden && f_adv == advance);
       assert (ready == f_ready && rdata == f_rdata && rdata_x == f_rdata_x);
     end
-    // 4. Escrita na flash e leitura além da janela não chegam a ninguém; devolvem zero.
+    // 4. Escrita na região de instruções e leitura além da janela não chegam a ninguém; devolvem zero.
     if (local_req) begin
       assert (!f_rden && !f_adv && !s_rden && !s_wren);
       assert (rdata == 32'h0 && rdata_x == 96'h0);

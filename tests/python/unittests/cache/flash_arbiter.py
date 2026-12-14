@@ -1,4 +1,4 @@
-"""Testa o flash_arbiter, com dois mestres de leitura na FLASH.
+"""Testa o flash_arbiter, com dois mestres de leitura no chip de FLASH.
 
 Os empates se alternam e uma concessão nunca é cortada.
 

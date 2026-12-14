@@ -3,7 +3,7 @@
 --
 -- Bloco-folha que os modelos emulados contam o tempo de um acesso com: o flash_chip
 -- (primeira palavra e palavras seguintes), o ram_chip (uma contagem por porta), o
--- adaptador onchip_ram_port (latência da RAM interna igual à do ram_chip) e o
+-- adaptador onchip_ram_port (latência da memória de dados interna igual à do ram_chip) e o
 -- flash_cmd_port (espera do apagar e da gravação). A contagem existe aqui uma só vez, de
 -- modo que a simulação e o FPGA contam do mesmo jeito.
 --

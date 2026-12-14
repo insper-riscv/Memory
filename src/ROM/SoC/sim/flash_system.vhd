@@ -1,7 +1,7 @@
 -- =============================================================================
--- Topo de simulação da FLASH com o carregador
+-- Topo de simulação da memória de instruções com o carregador
 --
--- O modelo da FLASH de duas portas, o carregador e a porta JTAG dele, ligados
+-- O modelo da memória de instruções de duas portas, o carregador e a porta JTAG dele, ligados
 -- como no topo da FPGA: a porta A é lida pelo estágio IF, a porta B é do estágio
 -- MEM até o comando de parada e depois é do carregador. As portas jtag_*
 -- representam uma instância do Virtual JTAG (veja flash_jtag_core) e podem ficar
@@ -14,7 +14,7 @@ use work.utils_pkg.all;
 
 entity flash_system is
     generic (
-        -- Tamanho da FLASH em bytes, uma potência de dois.
+        -- Tamanho da memória de instruções em bytes, uma potência de dois.
         size_bytes : positive := 32768;
         -- Arquivo com o conteúdo inicial, uma palavra de 32 bits por linha em hexadecimal.
         rom_file   : string   := ""

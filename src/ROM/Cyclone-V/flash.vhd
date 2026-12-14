@@ -1,5 +1,5 @@
 -- =============================================================================
--- FLASH interna em uma só cópia (instância de duas portas verdadeiras da block_ram)
+-- Memória de instruções interna em uma só cópia (instância de duas portas verdadeiras da block_ram)
 --
 -- Guarda o firmware do teste (trampolim .flash_entry e .text), inicializado pelo
 -- init_file "./init.mif". A porta A é lida pelo estágio de busca (IF) e a porta
@@ -9,9 +9,9 @@
 -- aceita em duas portas), então a regravação não passa pelo Memory Content Editor.
 --
 -- O decodificador do estágio IF usa o endereço sem subtrair a base, então o IP é
--- dimensionado para cobrir todo o intervalo de zero até o início da RAM, e não só a
--- faixa lógica da FLASH. A imagem de cada teste é preenchida à esquerda com zeros
--- até a base da FLASH antes de virar .mif.
+-- dimensionado para cobrir todo o intervalo de zero até o início da memória de dados, e não só a
+-- faixa lógica das instruções. A imagem de cada teste é preenchida à esquerda com zeros
+-- até a base da memória de instruções antes de virar .mif.
 --
 -- Leitura síncrona sem registrador de saída nas duas portas: o endereço é
 -- capturado na borda do clock da porta e a palavra aparece na saída logo depois

@@ -1,8 +1,8 @@
-"""Carregador da FLASH.
+"""Carregador da memória de instruções.
 
-Um host reescreve a única cópia da FLASH pelos registradores de dados
-JTAG, só com o core parado, e a busca de instrução e a porta de dados
-do estágio MEM leem essa mesma cópia.
+Um host reescreve a única cópia das instruções pelos registradores de
+dados JTAG, só com o core parado, e a busca de instrução e a porta de
+dados do estágio MEM leem essa mesma cópia.
 
 O testbench faz o papel da instância Virtual JTAG: gera o clock JTAG, o
 dado de entrada e os flags de estado (captura, deslocamento, update)

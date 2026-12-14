@@ -1,9 +1,9 @@
 -- =============================================================================
--- Adaptador da RAM interna ao contrato de linha da memória
+-- Adaptador da memória de dados interna ao contrato de linha da memória
 --
 -- Põe um bloco de RAM da FPGA (ram.vhd, ou o modelo ram_simulation) atrás do
 -- mesmo contrato do lado da memória que a dcache e o mem_region_router esperam
--- do ram_chip, para uma RAM interna poder ficar atrás de cache. É sintetizável:
+-- do ram_chip, para uma memória de dados interna poder ficar atrás de cache. É sintetizável:
 -- não tem memória própria, só uma máquina de estados e os registradores do
 -- acesso; o armazenamento é o bloco ligado às portas o_mem_* e i_mem_q.
 --
@@ -51,9 +51,9 @@ use work.ram_pkg.all;
 
 entity onchip_ram_port is
     generic (
-        -- Tamanho da janela da RAM em bytes, uma potência de dois de 16 bytes a 32 MB (1048576 é 1 MB).
+        -- Tamanho da janela da memória de dados em bytes, uma potência de dois de 16 bytes a 32 MB (1048576 é 1 MB).
         size_bytes : positive := 1048576;
-        -- Onde a RAM começa dentro dos 64 MB da região, em KiB: o endereço da RAM é o da região menos
+        -- Onde a memória de dados começa dentro dos 64 MB da região, em KiB: o endereço na memória é o da região menos
         -- esta base. Origem: o espaço de endereços da região da memória que o Memory enxerga (26 bits
         -- baixos), não o mapa do Core.
         base_kib   : natural  := 0;

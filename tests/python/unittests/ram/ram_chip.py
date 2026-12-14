@@ -247,7 +247,7 @@ OFFSET = 8 * 1024  # A base_kib igual a 8 dos testes de deslocamento.
 async def check_offset_base(
     dut: Dut, debug: Callable[[Dut, int], Awaitable[int]]
 ):
-    """Confere que a primeira palavra da RAM é a palavra da base."""
+    """Confere que a primeira palavra da memória é a palavra da base."""
     await store(dut, BASE + OFFSET, 0x11112222)
     value, _, _ = await load(dut, BASE + OFFSET)
     check_equal(value, 0x11112222)
