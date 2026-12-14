@@ -115,7 +115,7 @@ class Reference:
 
 
 class Port:
-    """Uma porta da memória de dados do SoC, que dirige requisições e as confere.
+    """Uma porta da memória de dados, que dirige requisições e confere.
 
     Liga a porta com o prefixo `name` (dmemd ou dmemi).
     """
