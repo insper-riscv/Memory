@@ -1,6 +1,6 @@
 [project]
 name = "riscv-memory"
-version = "0.19.1"
+version = "0.19.2"
 description = "Memories of the RV32 SoC: simulation models, Quartus IPs of the board, and (future) external memory controllers."
 license = "Apache-2.0"
 # Same Python as the ci-vhdl image of Infra, which also carries riscv-tools.
@@ -29,6 +29,8 @@ package = false
 extend-exclude = ["src/common", "build", "sim_build"]
 
 [tool.ruff.lint.per-file-ignores]
+# O teste sintetiza as entidades chamando o GHDL com argumentos fixos.
+"tests/python/unittests/address_width.py" = ["S603"]
 # The scripts call sby, ghdl and sed, found on the PATH, with arguments
 # built here.
 "formal/*.py" = ["S603", "S607"]

@@ -474,6 +474,14 @@ begin
 
     -- A palavra do núcleo tem XLEN bits, mas a linha de 4 palavras, o mapa de bits do endereço e a largura física do
     -- dispositivo deste bloco supõem a palavra de 32 bits e só elaboram com XLEN = 32.
+    assert ADDR_BITS >= window_bits
+        report "window_bits maior que ADDR_BITS: a janela nao cabe no endereco fisico"
+        severity failure;
+
+    assert base_fits(base_instr) and base_fits(base_sdram)
+        report "base_instr ou base_sdram fora do endereco fisico de ADDR_BITS bits"
+        severity failure;
+
     assert XLEN = 32
         report "este bloco só elabora com XLEN = 32"
         severity failure;
@@ -501,8 +509,9 @@ begin
     is_instr <= in_window(i_addr, instr_base_kib, instr_end_kib);
 
     -- endereço de memória da palavra do store: a base da região completa os bits acima da janela da cache
-    wt_addr <= base_instr(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00" when is_instr = '1' else
-               base_sdram(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00";
+    wt_addr <= bus_addr(base_instr(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00")
+                   when is_instr = '1' else
+               bus_addr(base_sdram(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00");
 
     -- sem fila, um pedido de leitura sempre pode sair; com fila, só com ela vazia e o bloco de escrita parado
     wb_idle <= '1' when write_buffer = 0 or (wb_cnt = 0 and dr = DR_IDLE) else '0';
@@ -814,8 +823,8 @@ begin
                 ci   := to_integer(unsigned(cur_idx));
                 rq_v <= '0';
                 if i_inval_region = '1'
-                   and unsigned(i_inval_last(31 downto 4)) >= unsigned(i_inval_first(31 downto 4)) then
-                    span_m1  := unsigned(i_inval_last(31 downto 4)) - unsigned(i_inval_first(31 downto 4));
+                   and resize(unsigned(i_inval_last(i_inval_last'high downto 4)), 28) >= resize(unsigned(i_inval_first(i_inval_first'high downto 4)), 28) then
+                    span_m1  := resize(unsigned(i_inval_last(i_inval_last'high downto 4)), 28) - resize(unsigned(i_inval_first(i_inval_first'high downto 4)), 28);
                     rq_v     <= '1';
                     rq_first <= unsigned(i_inval_first(INDEX_BITS + 3 downto 4));
                     rq_off   <= span_m1(INDEX_BITS - 1 downto 0);
@@ -942,9 +951,9 @@ begin
                         -- com fila, a leitura espera os stores anteriores chegarem à memória
                         if wb_idle = '1' then
                             if is_instr = '1' then
-                            d_addr_i <= base_instr(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00";
+                            d_addr_i <= bus_addr(base_instr(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00");
                         else
-                            d_addr_i <= base_sdram(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00";
+                            d_addr_i <= bus_addr(base_sdram(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00");
                         end if;
                             d_rden_i <= '1';
                             st       <= S_BY_WAIT;
@@ -981,11 +990,11 @@ begin
                     when S_WB_REQ =>
 
                         if tag_rd(TAG_BITS - 1) = '1' then
-                            d_addr_i <= base_instr(5 downto window_bits - 26) & tag_rd(TAG_BITS - 2 downto 0)
-                                        & cur_idx & "0000";
+                            d_addr_i <= bus_addr(base_instr(5 downto window_bits - 26) & tag_rd(TAG_BITS - 2 downto 0)
+                                        & cur_idx & "0000");
                         else
-                            d_addr_i <= base_sdram(5 downto window_bits - 26) & tag_rd(TAG_BITS - 2 downto 0)
-                                        & cur_idx & "0000";
+                            d_addr_i <= bus_addr(base_sdram(5 downto window_bits - 26) & tag_rd(TAG_BITS - 2 downto 0)
+                                        & cur_idx & "0000");
                         end if;
                         d_wdata_i <= wb_q(XLEN - 1 downto 0);
                         d_line_i  <= '1';
@@ -1012,11 +1021,11 @@ begin
                         -- com fila, o preenchimento espera os stores anteriores chegarem à memória
                         if wb_idle = '1' then
                             if req_tag(TAG_BITS - 1) = '1' then
-                            d_addr_i <= base_instr(5 downto window_bits - 26) & req_tag(TAG_BITS - 2 downto 0)
-                                        & req_idx & "0000";
+                            d_addr_i <= bus_addr(base_instr(5 downto window_bits - 26) & req_tag(TAG_BITS - 2 downto 0)
+                                        & req_idx & "0000");
                         else
-                            d_addr_i <= base_sdram(5 downto window_bits - 26) & req_tag(TAG_BITS - 2 downto 0)
-                                        & req_idx & "0000";
+                            d_addr_i <= bus_addr(base_sdram(5 downto window_bits - 26) & req_tag(TAG_BITS - 2 downto 0)
+                                        & req_idx & "0000");
                         end if;
                             d_line_i <= '1';
                             d_rden_i <= '1';

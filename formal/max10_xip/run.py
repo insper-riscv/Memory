@@ -68,9 +68,9 @@ MUTANTS = (
         ),
         common.Mutant(
             "line_unaligned",
-            "s/win_word := unsigned(i_addr(WINDOW_BITS - 1 downto 4)) \\& "
-            '"00";/win_word := unsigned(i_addr(WINDOW_BITS - 1 downto '
-            "2));/",
+            "s/win_word := resize(shift_right(unsigned(i_addr), 4), "
+            'WINDOW_BITS - 4) \\& "00";/win_word := resize(shift_right('
+            "unsigned(i_addr), 2), WINDOW_BITS - 2);/",
             "30",
             "-DSC_LINE",
         ),

@@ -101,9 +101,9 @@ MUTANTS = (
         "flash",
         "",
         "alias_not_ignored",
-        "s/kib <= unsigned(i_addr(window_bits - 1 downto 10));/kib <= unsigne"
-        'd(i_addr(window_bits - 1 downto 10)) when i_addr(31 downto 26) = "0'
-        "00000\" else (others => '1');/",
+        "s/kib <= resize(shift_right(unsigned(i_addr), 10), window_bits - 10)"
+        ";/kib <= resize(shift_right(unsigned(i_addr), 10), window_bits - 10)"
+        " when i_addr(31 downto 26) = \"000000\" else (others => '1');/",
     ),
     (
         "flash",

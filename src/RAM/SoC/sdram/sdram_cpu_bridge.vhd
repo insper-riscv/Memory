@@ -210,7 +210,7 @@ begin
                     when ST_IDLE =>
 
                         if (i_rden = '1' or i_wren = '1') and init_sync(0) = '1' then
-                            o_c_addr    <= chip_addr(i_addr(addr_bits + 1 downto 2));
+                            o_c_addr    <= chip_addr(std_logic_vector(resize(shift_right(unsigned(i_addr), 2), addr_bits)));
                             o_c_wdata   <= i_wdata;
                             o_c_be      <= i_byteena;
                             line_l      <= i_line;

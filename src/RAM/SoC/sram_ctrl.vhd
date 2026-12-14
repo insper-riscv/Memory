@@ -221,7 +221,7 @@ begin
     o_sram_ub_n  <= ub_n_q;
 
     -- O endereço está fora da janela quando fica abaixo da base ou além do tamanho do chip.
-    acc_outw <= '1' when unsigned(i_addr(25 downto 0)) < base_kib * 1024
+    acc_outw <= '1' when resize(unsigned(i_addr), 26) < base_kib * 1024
                          or window_offset(i_addr, base_kib) >= size_bytes else
                 '0';
     -- Uma leitura de chip começa com o controlador livre, sem pedido de escrita e com o pedido na janela.
@@ -276,10 +276,10 @@ begin
 
                         if i_rden = '1' or i_wren = '1' then
                             if i_line = '1' then
-                                a      := unsigned(i_addr(31 downto 4)) & "0000";
+                                a      := unsigned(i_addr(i_addr'high downto 4)) & "0000";
                                 last_h <= 7;
                             else
-                                a      := unsigned(i_addr(31 downto 2)) & "00";
+                                a      := unsigned(i_addr(i_addr'high downto 2)) & "00";
                                 last_h <= 1;
                             end if;
                             offset  := window_offset(std_logic_vector(a), base_kib);

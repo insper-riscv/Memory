@@ -86,14 +86,14 @@ MUTANTS = (
         ),
         common.Mutant(
             "word_unaligned",
-            's/rd_addr := unsigned(i_addr(31 downto 2)) \\& "00";/rd_addr '
+            "s/rd_addr := unsigned(i_addr(i_addr'high downto 2)) \\& \"00\";/rd_addr "
             ":= unsigned(i_addr);/",
             "170",
             "-DSC_WORD",
         ),
         common.Mutant(
             "line_unaligned",
-            "s/rd_addr := unsigned(i_addr(31 downto 4)) \\& "
+            "s/rd_addr := unsigned(i_addr(i_addr'high downto 4)) \\& "
             '"0000";/rd_addr := unsigned(i_addr);/',
             "380",
             "-DSC_LINE",

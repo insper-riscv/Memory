@@ -153,15 +153,15 @@ architecture rtl of icache is
     begin
 
         if kib < 0 then
-            return to_unsigned(0, ADDR_BITS);
+            return to_unsigned(0, KIB_ADDR_BITS);
         end if;
 
-        return shift_left(to_unsigned(kib, ADDR_BITS), 10);
+        return shift_left(to_unsigned(kib, KIB_ADDR_BITS), 10);
 
     end function sel_from_addr_of;
 
     -- Primeiro endereço de byte selecionado (sel_from_kib não negativo).
-    constant SEL_FROM_ADDR : unsigned(ADDR_BITS - 1 downto 0) := sel_from_addr_of(sel_from_kib);
+    constant SEL_FROM_ADDR : unsigned(KIB_ADDR_BITS - 1 downto 0) := sel_from_addr_of(sel_from_kib);
 
     -- Bits do índice da linha.
     constant INDEX_BITS : natural := index_bits_of(size_bits);
@@ -290,6 +290,14 @@ begin
 
     -- A palavra do núcleo tem XLEN bits, mas a linha de 4 palavras, o mapa de bits do endereço e a largura física do
     -- dispositivo deste bloco supõem a palavra de 32 bits e só elaboram com XLEN = 32.
+    assert ADDR_BITS >= window_bits
+        report "window_bits maior que ADDR_BITS: a janela nao cabe no endereco fisico"
+        severity failure;
+
+    assert base_fits(base_instr) and base_fits(base_sdram)
+        report "base_instr ou base_sdram fora do endereco fisico de ADDR_BITS bits"
+        severity failure;
+
     assert XLEN = 32
         report "este bloco só elabora com XLEN = 32"
         severity failure;
@@ -403,8 +411,8 @@ begin
                 end if;
                 miss_a <= addr_q;
                 if i_inval_region = '1'
-                   and unsigned(i_inval_last(31 downto 4)) >= unsigned(i_inval_first(31 downto 4)) then
-                    span_m1  := unsigned(i_inval_last(31 downto 4)) - unsigned(i_inval_first(31 downto 4));
+                   and resize(unsigned(i_inval_last(i_inval_last'high downto 4)), 28) >= resize(unsigned(i_inval_first(i_inval_first'high downto 4)), 28) then
+                    span_m1  := resize(unsigned(i_inval_last(i_inval_last'high downto 4)), 28) - resize(unsigned(i_inval_first(i_inval_first'high downto 4)), 28);
                     rq_v     <= '1';
                     rq_first <= unsigned(i_inval_first(INDEX_BITS + 3 downto 4));
                     rq_off   <= span_m1(INDEX_BITS - 1 downto 0);
@@ -459,11 +467,11 @@ begin
                     when S_FILL_REQ =>
 
                         if fill_tag(TAG_BITS - 1) = '1' then
-                            d_addr_i <= base_instr(5 downto window_bits - 26) & fill_tag(TAG_BITS - 2 downto 0)
-                                        & fill_idx & "0000";
+                            d_addr_i <= bus_addr(base_instr(5 downto window_bits - 26) & fill_tag(TAG_BITS - 2 downto 0)
+                                        & fill_idx & "0000");
                         else
-                            d_addr_i <= base_sdram(5 downto window_bits - 26) & fill_tag(TAG_BITS - 2 downto 0)
-                                        & fill_idx & "0000";
+                            d_addr_i <= bus_addr(base_sdram(5 downto window_bits - 26) & fill_tag(TAG_BITS - 2 downto 0)
+                                        & fill_idx & "0000");
                         end if;
                         d_line_i <= '1';
                         d_rden_i <= '1';

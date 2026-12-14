@@ -138,7 +138,7 @@ begin
     o_rdata_x <= line_q(4 * XLEN - 1 downto XLEN);
 
     -- Um pedido de leitura está fora da janela quando os bits 25 até o fim do tamanho não são todos zero.
-    rd_outw  <= '1' when unsigned(i_addr(25 downto WINDOW_BITS)) /= 0 else '0';
+    rd_outw  <= '1' when shift_right(resize(unsigned(i_addr), 26), WINDOW_BITS) /= 0 else '0';
     spi_req  <= '1' when st = S_REQ else '0';
     spi_op   <= OP_FAST_READ when fast_read else OP_READ;
 
@@ -187,10 +187,10 @@ begin
 
                         if i_rden = '1' then
                             if i_line = '1' then
-                                rd_addr := unsigned(i_addr(31 downto 4)) & "0000";
+                                rd_addr := unsigned(i_addr(i_addr'high downto 4)) & "0000";
                                 spi_len <= std_logic_vector(to_unsigned(16, 9));
                             else
-                                rd_addr := unsigned(i_addr(31 downto 2)) & "00";
+                                rd_addr := unsigned(i_addr(i_addr'high downto 2)) & "00";
                                 spi_len <= std_logic_vector(to_unsigned(4, 9));
                             end if;
                             if rd_outw = '1' then
@@ -201,7 +201,7 @@ begin
                                 end if;
                                 st <= S_DONE;
                             else
-                                chip_a   := to_unsigned(chip_offset, 24) + resize(rd_addr(WINDOW_BITS - 1 downto 0), 24);
+                                chip_a   := to_unsigned(chip_offset, 24) + resize(resize(rd_addr, WINDOW_BITS), 24);
                                 spi_addr <= std_logic_vector(chip_a);
                                 st       <= S_REQ;
                             end if;

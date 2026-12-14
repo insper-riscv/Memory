@@ -222,9 +222,9 @@ begin
 
                     when S_IDLE =>
 
-                        off     := unsigned(i_cmd_addr(WINDOW_BITS - 1 downto 0));
+                        off     := resize(unsigned(i_cmd_addr), WINDOW_BITS);
                         sec     := to_integer(off(WINDOW_BITS - 1 downto SECTOR_BITS));
-                        out_win := unsigned(i_cmd_addr(25 downto WINDOW_BITS)) /= 0;
+                        out_win := shift_right(resize(unsigned(i_cmd_addr), 26), WINDOW_BITS) /= 0;
                         if i_cmd_valid = '1' then
                             if i_cmd_op = CMD_WREN then
                                 wel     <= '1';

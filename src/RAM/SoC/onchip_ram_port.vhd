@@ -250,7 +250,7 @@ begin
                     when S_IDLE =>
 
                         if i_rden = '1' or i_wren = '1' then
-                            inside := unsigned(i_addr(25 downto 0)) >= to_unsigned(BASE_BYTES, 26);
+                            inside := resize(unsigned(i_addr), 26) >= to_unsigned(BASE_BYTES, 26);
                             offset := window_offset(i_addr, base_kib);
                             if offset(25 downto WINDOW_BITS) /= 0 then
                                 inside := false;

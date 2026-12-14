@@ -160,13 +160,13 @@ begin
 
                         if i_rden = '1' then
                             if i_line = '1' then
-                                next_base := unsigned(i_addr(31 downto 4)) & "0000";
+                                next_base := unsigned(i_addr(i_addr'high downto 4)) & "0000";
                                 last_w    <= 3;
                             else
-                                next_base := unsigned(i_addr(31 downto 2)) & "00";
+                                next_base := unsigned(i_addr(i_addr'high downto 2)) & "00";
                                 last_w    <= 0;
                             end if;
-                            if unsigned(next_base(25 downto WINDOW_BITS)) /= 0 then
+                            if shift_right(resize(next_base, 26), WINDOW_BITS) /= 0 then
                                 out_win <= '1';
                             else
                                 out_win <= '0';

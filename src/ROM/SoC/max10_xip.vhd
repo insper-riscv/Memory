@@ -118,7 +118,7 @@ begin
     o_data_addr <= std_logic_vector(addr_q);
 
     -- Um pedido de leitura está fora da janela quando os bits 25 até o fim do tamanho não são todos zero.
-    rd_outw <= '1' when unsigned(i_addr(25 downto WINDOW_BITS)) /= 0 else '0';
+    rd_outw <= '1' when shift_right(resize(unsigned(i_addr), 26), WINDOW_BITS) /= 0 else '0';
 
     proc_xip_fsm : process (i_clk) is
 
@@ -138,10 +138,10 @@ begin
 
                         if i_rden = '1' then
                             if i_line = '1' then
-                                win_word := unsigned(i_addr(WINDOW_BITS - 1 downto 4)) & "00";
+                                win_word := resize(shift_right(unsigned(i_addr), 4), WINDOW_BITS - 4) & "00";
                                 last_n   <= 3;
                             else
-                                win_word := unsigned(i_addr(WINDOW_BITS - 1 downto 2));
+                                win_word := resize(shift_right(unsigned(i_addr), 2), WINDOW_BITS - 2);
                                 last_n   <= 0;
                             end if;
                             word_n <= 0;

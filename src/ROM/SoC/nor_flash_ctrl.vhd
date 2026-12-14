@@ -396,7 +396,7 @@ begin
     o_fl_wp_n     <= '1';
 
     -- Um pedido de leitura está fora da janela quando os bits 25 até o fim do tamanho não são todos zero.
-    rd_outw  <= '1' when unsigned(i_addr(25 downto WINDOW_BITS)) /= 0 else '0';
+    rd_outw  <= '1' when shift_right(resize(unsigned(i_addr), 26), WINDOW_BITS) /= 0 else '0';
     -- Uma leitura de chip começa com o controlador livre, sem comando no ciclo e com o pedido na janela.
     rd_start <= '1' when st = S_IDLE and i_cmd_valid = '0' and i_rden = '1' and rd_outw = '0' else '0';
     -- O último passo da sequência de comando termina nesta borda quando WE# alto acaba no passo final.
@@ -496,9 +496,9 @@ begin
 
                     when S_IDLE =>
 
-                        off     := unsigned(i_cmd_addr(WINDOW_BITS - 1 downto 0));
+                        off     := resize(unsigned(i_cmd_addr), WINDOW_BITS);
                         sec     := to_integer(off(WINDOW_BITS - 1 downto SECTOR_BITS));
-                        cmd_out := unsigned(i_cmd_addr(25 downto WINDOW_BITS)) /= 0;
+                        cmd_out := shift_right(resize(unsigned(i_cmd_addr), 26), WINDOW_BITS) /= 0;
                         sec_off := off(WINDOW_BITS - 1 downto SECTOR_BITS) & (SECTOR_BITS - 1 downto 0 => '0');
                         pg_off  := off(WINDOW_BITS - 1 downto PAGE_BITS) & (PAGE_BITS - 1 downto 0 => '0');
                         if i_cmd_valid = '1' then
@@ -540,10 +540,10 @@ begin
                             end if;
                         elsif i_rden = '1' then
                             if i_line = '1' then
-                                rd_addr := unsigned(i_addr(31 downto 4)) & "0000";
+                                rd_addr := unsigned(i_addr(i_addr'high downto 4)) & "0000";
                                 last_b  <= 15;
                             else
-                                rd_addr := unsigned(i_addr(31 downto 2)) & "00";
+                                rd_addr := unsigned(i_addr(i_addr'high downto 2)) & "00";
                                 last_b  <= 3;
                             end if;
                             byte_n <= 0;
@@ -555,7 +555,7 @@ begin
                                 end if;
                                 st <= S_RD_DONE;
                             else
-                                addr_q  <= rd_addr(WINDOW_BITS - 1 downto 0);
+                                addr_q  <= resize(rd_addr, WINDOW_BITS);
                                 ce_n_q  <= '0';
                                 oe_n_q  <= '0';
                                 dq_oe_q <= '0';
