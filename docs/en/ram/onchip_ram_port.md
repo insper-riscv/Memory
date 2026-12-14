@@ -2,7 +2,7 @@
 
 ## 1. Role of the component in the SoC
 
-The on-chip RAM adapter puts the FPGA RAM block behind the line contract of the memory side, the same one as the [ram_chip](ram_chip.md). With it, an internal RAM can sit behind the data cache and the region router, with the wait and the line protocol of an external memory, and the requester cannot tell one from the other. The adapter has no storage of its own and is synthesizable. It holds a state machine and the registers of the access, and the storage is the RAM block wired to the `o_mem_*` ports and `i_mem_q`, which can be the [ram](ram.md) IP on the board or the [ram_simulation](ram_simulation.md) model in simulation.
+The internal data memory adapter puts the FPGA RAM block behind the line contract of the memory side, the same one as the [ram_chip](ram_chip.md). With it, an internal data memory can sit behind the data cache and the region router, with the wait and the line protocol of an external memory, and the requester cannot tell one from the other. The adapter has no storage of its own and is synthesizable. It holds a state machine and the registers of the access, and the storage is the RAM block wired to the `o_mem_*` ports and `i_mem_q`, which can be the [ram](ram.md) IP on the board or the [ram_simulation](ram_simulation.md) model in simulation.
 
 The RAM block has a single word port with a registered read. The adapter moves a four-word line as four consecutive accesses to that port, one per edge, and uses the same port for debug in the cycles when no access occupies it.
 
@@ -12,8 +12,8 @@ The RAM block has a single word port with a registered read. The adapter moves a
 
 | Generic | Type | Default | Meaning |
 | :--- | :--- | ---: | :--- |
-| `size_bytes` | positive | 1048576 | size of the RAM window in bytes, a power of two from 16 bytes to 32 MB |
-| `base_kib` | natural | 0 | where the RAM starts inside the 64 MB region, in KiB; the RAM address is the region address minus this base |
+| `size_bytes` | positive | 1048576 | size of the data memory window in bytes, a power of two from 16 bytes to 32 MB |
+| `base_kib` | natural | 0 | where the data memory starts inside the 64 MB region, in KiB; the address in it is the region address minus this base |
 | `latency` | natural | 0 | emulated latency in edges, the same as the `ram_chip` one; zero leaves only the structural latency of section 3.3 |
 
 With $S$ equal to `size_bytes`, the word index of the RAM block has $\log_2 S - 2$ bits, the same width as the `i_address` port of the `ram` IP.
@@ -97,7 +97,7 @@ Debug reads the block through the same port, in the cycles when the adapter is f
 
 | Item | Description |
 | :--- | :--- |
-| Above it | the data cache ([dcache](../cache/dcache.md)) and, when the ROM is also behind a cache, the router [mem_region_router](../cache/mem_region_router.md); the line ports carry the lines of the cache |
+| Above it | the data cache ([dcache](../cache/dcache.md)) and, when the instruction memory is also behind a cache, the router [mem_region_router](../cache/mem_region_router.md); the line ports carry the lines of the cache |
 | Below it | the [ram](ram.md) IP on the board, or the [ram_simulation](ram_simulation.md) in simulation, wired through the `o_mem_*` ports and `i_mem_q` |
 | Requester port list | the data port of the [ram_chip](ram_chip.md), which lets the top swap one for the other |
 | Latency counting | the [latency_counter](../latency/latency_counter.md), which is also the one of the `ram_chip` and of the [flash_chip](../rom/flash_chip.md) |

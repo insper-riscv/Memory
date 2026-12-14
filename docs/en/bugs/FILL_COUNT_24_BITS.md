@@ -8,7 +8,7 @@ fill did nothing, without an error.
 
 | | |
 | :--- | :--- |
-| Symptom | zeroing the RAM from the host finished in 0.6 s and printed OK, and a dump afterwards still held the old data |
+| Symptom | zeroing the data memory from the host finished in 0.6 s and printed OK, and a dump afterwards still held the old data |
 | Cause | the count register held bits 23 to 0 of the value sent; $2^{24}$ has bit 24 set and nothing else |
 | Fix | the count register is 25 bits wide |
 | Test | the count register reads $2^{24}$ after the command that sets it; before the fix it read 0 |

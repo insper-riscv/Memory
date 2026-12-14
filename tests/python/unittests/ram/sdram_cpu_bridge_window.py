@@ -28,11 +28,11 @@ MIB_WORDS = 1 << 18  # Palavras de 32 bits em 1 MiB.
 EXPECTED: dict[tuple[str, int], dict[int, int]] = {
     # Padrões neutros, em que o endereço passa sem mudar.
     ("U", 0): {0x000000: 0x000000, 0x123456: 0x123456, 0xFFFFFF: 0xFFFFFF},
-    # A metade baixa do chip, a FLASH de 32 MiB.
+    # A metade baixa do chip, as instruções em 32 MiB.
     ("0", 0): {0x000000: 0x000000, 0x800000: 0x000000, 0xFFFFFF: 0x7FFFFF},
-    # A metade alta do chip, a RAM de 32 MiB.
+    # A metade alta do chip, os dados em 32 MiB.
     ("1", 0): {0x000000: 0x800000, 0x000123: 0x800123, 0x7FFFFF: 0xFFFFFF},
-    # 16 MiB de FLASH abaixo de 48 MiB de RAM, então a RAM começa em 16
+    # 16 MiB de instruções abaixo de 48 MiB de dados, que começam em 16
     # MiB.
     ("U", 16 * MIB_WORDS): {
         0x000000: 16 * MIB_WORDS,
@@ -40,7 +40,7 @@ EXPECTED: dict[tuple[str, int], dict[int, int]] = {
         48 * MIB_WORDS - 1: (1 << WORD_BITS) - 1,
         48 * MIB_WORDS: 0,
     },
-    # 48 MiB de FLASH abaixo de 16 MiB de RAM, então a RAM começa em 48
+    # 48 MiB de instruções abaixo de 16 MiB de dados, que começam em 48
     # MiB.
     ("U", 48 * MIB_WORDS): {
         0x000000: 48 * MIB_WORDS,

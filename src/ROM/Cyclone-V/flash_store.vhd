@@ -1,7 +1,7 @@
 -- =============================================================================
--- Armazenamento da FLASH externa (instância de uma porta da block_ram, 256 KB por padrão)
+-- Armazenamento da memória de instruções externa (instância de uma porta da block_ram, 256 KB por padrão)
 --
--- Bloco de RAM da FPGA que guarda o conteúdo atrás do flash_chip, na região da FLASH
+-- Bloco de RAM da FPGA que guarda o conteúdo atrás do flash_chip, na região de instruções
 -- externa. Não é um modelo de chip: o handshake e a latência de leitura ficam no
 -- flash_chip, que apenas comanda esta memória.
 --

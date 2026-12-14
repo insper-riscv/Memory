@@ -6,7 +6,7 @@ O comando de preenchimento da porta de depuração toma o seu comprimento de um 
 
 | | |
 | :--- | :--- |
-| Sintoma | Zerar a RAM a partir do hospedeiro terminava em 0,6 s e imprimia OK, e um dump depois ainda guardava os dados antigos |
+| Sintoma | Zerar a memória de dados a partir do hospedeiro terminava em 0,6 s e imprimia OK, e um dump depois ainda guardava os dados antigos |
 | Causa | O registrador de contagem guardava os bits 23 a 0 do valor enviado, e $2^{24}$ tem só o bit 24 ligado |
 | Correção | O registrador de contagem tem 25 bits de largura |
 | Teste | O registrador de contagem lê $2^{24}$ depois do comando que o define, e antes da correção lia 0 |

@@ -1,4 +1,4 @@
-"""Latência emulada da RAM on-chip, igual à do ram_chip.
+"""Latência emulada da memória de dados on-chip, igual à do ram_chip.
 
 A entrada LATENCY de 9 roda no adaptador sobre o bloco
 (OnchipRamEmulated) e no ram_chip (OnchipRamEmulatedChip), com o mesmo

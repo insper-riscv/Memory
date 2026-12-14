@@ -41,7 +41,7 @@ async def complete(dut: Dut, addr: int, rd: int = 0, wr: int = 0) -> None:
 
 @cocotb.test()
 async def test_flash_data_survives_a_new_address(dut: Dut):
-    """Verifica que a palavra da FLASH fica após o endereço sair."""
+    """Verifica que a palavra de instrução fica após o endereço sair."""
     await start(dut)
     await complete(dut, FLASH + 0x400, rd=1)
     wanted = word(0x22220000, (FLASH + 0x400) & ~0xF)
@@ -53,7 +53,7 @@ async def test_flash_data_survives_a_new_address(dut: Dut):
 
 @cocotb.test()
 async def test_sdram_data_survives_a_new_address(dut: Dut):
-    """Verifica a palavra da SDRAM após o endereço ir à FLASH."""
+    """Verifica a palavra da SDRAM após o endereço ir às instruções."""
     await start(dut)
     await complete(dut, SDRAM + 0x80, rd=1)
     wanted = word(0x11110000, (SDRAM + 0x80) & ~0xF)

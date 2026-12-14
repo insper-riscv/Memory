@@ -26,7 +26,7 @@ MASK32 = 0xFFFFFFFF
 RANGE = 4096
 RANGES = 3
 END = RANGES * RANGE
-# A cache de dados alcança a RAM por este alias da janela.
+# A cache de dados alcança a memória de dados por este alias da janela.
 BASE = 0x40000000
 # O lado de instruções só lê a metade alta de cada faixa enquanto o lado
 # de dados escreve a metade baixa, então ambos têm um valor esperado.
@@ -60,7 +60,7 @@ class Access:
     Attributes
     ----------
     offset : int
-        Offset em bytes a partir do início da RAM.
+        Offset em bytes a partir do início da memória de dados.
     line : bool
         Uma linha de quatro palavras.
     write : bool
@@ -84,7 +84,7 @@ class Access:
 
 
 class Reference:
-    """O conteúdo esperado da RAM, uma palavra por entrada.
+    """O conteúdo esperado da memória, uma palavra por entrada.
 
     Começa com toda palavra em zero.
     """

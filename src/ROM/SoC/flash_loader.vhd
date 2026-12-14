@@ -1,18 +1,18 @@
 -- =============================================================================
--- Carregador da FLASH
+-- Carregador da memória de instruções
 --
--- Escreve e lê palavras da FLASH em nome do hospedeiro, pela porta B, no clock
+-- Escreve e lê palavras da memória de instruções em nome do hospedeiro, pela porta B, no clock
 -- dessa porta. Um comando é a inversão de cmd_tog (de qualquer clock,
 -- sincronizada aqui) com op/addr/data estáveis da inversão até a resposta, uma
 -- inversão de done_tog. O resultado (rsp_*) fica estável desde antes dessa
 -- inversão até o próximo comando ser aceito.
 --
--- A porta B é do estágio MEM, que lê a FLASH como dado, até o comando de parada. A
+-- A porta B é do estágio MEM, que lê a memória de instruções como dado, até o comando de parada. A
 -- parada ('1' em o_halt) tem de ser ligada ao reset do núcleo: com o núcleo
 -- parado, a porta B passa a ser do carregador, e só então as escritas e as
 -- leituras dele valem. Com o núcleo em execução, a habilitação de escrita da
 -- porta B é forçada a '0' em hardware, e o pedido do hospedeiro é recusado e
--- fica registrado no status. O núcleo nunca escreve na FLASH.
+-- fica registrado no status. O núcleo nunca escreve na memória de instruções.
 --
 -- Comandos (op):
 --
@@ -36,11 +36,11 @@ use ieee.numeric_std.all;
 
 entity flash_loader is
     generic (
-        -- Largura em bits do índice de palavra da FLASH.
+        -- Largura em bits do índice de palavra da memória de instruções.
         addr_width : positive := 13
     );
     port (
-        -- Clock da porta B da FLASH.
+        -- Clock da porta B da memória de instruções.
         i_clk : in    std_logic;
         -- Reset do carregador, ativo em '1'; não pode depender de o_halt.
         i_rst : in    std_logic;
@@ -72,16 +72,16 @@ entity flash_loader is
         -- Habilita de leitura do estágio MEM.
         i_mem_rden    : in    std_logic;
 
-        -- Índice de palavra da porta B da FLASH.
+        -- Índice de palavra da porta B da memória de instruções.
         o_address_b : out   std_logic_vector(addr_width - 1 downto 0);
-        -- Habilita de leitura da porta B da FLASH.
+        -- Habilita de leitura da porta B da memória de instruções.
         o_rden_b    : out   std_logic;
-        -- Habilita de escrita da porta B da FLASH.
+        -- Habilita de escrita da porta B da memória de instruções.
         o_wren_b    : out   std_logic;
-        -- Dado de escrita da porta B da FLASH.
+        -- Dado de escrita da porta B da memória de instruções.
         -- Largura física do dispositivo ou do protocolo (32 bits), não do núcleo.
         o_data_b    : out   std_logic_vector(31 downto 0);
-        -- Palavra lida pela porta B da FLASH.
+        -- Palavra lida pela porta B da memória de instruções.
         -- Largura física do dispositivo ou do protocolo (32 bits), não do núcleo.
         i_q_b       : in    std_logic_vector(31 downto 0)
     );

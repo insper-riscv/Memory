@@ -1,6 +1,6 @@
-"""Testa a dcache com a região FLASH.
+"""Testa a dcache com a região de instruções.
 
-Os loads são guardados na cache, e os stores na FLASH nunca a alteram.
+Os loads são guardados na cache, e os stores nela nunca a alteram.
 
 """
 
@@ -83,7 +83,7 @@ async def start(dut: Dut):
 
 @cocotb.test()
 async def test_a_flash_load_is_cached(dut: Dut):
-    """Verifica que um load da flash fica na cache."""
+    """Verifica que um load de instruções fica na cache."""
     mem = await start(dut)
     a = FLASH + 0x1230
     v, miss = await access(dut, a)
@@ -96,7 +96,7 @@ async def test_a_flash_load_is_cached(dut: Dut):
 
 @cocotb.test()
 async def test_a_store_that_hits_the_flash_line_does_not_change_it(dut: Dut):
-    """Verifica que um store que acerta a linha da flash não a muda."""
+    """Verifica que um store que acerta a linha não a muda."""
     mem = await start(dut)
     a = FLASH + 0x2000
     await access(dut, a)  # A linha entrou
@@ -106,14 +106,14 @@ async def test_a_store_that_hits_the_flash_line_does_not_change_it(dut: Dut):
         v, word(a), f"the cache shows {v:#x}, the chip has {word(a):#x}"
     )
     check_true(hit <= HIT_CLOCKS)
-    # O store foi repassado, com a base da FLASH, para o roteador de
-    # regiões absorver.
+    # O store foi repassado, com a base de instruções, para o roteador
+    # de regiões absorver.
     check_equal(mem.writes, [(a, 0xDEADBEEF)])
 
 
 @cocotb.test()
 async def test_a_store_that_misses_the_flash_does_not_bring_the_line(dut: Dut):
-    """Verifica que um store que erra a flash não traz a linha."""
+    """Verifica que um store que erra as instruções não traz a linha."""
     mem = await start(dut)
     a = FLASH + 0x3000
     await access(dut, a, wr=0x1234)

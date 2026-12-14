@@ -1,15 +1,15 @@
 # flash_loader
 
-Loader of the internal FLASH: a host writes the image of each test into the single copy of the [flash](flash.md) over JTAG, only while the core is halted.
+Loader of the internal instruction memory: a host writes the image of each test into the single copy of the [flash](flash.md) over JTAG, only while the core is halted.
 
 ## 1. Role of the component in the SoC
 
-The internal FLASH has a single, dual-port copy. Port B belongs to the MEM stage, which reads the FLASH as data, until the host sends the halt command. The `o_halt` output of the loader is wired to the core reset in the top, so halting the loader halts the core. With the core halted, port B belongs to the loader, which writes and reads words on request of the host. The core only reads the FLASH, because the write exists only on port B.
+The internal instruction memory has a single, dual-port copy. Port B belongs to the MEM stage, which reads it as data, until the host sends the halt command. The `o_halt` output of the loader is wired to the core reset in the top, so halting the loader halts the core. With the core halted, port B belongs to the loader, which writes and reads words on request of the host. The core only reads that memory, because the write exists only on port B.
 
 | Block | Clock | Role |
 | :--- | :--- | :--- |
 | [flash_jtag_core](flash_jtag_core.md) | JTAG clock | Instruction and data registers and the handing over of a command |
-| `flash_loader` | Clock of the FLASH port B | Runs the command, switches port B and keeps the halt state |
+| `flash_loader` | Clock of port B of the instruction memory | Runs the command, switches port B and keeps the halt state |
 | `flash_jtag_shell` (`src/ROM/Cyclone-V/`) | | Instance of the Common-Components `virtual_jtag` (Intel's `sld_virtual_jtag`) plus `flash_jtag_core`, FPGA only |
 
 ### 1.1. Guarantee that the core does not read during the write
@@ -18,7 +18,7 @@ The internal FLASH has a single, dual-port copy. Port B belongs to the MEM stage
 2. A write or a read requested with the core running is refused, does not change the memory and raises the refusal bit of the status until the next halt.
 3. With the core halted the port B selector picks the loader, and the address of the MEM stage is ignored.
 
-### 1.2. FLASH debug port
+### 1.2. Instruction memory debug port
 
 The loader is the debug port of the emulated FLASH backend, and the table of the debug port of each backend is in [sdram_debug](../ram/sdram_debug.md), section 7.
 
@@ -28,13 +28,13 @@ The loader is the debug port of the emulated FLASH backend, and the table of the
 
 | Generic | Type | Default | Meaning |
 | :--- | :--- | :--- | :--- |
-| `addr_width` | `positive` | 13 | Width in bits of the FLASH word index |
+| `addr_width` | `positive` | 13 | Width in bits of the instruction memory word index |
 
 ### 2.2. Ports
 
 | Port | Direction | Width | Meaning |
 | :--- | :--- | ---: | :--- |
-| `i_clk` | input | 1 | clock of the FLASH port B |
+| `i_clk` | input | 1 | clock of port B of the instruction memory |
 | `i_rst` | input | 1 | reset, active at `'1'`; must not depend on `o_halt` |
 | `i_cmd_tog` | input | 1 | toggle that requests a command |
 | `o_done_tog` | output | 1 | toggle that confirms the command |
@@ -47,7 +47,7 @@ The loader is the debug port of the emulated FLASH backend, and the table of the
 | `o_halt` | output | 1 | core halted, to wire to the core reset |
 | `i_mem_address` | input | `addr_width` | word index requested by the MEM stage |
 | `i_mem_rden` | input | 1 | read enable of the MEM stage |
-| `o_address_b` | output | `addr_width` | word index of the FLASH port B |
+| `o_address_b` | output | `addr_width` | word index of port B of the instruction memory |
 | `o_rden_b` | output | 1 | read enable of port B |
 | `o_wren_b` | output | 1 | write enable of port B |
 | `o_data_b` | output | 32 | write data of port B |

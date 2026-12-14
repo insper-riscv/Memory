@@ -1,5 +1,5 @@
 -- =============================================================================
--- Instância do Virtual JTAG do carregador da FLASH
+-- Instância do Virtual JTAG do carregador da memória de instruções
 --
 -- Contém a instância do Virtual JTAG (virtual_jtag, do Common-Components) e a
 -- lógica atrás dela (flash_jtag_core). É exclusiva da FPGA: precisa do

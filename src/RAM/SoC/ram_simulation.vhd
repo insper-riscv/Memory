@@ -1,9 +1,9 @@
 -- =============================================================================
--- Modelo de simulação da RAM de dados
+-- Modelo de simulação da memória de dados
 --
 -- Uma porta, leitura e escrita síncronas, com habilita de bytes. O conteúdo
 -- inicial vem de ram_file, uma palavra de 32 bits por linha em hexadecimal; vazio
--- significa RAM zerada. O mesmo processo carrega a imagem e escreve o vetor
+-- significa memória zerada. O mesmo processo carrega a imagem e escreve o vetor
 -- depois, para o vetor ter um único driver.
 -- =============================================================================
 
@@ -21,11 +21,11 @@ entity ram_simulation is
         addr_width : natural  := 30;
         -- Tamanho da memória em bytes, uma potência de dois (2048 são 512 palavras de 32 bits).
         size_bytes : positive := 2048;
-        -- Arquivo com o conteúdo inicial, uma palavra de 32 bits por linha em hexadecimal (vazio: RAM zerada).
+        -- Arquivo com o conteúdo inicial, uma palavra de 32 bits por linha em hexadecimal (vazio: memória zerada).
         ram_file   : string   := ""
     );
     port (
-        -- Clock da RAM.
+        -- Clock da memória de dados.
         i_clk      : in    std_logic;
         -- Endereço da palavra, em índice de palavra.
         i_addr     : in    std_logic_vector(addr_width - 1 downto 0);
@@ -37,7 +37,7 @@ entity ram_simulation is
         i_we_ram   : in    std_logic;
         -- Habilita de leitura ('1').
         i_re_ram   : in    std_logic;
-        -- Habilita do chip ('1' = RAM ativa).
+        -- Habilita do chip ('1' = memória ativa).
         i_en_ram   : in    std_logic;
         -- Habilita de bytes da escrita, um bit por byte.
         i_mask     : in    std_logic_vector(3 downto 0)
@@ -49,10 +49,10 @@ architecture rtl of ram_simulation is
     -- Bits de endereço das palavras da memória (falha se size_bytes não for uma potência de dois).
     constant MEMORY_ADDR_WIDTH : natural := log2_exact(size_bytes) - 2;
 
-    -- Vetor de palavras de 32 bits da RAM.
+    -- Vetor de palavras de 32 bits da memória de dados.
     type mem_t is array(0 to 2 ** MEMORY_ADDR_WIDTH - 1) of std_logic_vector(31 downto 0);
 
-    -- Conteúdo da RAM.
+    -- Conteúdo da memória de dados.
     signal mem : mem_t := (others => (others => '0'));
 
     -- Índice da palavra, os bits baixos do endereço.
@@ -70,7 +70,7 @@ begin
     -- O mesmo processo carrega a imagem inicial e depois escreve o vetor, então
     -- o vetor tem um único driver. A imagem passa pelo sinal, não por
     -- um resultado de função, porque o GHDL aloca o vetor de uma função na
-    -- pilha e uma RAM de 2**16 palavras ou mais excede o limite dela.
+    -- pilha e uma memória de 2**16 palavras ou mais excede o limite dela.
     proc_load_image : process is
 
         file     f   : text;

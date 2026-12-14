@@ -68,7 +68,7 @@ The clock is a separate pin, and the block only sees the edge it receives. There
 
 | Case | When it happens | What to do |
 | :--- | :--- | :--- |
-| Same clock as the core | The internal blocks of the board, such as the `BOOT_MEMORY` (wired to the `pll_clk_if` clock) and the FLASH storage (wired to `pll_clk_idexmem`), both 50 MHz clocks of the core | Wire directly, with no synchronization |
+| Same clock as the core | The internal blocks of the board, such as the `BOOT_MEMORY` (wired to the `pll_clk_if` clock) and the instruction storage (wired to `pll_clk_idexmem`), both 50 MHz clocks of the core | Wire directly, with no synchronization |
 | Different clock | The SDRAM controller and the debug port, at 142.857 MHz, while the core runs at 50 MHz | Cross the domain with a request that toggles one signal (`req_tog`) and a response that toggles another (`ack_tog`), each read through two synchronizing flip-flops, with address, data and mask stable from the toggle of the request until the response |
 
 The crossing by toggling is what the bridge [sdram_cpu_bridge](../ram/sdram_cpu_bridge.md) and the arbiter [sdram_arbiter](../ram/sdram_arbiter.md) use. A block must never receive `i_re`, `i_we` or `i_addr` from a clock domain other than its own without going through this synchronization.
@@ -91,7 +91,7 @@ There are three arrangements of ports, and the repository uses two of them.
 
 | Arrangement | Ports | Where it appears |
 | :--- | :--- | :--- |
-| Two reads | Both only read | The `rom_simulation` reads the same array through two ports, each with its own clock. The Core uses the second one to read FLASH constants in the MEM stage (`o_flash_addr2` and `o_flash_rden2`) while the IF stage fetches instructions |
+| Two reads | Both only read | The `rom_simulation` reads the same array through two ports, each with its own clock. The Core uses the second one to read instruction memory constants in the MEM stage (`o_flash_addr2` and `o_flash_rden2`) while the IF stage fetches instructions |
 | One read and write and one read only | Port 1 reads and writes, and port 2 only reads | The `ram_chip` has the data port of the core, the instruction port (`i_ins_*`) and the per-word debug port (`i_dbg_word_addr`), the first two with `o_ready` and advance. The [flash](../rom/flash.md) reads through port A, and reads and writes through port B |
 | Two read and write | Both read and write | No block of the repository |
 
@@ -112,7 +112,7 @@ Two agents that need the same device have three solutions.
 | Two single-port copies | Two simultaneous accesses and rewriting by the In-System Memory Content Editor in Quartus Lite | Twice the blocks, with the same content in both copies, rewritten together |
 | A single-port device with an arbiter | A chip that has a single interface, such as the SDRAM and the FLASH chip | Accesses are serialized, and one master waits for the other, as in [sdram_arbiter](../ram/sdram_arbiter.md), [flash_arbiter](../cache/flash_arbiter.md) and [ram_port_arbiter](../ram/ram_port_arbiter.md) |
 
-The Quartus Lite of this project does not compile a two-port `altsyncram` together with `ENABLE_RUNTIME_MOD=YES`, which is what gives access through the In-System Memory Content Editor. So the FLASH of the internal memory design uses a single true dual-port copy without that hint, [flash](../rom/flash.md), with port A on instruction fetch and port B on data reads. Rewriting goes through a loader of its own, [flash_loader](../rom/flash_loader.md), which writes port B over JTAG only while the core is halted.
+The Quartus Lite of this project does not compile a two-port `altsyncram` together with `ENABLE_RUNTIME_MOD=YES`, which is what gives access through the In-System Memory Content Editor. So the instruction memory of the internal memory design uses a single true dual-port copy without that hint, [flash](../rom/flash.md), with port A on instruction fetch and port B on data reads. Rewriting goes through a loader of its own, [flash_loader](../rom/flash_loader.md), which writes port B over JTAG only while the core is halted.
 
 ## 6. Stored word width different from the core word
 

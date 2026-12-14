@@ -27,9 +27,9 @@
 --
 -- Janela no chip: o endereço de palavra enviado ao controlador é o do core (bits addr_bits+1 a 2), com o bit mais
 -- significativo forçado por fixed_msb e depois somado a word_offset (módulo 2**addr_bits). Com os padrões ('U' e 0) o
--- endereço passa sem nenhuma lógica. Assim uma mesma SDRAM serve duas regiões de tamanhos quaisquer (FLASH e RAM): a
--- ponte de cada região recebe, do platform.yaml, o bit fixo da sua metade (regiões de 32 MiB) ou o deslocamento
--- dentro do chip (outras divisões, como 16/48 ou 48/16 MiB).
+-- endereço passa sem nenhuma lógica. Assim uma mesma SDRAM serve duas regiões de tamanhos quaisquer (instruções e
+-- dados): a ponte de cada região recebe, do platform.yaml, o bit fixo da sua metade (regiões de 32 MiB) ou o
+-- deslocamento dentro do chip (outras divisões, como 16/48 ou 48/16 MiB).
 -- =============================================================================
 
 library ieee;

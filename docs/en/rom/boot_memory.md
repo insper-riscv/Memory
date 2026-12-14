@@ -4,7 +4,7 @@ Single-port internal ROM IP that holds the SoC boot program (the BOOT_MEMORY).
 
 ## 1. Role of the component in the SoC
 
-The BOOT_MEMORY occupies the start of the address space (`0x00000000` to `0x00000FFF` in the default map, see [02-barramento-e-memoria.md](https://github.com/insper-riscv/Core/blob/main/docs/pt-br/contracts/02-barramento-e-memoria.md)) and gives the fetch stage the instruction of the PC when it points into that range. The content comes from the initialization file written by the full Quartus compilation; according to the VHDL header, no test rewrites it over JTAG, unlike the FLASH ([flash](flash.md)). The BOOT_MEMORY does not go through the instruction cache.
+The BOOT_MEMORY occupies the start of the address space (`0x00000000` to `0x00000FFF` in the default map, see [02-barramento-e-memoria.md](https://github.com/insper-riscv/Core/blob/main/docs/pt-br/contracts/02-barramento-e-memoria.md)) and gives the fetch stage the instruction of the PC when it points into that range. The content comes from the initialization file written by the full Quartus compilation; according to the VHDL header, no test rewrites it over JTAG, unlike the instruction memory ([flash](flash.md)). The BOOT_MEMORY does not go through the instruction cache.
 
 ## 2. Interface
 

@@ -1,5 +1,5 @@
 -- =============================================================================
--- Modelo de simulação da FLASH interna de duas portas
+-- Modelo de simulação da memória de instruções interna de duas portas
 --
 -- Equivalente em VHDL puro do IP flash (altsyncram de duas portas verdadeiras),
 -- com as mesmas portas e a mesma latência de um ciclo nas duas leituras, e com o
@@ -48,7 +48,7 @@ end entity flash_simulation;
 
 architecture rtl of flash_simulation is
 
-    -- Vetor de palavras da FLASH.
+    -- Vetor de palavras da memória de instruções.
     type words_t is array(0 to size_bytes / 4 - 1) of std_logic_vector(31 downto 0);
 
     -- Lê o conteúdo inicial do arquivo; as palavras que faltam ficam zeradas.
@@ -97,7 +97,7 @@ architecture rtl of flash_simulation is
 
     end function load_words;
 
-    -- Conteúdo da FLASH.
+    -- Conteúdo da memória de instruções.
     signal mem   : words_t                       := load_words(rom_file);
     -- Registrador de saída da porta A.
     signal q_a_r : std_logic_vector(31 downto 0) := (others => '0');

@@ -4,7 +4,7 @@ Controller of a 16-bit asynchronous SRAM behind the data contract of [ram_chip](
 
 ## 1. Role of the component in the SoC
 
-The controller is the `dispositivo/sram` backend of the RAM region. It serves the SoC with the data contract of `ram_chip` (a request for one word or for a line of four words, byte enables on write, an out-of-window address reads zero) and drives the pins of a 1M x 16 SRAM, such as the IS61WV102416BLL-10 of the DE2-115: 20 address bits of 16-bit words, `CE#`, `OE#`, `WE#`, `LB#` and `UB#`. A 32-bit word is two half-word accesses, and a line is eight. The controller has a single port, and the arbiter in front of it shares the masters.
+The controller is the `dispositivo/sram` backend of the data region. It serves the SoC with the data contract of `ram_chip` (a request for one word or for a line of four words, byte enables on write, an out-of-window address reads zero) and drives the pins of a 1M x 16 SRAM, such as the IS61WV102416BLL-10 of the DE2-115: 20 address bits of 16-bit words, `CE#`, `OE#`, `WE#`, `LB#` and `UB#`. A 32-bit word is two half-word accesses, and a line is eight. The controller has a single port, and the arbiter in front of it shares the masters.
 
 ## 2. Interface
 

@@ -1,7 +1,7 @@
 -- =============================================================================
--- FLASH interna em lógica (LUT ou MLAB), com as portas da entidade flash
+-- Memória de instruções interna em lógica (LUT ou MLAB), com as portas da entidade flash
 --
--- Faz o papel da flash quando o conteúdo fica fora dos blocos de RAM. A porta A
+-- Faz o papel da memória de instruções quando o conteúdo fica fora dos blocos de RAM. A porta A
 -- é lida pelo estágio de busca (IF) e a porta B, pelo estágio MEM como dado e
 -- pelo carregador (flash_loader) como escrita. O conteúdo inicial vem do
 -- init_file, gravado no bitstream.
@@ -13,7 +13,7 @@
 -- duas cópias da ROM em tabelas de consulta, uma por porta de leitura: a escrita
 -- pela porta B é ignorada e o conteúdo só muda gerando o bitstream de novo.
 --
--- Leitura síncrona sem registrador de saída nas duas portas, como a flash: o
+-- Leitura síncrona sem registrador de saída nas duas portas, como a entidade flash: o
 -- endereço é capturado na borda do clock da porta e a palavra aparece na saída
 -- logo depois dela.
 -- =============================================================================

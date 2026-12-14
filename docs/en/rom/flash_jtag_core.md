@@ -1,10 +1,10 @@
 # flash_jtag_core
 
-Logic behind the Virtual JTAG instance of the FLASH loader, on the JTAG chain clock.
+Logic behind the Virtual JTAG instance of the instruction memory loader, on the JTAG chain clock.
 
 ## 1. Role of the component in the SoC
 
-On the JTAG chain clock, the block shifts in the 64-bit command or the STREAM words coming from the host, returns the state of the previous command and hands the command to the [flash_loader](flash_loader.md), which runs on the clock of the FLASH port B. The Virtual JTAG instance lives in `src/ROM/Cyclone-V/flash_jtag_shell.vhd`, and in simulation the testbench drives the ports of the block directly. The registers, the commands and the limits from the host point of view are in [flash_loader](flash_loader.md).
+On the JTAG chain clock, the block shifts in the 64-bit command or the STREAM words coming from the host, returns the state of the previous command and hands the command to the [flash_loader](flash_loader.md), which runs on the clock of port B of the instruction memory. The Virtual JTAG instance lives in `src/ROM/Cyclone-V/flash_jtag_shell.vhd`, and in simulation the testbench drives the ports of the block directly. The registers, the commands and the limits from the host point of view are in [flash_loader](flash_loader.md).
 
 ## 2. Interface
 

@@ -2,14 +2,14 @@
 
 ## 1. Função do componente no SoC
 
-A dcache é a cache de dados do core. Fica no caminho de memória dos endereços da SDRAM e da FLASH, entre o estágio de memória do pipeline e uma porta de memória que move uma palavra por vez ou uma linha de quatro palavras. Os periféricos nunca passam por ela. O pipeline fica parado enquanto um acesso está em andamento, de modo que a cache atende um acesso por vez.
+A dcache é a cache de dados do core. Fica no caminho de memória dos endereços da SDRAM e da região de instruções, entre o estágio de memória do pipeline e uma porta de memória que move uma palavra por vez ou uma linha de quatro palavras. Os periféricos nunca passam por ela. O pipeline fica parado enquanto um acesso está em andamento, de modo que a cache atende um acesso por vez.
 
 | Propriedade | Valor |
 | :--- | :--- |
 | Organização | Mapeamento direto, linhas de 16 bytes (quatro palavras) |
 | Tamanho | Genérico `size_bits` (4 KB por padrão) |
 | Política de escrita | Write-back com write-allocate, ou write-through com write-around (genérico `write_through`) |
-| Regiões atendidas | SDRAM e FLASH, distinguidas por um bit da tag |
+| Regiões atendidas | SDRAM e instruções, distinguidas por um bit da tag |
 | Leitura das RAMs | Registrada, como nas RAMs de bloco da FPGA |
 
 A visão geral do caminho do core até a SDRAM, as medições de custo e as escolhas de projeto estão em [dcache_axi.md](../barramento/dcache_axi.md) e [dcache_axi_decisions.md](../barramento/dcache_axi_decisions.md). O motivo da política write-through nas plataformas com porta de debug está em [CACHE_HOST_COHERENCE.md](../bugs/CACHE_HOST_COHERENCE.md).
@@ -23,9 +23,9 @@ A visão geral do caminho do core até a SDRAM, as medições de custo e as esco
 | `size_bits` | positive | 32768 | Tamanho da cache em bits, potência de dois de pelo menos 256 (duas linhas). 32768 é 4 KB e 4096 é 4 kbit |
 | `window_bits` | natural de 26 a 29 | 26 | Largura da janela de endereços da cache: $2^{\texttt{window\_bits}}$ bytes (26 é 64 MiB, 27 é 128 MiB). A tag guarda os bits abaixo dela |
 | `base_sdram` | vetor de 6 bits | `010000` | Bits 31 a 26 dos endereços da SDRAM no lado da memória (0x40000000); entram só os bits de 31 até `window_bits` |
-| `base_flash` | vetor de 6 bits | `001000` | Bits 31 a 26 dos endereços da FLASH no lado da memória (0x20000000); entram só os bits de 31 até `window_bits` |
-| `flash_base_kib` | natural | 524288 | Base da região da FLASH em KiB; o que cai nela é tratado como FLASH (0x20000000) |
-| `flash_end_kib` | natural | 1048576 | Fim exclusivo da região da FLASH em KiB (0x40000000) |
+| `base_flash` | vetor de 6 bits | `001000` | Bits 31 a 26 dos endereços de instruções no lado da memória (0x20000000); entram só os bits de 31 até `window_bits` |
+| `flash_base_kib` | natural | 524288 | Base da região de instruções em KiB; o que cai nela é tratado como instrução (0x20000000) |
+| `flash_end_kib` | natural | 1048576 | Fim exclusivo da região de instruções em KiB (0x40000000) |
 | `write_through` | boolean | falso | Verdadeiro faz todo store ir também à memória e a falha de store não trazer a linha |
 | `write_buffer` | natural de 0 a 16 | 0 | Palavras da fila de escrita entre o core e a memória; exige `write_through`, e 0 não tem fila |
 | `scratch_kib` | natural de 0 a 256 | 0 | Tamanho em KiB da memória interna dentro da janela da SDRAM, uma potência de dois; 0 não tem memória interna |
@@ -90,7 +90,7 @@ $$
 \text{TAG\_BITS} = W - 3 - I
 $$
 
-Aqui $W$ é `window_bits`. Os bits de 31 a $W$ não são guardados. Num pedido ao lado da memória, a cache os reconstrói com os bits de 5 a $W-26$ de `base_flash` (região da FLASH) ou `base_sdram`. Com o tamanho padrão e `window_bits` igual a 26, $I = 8$ (256 linhas) e a tag tem 15 bits; com 27, a janela cobre os 128 MiB da SDRAM da DE2-115 e a tag tem 16 bits. A largura é fixada em geração pelo mapa da plataforma (`D_CACHE_WINDOW_BITS`).
+Aqui $W$ é `window_bits`. Os bits de 31 a $W$ não são guardados. Num pedido ao lado da memória, a cache os reconstrói com os bits de 5 a $W-26$ de `base_flash` (região de instruções) ou `base_sdram`. Com o tamanho padrão e `window_bits` igual a 26, $I = 8$ (256 linhas) e a tag tem 15 bits; com 27, a janela cobre os 128 MiB da SDRAM da DE2-115 e a tag tem 16 bits. A largura é fixada em geração pelo mapa da plataforma (`D_CACHE_WINDOW_BITS`).
 
 A escolha da base, no preenchimento e na escrita de volta, usa o bit mais significativo da tag (o bit de região), para qualquer tamanho.
 
@@ -114,12 +114,12 @@ Em `S_IDLE`, um flush pendente tem prioridade sobre um acesso. Em `S_LOOK`, a de
 | Ordem | Condição | Próximo estado | Efeito |
 | ---: | :--- | :--- | :--- |
 | 1 | `i_bypass` em 1 e `i_wren` em 0 | `S_BY_REQ` | Load de uma palavra direto da memória |
-| 2 | `i_wren` em 1 e (`write_through` ou endereço na FLASH ou `i_bypass` em 1) | `S_WT_REQ` | Store repassado à memória |
+| 2 | `i_wren` em 1 e (`write_through` ou endereço na memória de instruções ou `i_bypass` em 1) | `S_WT_REQ` | Store repassado à memória |
 | 3 | Acerto | `S_DONE` | Load guarda a palavra lida; store marca a linha como suja |
 | 4 | Falha, linha válida e suja | `S_WB_RD` | Escrita de volta e depois preenchimento |
 | 5 | Falha, linha limpa ou inválida | `S_FILL_REQ` | Preenchimento |
 
-O acerto é a validade da linha com a tag lida igual à tag do endereço. A validade e a marca de linha suja são lidas em registradores na mesma borda que a tag, e uma invalidação por região aplicada nessa borda impede o acerto, de modo que a seleção da linha entre todas as linhas da cache não fica no caminho do acerto. Essa seleção é dividida pelo registrador: antes dele sai a posição dentro de cada grupo de linhas, pelos bits baixos do índice, e depois dele sai o grupo, pelos bits altos. Num store que segue a ordem 2 e acerta, as RAMs também recebem a palavra, exceto se o endereço está na FLASH ou se `i_bypass` está em 1. A palavra do store que acerta é escrita nas RAMs no ciclo seguinte ao `S_LOOK`, a partir do endereço, do dado e dos habilita de bytes registrados nesse ciclo, de modo que o acerto, que depende da tag lida, alimenta só registradores e não a habilitação de escrita das RAMs. A escrita termina antes da consulta do acesso seguinte, então o resultado e a latência do acesso não mudam. Um store à FLASH nunca altera a cache, nem num acerto nem numa falha; ele só é repassado à memória, onde o roteador de região o conclui sem efeito.
+O acerto é a validade da linha com a tag lida igual à tag do endereço. A validade e a marca de linha suja são lidas em registradores na mesma borda que a tag, e uma invalidação por região aplicada nessa borda impede o acerto, de modo que a seleção da linha entre todas as linhas da cache não fica no caminho do acerto. Essa seleção é dividida pelo registrador: antes dele sai a posição dentro de cada grupo de linhas, pelos bits baixos do índice, e depois dele sai o grupo, pelos bits altos. Num store que segue a ordem 2 e acerta, as RAMs também recebem a palavra, exceto se o endereço está na memória de instruções ou se `i_bypass` está em 1. A palavra do store que acerta é escrita nas RAMs no ciclo seguinte ao `S_LOOK`, a partir do endereço, do dado e dos habilita de bytes registrados nesse ciclo, de modo que o acerto, que depende da tag lida, alimenta só registradores e não a habilitação de escrita das RAMs. A escrita termina antes da consulta do acesso seguinte, então o resultado e a latência do acesso não mudam. Um store à memória de instruções nunca altera a cache, nem num acerto nem numa falha; ele só é repassado à memória, onde o roteador de região o conclui sem efeito.
 
 Terminado o preenchimento, a máquina volta a `S_IDLE` e refaz a consulta, de modo que o acesso que causou a falha é atendido como acerto. Num store sem `write_through`, isso marca a linha como suja (write-allocate).
 
@@ -164,7 +164,7 @@ $$
 
 em que $i_{primeira}$ é o índice do endereço `i_inval_first`. Uma região com `i_inval_last` menor que `i_inval_first` não tem efeito.
 
-1. Uma linha suja nunca é derrubada. Só a SDRAM tem linhas sujas, e a FLASH nunca é escrita pela cache.
+1. Uma linha suja nunca é derrubada. Só a SDRAM tem linhas sujas, e a memória de instruções nunca é escrita pela cache.
 2. O pedido é registrado e aplicado no ciclo seguinte; nenhuma linha da região acerta a partir do terceiro ciclo depois do pulso.
 3. Um preenchimento em andamento cuja linha cai na região não valida a linha. O acesso que a pediu volta a `S_IDLE`, consulta de novo, falha e traz a linha outra vez, já com o dado novo.
 
@@ -207,13 +207,13 @@ O SoC do repositório Platform liga o `o_ex_ea` do núcleo a `i_addr_nx` e repas
 
 | Instância | Arquivo | Conexão |
 | :--- | :--- | :--- |
-| `inst_dcache` | `src/soc/soc.vhd` do repositório Platform | `write_through` verdadeiro, `i_addr_nx` ligado ao `o_ex_ea` do núcleo, `i_flush` pedido pelo `fence.i`, `i_invalidate` fixo em 1, `i_inval_region` ligado à porta `i_inval_valid` do SoC (região da FLASH regravada) e `i_bypass` pela página sem cache |
+| `inst_dcache` | `src/soc/soc.vhd` do repositório Platform | `write_through` verdadeiro, `i_addr_nx` ligado ao `o_ex_ea` do núcleo, `i_flush` pedido pelo `fence.i`, `i_invalidate` fixo em 1, `i_inval_region` ligado à porta `i_inval_valid` do SoC (região de instruções regravada) e `i_bypass` pela página sem cache |
 | `inst_cache` | `ext_axi_interconnect` do repositório Platform | Lado da memória ligado ao mestre AXI4 (`axi_master_bridge`) por um multiplexador com o acesso direto do core; `i_flush` recebe o pedido do periférico 7 e `i_invalidate` o bit 1 do dado escrito nele; `i_bypass` fica no padrão |
 | `inst_cache` | `src/cache/SoC/sim/sdram_dcache_system.vhd` | Lado da memória ligado a `axi_master_bridge`, `axi_slave_word_bridge` e ao controlador de SDRAM, para simulação |
 
 No interconector, os generics de região ficam nos padrões e apenas `base_sdram` e `write_through` são repassados. Os acessos a periféricos e à última janela de 4 KB da SDRAM não chegam à cache, pois o interconector os desvia. O arranjo completo do caminho está em [dcache_axi.md](../barramento/dcache_axi.md), e a disputa pelo mestre AXI4 entre a cache e o acesso direto do core em [CACHE_MASTER_SHARING.md](../bugs/CACHE_MASTER_SHARING.md).
 
-Para a FLASH, o lado da memória da cache pode passar por um [mem_region_router](mem_region_router.md), que separa SDRAM e FLASH e conclui sem efeito os stores à FLASH. A busca de instruções usa a [icache](icache.md).
+Para as instruções, o lado da memória da cache pode passar por um [mem_region_router](mem_region_router.md), que separa SDRAM e instruções e conclui sem efeito os stores à memória de instruções. A busca de instruções usa a [icache](icache.md).
 
 ## 5. Verificação
 
@@ -223,7 +223,7 @@ Os testes são cocotb em `tests/python/unittests/cache`, registrados em `tests/p
 | :--- | :--- | :--- |
 | `DataCache` | [data_cache.py](../../../tests/python/unittests/cache/data_cache.py) | Escrita e leitura de volta, latência de acerto e de falha, habilita de bytes, estabilidade de `o_ready` e `o_rdata`, evicção com escrita de volta, tráfego aleatório, flush mantendo as linhas válidas; compara a memória do chip com uma cópia em Python |
 | `DataCacheWriteThrough` | [data_cache_write_through.py](../../../tests/python/unittests/cache/data_cache_write_through.py) | Store chega ao chip sem flush, falha de store não traz a linha, acerto atualiza linha e chip, tráfego aleatório |
-| `DataCacheFlash` | [data_cache_flash.py](../../../tests/python/unittests/cache/data_cache_flash.py) | Load da FLASH em cache, store nunca altera a linha da FLASH, regiões sem alias, store à SDRAM ainda atualiza a linha, `i_bypass` em load e store, um pulso de falha por linha |
+| `DataCacheFlash` | [data_cache_flash.py](../../../tests/python/unittests/cache/data_cache_flash.py) | Load de instruções em cache, store nunca altera a linha de instruções, regiões sem alias, store à SDRAM ainda atualiza a linha, `i_bypass` em load e store, um pulso de falha por linha |
 | `DataCacheRegion` | [data_cache_region.py](../../../tests/python/unittests/cache/data_cache_region.py) | Invalidação por região no modo write-back: derruba só a linha da região, região de várias linhas com volta do índice, linha suja do mesmo índice preservada, região do tamanho da cache, região invertida, preenchimento em andamento dentro da região não valida a linha |
 | `DataCacheSmall` | [data_cache_small.py](../../../tests/python/unittests/cache/data_cache_small.py) | `size_bits` igual a 4096 com `write_through`, capacidade de 32 linhas e conflito a 512 bytes; usa apenas endereços da SDRAM |
 | `DataCacheWindow128` | [data_cache_window.py](../../../tests/python/unittests/cache/data_cache_window.py) | `window_bits` igual a 27: o bit 26 faz parte da tag, a remoção grava a linha no próprio endereço e a última linha dos 128 MiB acerta |

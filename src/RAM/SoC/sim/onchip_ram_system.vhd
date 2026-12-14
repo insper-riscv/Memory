@@ -1,5 +1,5 @@
 -- =============================================================================
--- Topo de simulação da RAM interna atrás do contrato de linha
+-- Topo de simulação da memória de dados interna atrás do contrato de linha
 --
 -- O onchip_ram_port sobre o modelo ram_simulation, com a cache de dados na
 -- frente ou não, e o ram_chip no lugar do par adaptador e modelo quando o
@@ -18,7 +18,7 @@ entity onchip_ram_system is
     generic (
         -- Verdadeiro: a dcache fica entre o requisitante e a memória.
         with_cache      : boolean  := false;
-        -- Verdadeiro: o ram_chip faz o papel da memória, no lugar do adaptador e do modelo da RAM.
+        -- Verdadeiro: o ram_chip faz o papel da memória, no lugar do adaptador e do modelo da memória de dados.
         use_chip        : boolean  := false;
         -- Verdadeiro: a cache escreve também na memória a cada store.
         write_through   : boolean  := false;

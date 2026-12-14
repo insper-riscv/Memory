@@ -4,7 +4,7 @@
 -- Memória do carregador de partida, fixo e genérico. É gravada uma vez, na
 -- compilação completa do Quartus, com o init_file "./boot_memory_init.mif", e não tem
 -- acesso pela JTAG: a instância não dá instance_name (sem ENABLE_RUNTIME_MOD), então o In-System Memory
--- Content Editor não a enxerga, e só a FLASH é regravada a cada teste. O tamanho
+-- Content Editor não a enxerga, e só a memória de instruções é regravada a cada teste. O tamanho
 -- precisa concordar com o da BOOT_MEMORY no core e no config.yaml da plataforma (4 KB
 -- são 1024 palavras e 10 bits de endereço).
 -- =============================================================================

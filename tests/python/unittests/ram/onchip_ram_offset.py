@@ -1,7 +1,7 @@
 """O onchip_ram_port com base_kib igual a 8.
 
-A RAM começa 8 KiB dentro da região de 64 MB, então o endereço da RAM é
-o endereço da região menos a base.
+A memória de dados começa 8 KiB dentro da região de 64 MB, então o
+endereço nela é o endereço da região menos a base.
 """
 
 import cocotb

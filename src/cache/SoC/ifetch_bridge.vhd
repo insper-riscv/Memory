@@ -3,7 +3,7 @@
 --
 -- Entrega ao núcleo a instrução do endereço de busca lendo-a direto da
 -- memória externa (o chip de FLASH, pelo roteador de região e pelo
--- árbitro), para a plataforma com FLASH externa e sem cache de instruções.
+-- árbitro), para a plataforma com memória de instruções externa e sem cache de instruções.
 -- Fala com o núcleo o mesmo contrato da icache (i_addr, i_sel, o_ready,
 -- o_data, i_invalidate) e com a memória o mesmo contrato de linha dela
 -- (o pedido fica em o_d_addr, o_d_rden e o_d_line até i_d_ready, que é
@@ -39,7 +39,7 @@
 -- descarta. Stores do núcleo não são observados: só o fence.i torna
 -- código escrito visível à busca.
 --
--- Endereço: o núcleo usa o PC; a região (1 = FLASH, pelos genéricos
+-- Endereço: o núcleo usa o PC; a região (1 = instruções, pelos genéricos
 -- flash_base_kib e flash_end_kib) escolhe a base dos bits 31 até window_bits (base_flash ou
 -- base_sdram) e os bits window_bits-1:0 do PC seguem, como na icache.
 -- ========================================================================
@@ -60,14 +60,14 @@ entity ifetch_bridge is
         -- Bits 31:26 dos endereços da SDRAM (0x40000000), acrescentados do lado da memória; só os bits de 31 até
         -- window_bits entram, os de baixo são da tag.
         base_sdram   : std_logic_vector(5 downto 0) := "010000";
-        -- Bits 31:26 dos endereços da FLASH (0x20000000), acrescentados do lado da memória.
+        -- Bits 31:26 dos endereços de instruções (0x20000000), acrescentados do lado da memória.
         base_flash   : std_logic_vector(5 downto 0) := "001000";
-        -- Base, em KiB, da região da FLASH; o que cai nela é tratado como FLASH (0x20000000 por padrão).
-        -- Origem: o espaço de endereços da região da FLASH que as caches do Memory enxergam, não o mapa
+        -- Base, em KiB, da região de instruções; o que cai nela é tratado como instrução (0x20000000 por padrão).
+        -- Origem: o espaço de endereços da região de instruções que as caches do Memory enxergam, não o mapa
         -- do Core, por isso o padrão difere dos defaults do Core.
         flash_base_kib : natural                      := 524288;
-        -- Fim exclusivo, em KiB, da região da FLASH (0x40000000 por padrão). Origem: o espaço de
-        -- endereços da região da FLASH que as caches do Memory enxergam, não o mapa do Core, por isso o
+        -- Fim exclusivo, em KiB, da região de instruções (0x40000000 por padrão). Origem: o espaço de
+        -- endereços da região de instruções que as caches do Memory enxergam, não o mapa do Core, por isso o
         -- padrão difere dos defaults do Core.
         flash_end_kib  : natural                      := 1048576
     );
@@ -79,7 +79,7 @@ entity ifetch_bridge is
 
         -- Endereço de busca (o PC).
         i_addr       : in    addr_st;
-        -- O endereço de busca pertence à FLASH ou à SDRAM ('1').
+        -- O endereço de busca pertence à região de instruções ou à SDRAM ('1').
         i_sel        : in    std_logic;
         -- A instrução em o_data é a do endereço atual ('1').
         o_ready      : out   std_logic;

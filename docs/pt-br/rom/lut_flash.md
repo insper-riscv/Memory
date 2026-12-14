@@ -2,7 +2,7 @@
 
 🌐 [Português](../../pt-br/rom/lut_flash.md) · [English](../../en/rom/lut_flash.md)
 
-FLASH interna de duas portas que guarda o conteúdo em lógica da FPGA, e não nos blocos de RAM. As portas e o comportamento de leitura são os da [flash](flash.md), então o topo troca uma pela outra sem mudar as ligações.
+Memória de instruções interna de duas portas que guarda o conteúdo em lógica da FPGA, e não nos blocos de RAM. As portas e o comportamento de leitura são os da [flash](flash.md), então o topo troca uma pela outra sem mudar as ligações.
 
 ## 1. Função do componente no SoC
 

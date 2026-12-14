@@ -2,7 +2,7 @@
 
 🌐 [Português](../../pt-br/block_ram/block_ram_asic.md) · [English](../../en/block_ram/block_ram_asic.md)
 
-Version of [block_ram](block_ram.md) for the ASIC target. The entity is the same, so the BOOT_MEMORY, the FLASH and the RAM do not change; the architecture replaces the FPGA megafunction with the memory macros the ASIC flow provides.
+Version of [block_ram](block_ram.md) for the ASIC target. The entity is the same, so the BOOT_MEMORY and the instruction and data memories do not change; the architecture replaces the FPGA megafunction with the memory macros the ASIC flow provides.
 
 ## 1. Choice of macros
 
@@ -13,7 +13,7 @@ Version of [block_ram](block_ram.md) for the ASIC target. The entity is the same
 | `"BIDIR_DUAL_PORT"` | a file | two `rom_1r` with the same content |
 | `"BIDIR_DUAL_PORT"` | `"UNUSED"` | one `sram_2rw` |
 
-A memory with initial content is a mask ROM, and the write inputs are ignored; initial content with byte enables fails at elaboration. In the dual-port ROM each port reads its own copy, so the area of the instruction ROM is twice its content.
+A memory with initial content is a mask ROM, and the write inputs are ignored; initial content with byte enables fails at elaboration. In the dual-port ROM each port reads its own copy, so the area of the instruction memory is twice its content.
 
 The macros are instantiated by `component` and have no architecture in the synthesis list. Synthesis keeps them in the netlist as black boxes, with the generics as parameters.
 

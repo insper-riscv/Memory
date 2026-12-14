@@ -1,4 +1,4 @@
-"""lut_ram de uma porta: a RAM de dados em lógica."""
+"""lut_ram de uma porta: a memória de dados em lógica."""
 
 import cocotb
 

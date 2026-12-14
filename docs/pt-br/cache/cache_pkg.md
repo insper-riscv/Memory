@@ -8,14 +8,14 @@ A linha de uma cache e os registradores `_x` que a carregam usam `XLEN` e `3 * X
 
 ## 1. Função do componente no SoC
 
-Cada bloco que separa a região da FLASH das demais testa o endereço contra a mesma faixa, e as duas caches calculam a largura do índice de linha do mesmo modo. O pacote reúne as duas contas. Ele não guarda estado, vale em elaboração e em síntese e não tem portas.
+Cada bloco que separa a região de instruções das demais testa o endereço contra a mesma faixa, e as duas caches calculam a largura do índice de linha do mesmo modo. O pacote reúne as duas contas. Ele não guarda estado, vale em elaboração e em síntese e não tem portas.
 
 | Bloco | Uso |
 | :--- | :--- |
 | [icache](icache.md) | `in_window` na tag e no preenchimento, `index_bits_of` no tamanho da memória de linhas |
 | [dcache](dcache.md) | `in_window` na tag, na escrita e na leitura de linha, `index_bits_of` no tamanho da memória de linhas |
 | [ifetch_bridge](ifetch_bridge.md) | `in_window` no endereço do pedido à memória |
-| [mem_region_router](mem_region_router.md) | `in_window` na seleção da região da FLASH |
+| [mem_region_router](mem_region_router.md) | `in_window` na seleção da região de instruções |
 
 ## 2. Interface
 
@@ -32,7 +32,7 @@ O pacote não tem generics nem portas. Cada função é pura e recebe os parâme
 
 $$ \text{in\_window} = \begin{cases} \texttt{'1'} & 1024 \cdot \text{base\_kib} \le \text{addr} < 1024 \cdot \text{end\_kib} \\ \texttt{'0'} & \text{caso contrário} \end{cases} $$
 
-Com `base_kib` igual a `end_kib` a região é vazia e o resultado é sempre `'0'`. Os padrões das caches são `base_kib` 524288 e `end_kib` 1048576, a região da FLASH de `0x20000000` a `0x3FFFFFFF`.
+Com `base_kib` igual a `end_kib` a região é vazia e o resultado é sempre `'0'`. Os padrões das caches são `base_kib` 524288 e `end_kib` 1048576, a região de instruções de `0x20000000` a `0x3FFFFFFF`.
 
 ### 2.2. Função `index_bits_of`
 

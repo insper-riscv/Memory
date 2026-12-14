@@ -2,13 +2,13 @@
 -- Roteador de região dos pedidos de uma cache
 --
 -- Leva o pedido de um mestre (o lado da memória de uma cache) para a SDRAM ou para
--- a FLASH conforme o endereço esteja na região da FLASH, [flash_base_kib, flash_end_kib), e devolve o ready e o dado da
--- região escolhida. O contrato é o da ponte da SDRAM: o pedido fica no barramento
+-- a memória de instruções conforme o endereço esteja na região de instruções, [flash_base_kib, flash_end_kib), e
+-- devolve o ready e o dado da região escolhida. O contrato é o da ponte da SDRAM: o pedido fica no barramento
 -- até ready, ready é um nível que só cai com advance, e o dado lido só muda no
 -- pedido seguinte. A escolha é combinacional sobre o endereço, que o mestre
 -- mantém estável durante o pedido.
 --
--- Dois pedidos à FLASH não chegam ao chip. Um store (i_wren) é concluído aqui, sem
+-- Dois pedidos à memória de instruções não chegam ao chip. Um store (i_wren) é concluído aqui, sem
 -- efeito, como num chip protegido contra escrita; e uma leitura fora da janela de 1 MB
 -- (a partir de flash_base_kib + flash_window_kib) devolve zero. Nos dois casos ready
 -- sobe um clock depois do pedido e fica em nível até advance. O mestre baixa o
@@ -32,12 +32,12 @@ use work.cache_pkg.all;
 
 entity mem_region_router is
     generic (
-        -- Base, em KiB, da região da FLASH (0x20000000 por padrão). Origem: o espaço de endereços da
-        -- região da FLASH que as caches do Memory enxergam, não o mapa do Core, por isso o padrão
+        -- Base, em KiB, da região de instruções (0x20000000 por padrão). Origem: o espaço de endereços da
+        -- região de instruções que as caches do Memory enxergam, não o mapa do Core, por isso o padrão
         -- difere dos defaults do Core.
         flash_base_kib   : natural := 524288;
-        -- Fim exclusivo, em KiB, da região da FLASH (0x40000000 por padrão). Origem: o espaço de
-        -- endereços da região da FLASH que as caches do Memory enxergam, não o mapa do Core, por isso o
+        -- Fim exclusivo, em KiB, da região de instruções (0x40000000 por padrão). Origem: o espaço de
+        -- endereços da região de instruções que as caches do Memory enxergam, não o mapa do Core, por isso o
         -- padrão difere dos defaults do Core.
         flash_end_kib    : natural := 1048576;
         -- Tamanho, em KiB, da janela que o chip da FLASH atende a partir da base; a leitura além dela devolve zero.
@@ -97,30 +97,30 @@ entity mem_region_router is
         -- SDRAM: palavras 1 a 3 da linha lida.
         i_s_rdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0');
 
-        -- FLASH: endereço do pedido.
+        -- Instruções: endereço do pedido.
         o_f_addr    : out   addr_st;
-        -- FLASH: pedido de leitura ('1' só para leituras da FLASH dentro da janela).
+        -- Instruções: pedido de leitura ('1' só para leituras de instruções dentro da janela).
         o_f_rden    : out   std_logic;
-        -- FLASH: pedido de linha.
+        -- Instruções: pedido de linha.
         o_f_line    : out   std_logic;
-        -- FLASH: o pedido foi consumido (só para endereços da FLASH).
+        -- Instruções: o pedido foi consumido (só para endereços de instruções).
         o_f_advance : out   std_logic;
-        -- FLASH: pedido concluído.
+        -- Instruções: pedido concluído.
         i_f_ready   : in    std_logic;
-        -- FLASH: palavra lida.
+        -- Instruções: palavra lida.
         i_f_rdata   : in    word_st;
-        -- FLASH: palavras 1 a 3 da linha lida.
+        -- Instruções: palavras 1 a 3 da linha lida.
         i_f_rdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0) := (others => '0')
     );
 end entity mem_region_router;
 
 architecture rtl of mem_region_router is
 
-    -- O pedido é da FLASH.
+    -- O pedido é da memória de instruções.
     signal is_flash    : std_logic;
     -- O endereço está além da janela que o chip da FLASH atende.
     signal beyond      : std_logic;
-    -- O pedido da FLASH é concluído aqui (store ou leitura fora da janela).
+    -- O pedido de instruções é concluído aqui (store ou leitura fora da janela).
     signal is_local    : std_logic;
     -- O pedido local já foi visto, ready sobe e fica até advance.
     signal local_ready : std_logic := '0';
@@ -179,7 +179,7 @@ begin
     -- O dado lido segue a região do último pedido concluído, guardada na borda em que o chip troca o dado.
 
     gen_hold : if hold_rdata generate
-        -- O dado lido que o mestre vê vem da FLASH.
+        -- O dado lido que o mestre vê vem da memória de instruções.
         signal held_flash : std_logic := '0';
         -- O dado lido que o mestre vê é zero (o último pedido concluído foi local).
         signal held_local : std_logic := '0';

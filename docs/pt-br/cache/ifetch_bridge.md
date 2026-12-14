@@ -2,7 +2,7 @@
 
 ## 1. Função do componente no SoC
 
-A ponte de busca entrega ao núcleo a instrução do endereço de busca lendo-a diretamente da memória externa, para a plataforma com FLASH externa e sem cache de instruções. Ela ocupa o lugar da [icache](icache.md) com o mesmo contrato no lado do núcleo e o mesmo contrato de linha no lado da memória, então a troca de uma pela outra não altera quem as liga.
+A ponte de busca entrega ao núcleo a instrução do endereço de busca lendo-a diretamente da memória externa, para a plataforma com memória de instruções externa e sem cache de instruções. Ela ocupa o lugar da [icache](icache.md) com o mesmo contrato no lado do núcleo e o mesmo contrato de linha no lado da memória, então a troca de uma pela outra não altera quem as liga.
 
 Ela não é uma cache. Não há RAM de dados, vetor de tags, bit de validade por linha nem reaproveitamento por índice. Existe um único registrador de busca, que guarda a palavra pedida (ou a linha de quatro palavras que a contém, conforme o genérico `fetch_line`) e o endereço a que pertence.
 
@@ -10,7 +10,7 @@ Ela não é uma cache. Não há RAM de dados, vetor de tags, bit de validade por
 | :--- | :--- |
 | Armazenamento | Um registrador de busca, de uma palavra ou de uma linha de quatro palavras |
 | Atende | Só o endereço de busca corrente, parado ou andando dentro da mesma linha |
-| Regiões atendidas | SDRAM e FLASH, a base de cada uma acrescentada do lado da memória |
+| Regiões atendidas | SDRAM e instruções, a base de cada uma acrescentada do lado da memória |
 | Clock | Um só, o do núcleo |
 | Pedido à memória | Palavra ou linha, com o contrato de linha da [icache](icache.md) |
 
@@ -25,9 +25,9 @@ O primeiro endereço fora do registrador, inclusive o alvo de um desvio, dispara
 | `fetch_line` | boolean | `true` | Pede a linha de quatro palavras que contém o endereço (`true`) ou só a palavra dele (`false`) |
 | `window_bits` | natural de 26 a 29 | 26 | Largura da janela de endereços: $2^{\texttt{window\_bits}}$ bytes (26 é 64 MiB, 27 é 128 MiB). O pedido leva os bits do endereço abaixo dela |
 | `base_sdram` | vetor de 6 bits | `010000` | Bits 31 a 26 dos endereços da SDRAM no lado da memória (0x40000000); entram só os bits de 31 até `window_bits` |
-| `base_flash` | vetor de 6 bits | `001000` | Bits 31 a 26 dos endereços da FLASH no lado da memória (0x20000000); entram só os bits de 31 até `window_bits` |
-| `flash_base_kib` | natural | 524288 | Base da região da FLASH em KiB; o que cai nela é tratado como FLASH |
-| `flash_end_kib` | natural | 1048576 | Fim exclusivo da região da FLASH em KiB |
+| `base_flash` | vetor de 6 bits | `001000` | Bits 31 a 26 dos endereços de instruções no lado da memória (0x20000000); entram só os bits de 31 até `window_bits` |
+| `flash_base_kib` | natural | 524288 | Base da região de instruções em KiB; o que cai nela é tratado como instrução |
+| `flash_end_kib` | natural | 1048576 | Fim exclusivo da região de instruções em KiB |
 
 ### 2.2. Portas
 
@@ -36,7 +36,7 @@ O primeiro endereço fora do registrador, inclusive o alvo de um desvio, dispara
 | `i_clk` | entrada | 1 | Clock do núcleo; o do registrador de busca e da máquina de estados |
 | `i_rst` | entrada | 1 | Reset, ativo em 1; descarta o registrador de busca |
 | `i_addr` | entrada | 32 | Endereço de busca (o PC) |
-| `i_sel` | entrada | 1 | O endereço de busca pertence à SDRAM ou à FLASH |
+| `i_sel` | entrada | 1 | O endereço de busca pertence à SDRAM ou à região de instruções |
 | `o_ready` | saída | 1 | A instrução em `o_data` é a do endereço atual |
 | `o_data` | saída | 32 | Instrução buscada |
 | `i_invalidate` | entrada | 1 | Pulso que descarta o registrador de busca (padrão 0) |
@@ -106,7 +106,7 @@ Um pulso em `i_invalidate` descarta o registrador no mesmo ciclo. Se há um pedi
 
 | Instância | Arquivo | Conexão |
 | :--- | :--- | :--- |
-| `inst_bridge` | `src/cache/SoC/sim/flash_path_system.vhd` (generic `use_bridge` verdadeiro) | `i_clk` no clock do núcleo; lado da memória ligado a um [mem_region_router](mem_region_router.md), cuja saída da FLASH vai ao mestre A do [flash_arbiter](flash_arbiter.md) |
+| `inst_bridge` | `src/cache/SoC/sim/flash_path_system.vhd` (generic `use_bridge` verdadeiro) | `i_clk` no clock do núcleo; lado da memória ligado a um [mem_region_router](mem_region_router.md), cuja saída de instruções vai ao mestre A do [flash_arbiter](flash_arbiter.md) |
 
 O pedido da ponte é de leitura, de palavra ou de linha. No sistema de simulação, a saída da SDRAM do roteador da ponte não tem escravo.
 
@@ -118,7 +118,7 @@ Os testes são cocotb em `tests/python/unittests/cache`, registrados em `tests/p
 | :--- | :--- | :--- |
 | `IfetchBridge` | [ifetch_bridge.py](../../../tests/python/unittests/cache/ifetch_bridge.py) | Falta seguida de palavras da linha sem espera, código sequencial entre linhas, `o_ready` cai com o endereço, endereço parado sem novo pedido, desvios, base da região no pedido, endereço não selecionado, invalidação e invalidação durante um pedido, desvio durante um pedido, um pulso de falta por pedido, reset |
 | `IfetchBridgeWord` | [ifetch_bridge_word.py](../../../tests/python/unittests/cache/ifetch_bridge_word.py) | `fetch_line` falso, um pedido de palavra por instrução, palavra parada sem novo pedido |
-| `IfetchPath` | [ifetch_path.py](../../../tests/python/unittests/cache/ifetch_path.py) | Busca da FLASH de ponta a ponta com a ponte, dois roteadores, o árbitro e o chip de 24 bordas, bordas por instrução, desvios, espera com `o_ready` baixo, `fence.i` e `fence.i` durante a espera, o mestre de dados compartilhando o chip, endereço da SDRAM fora do chip |
+| `IfetchPath` | [ifetch_path.py](../../../tests/python/unittests/cache/ifetch_path.py) | Busca de instruções de ponta a ponta com a ponte, dois roteadores, o árbitro e o chip de 24 bordas, bordas por instrução, desvios, espera com `o_ready` baixo, `fence.i` e `fence.i` durante a espera, o mestre de dados compartilhando o chip, endereço da SDRAM fora do chip |
 | `IfetchPathWord` | [ifetch_path_word.py](../../../tests/python/unittests/cache/ifetch_path_word.py) | O mesmo caminho com `fetch_line` falso e as bordas por instrução |
 
 ---

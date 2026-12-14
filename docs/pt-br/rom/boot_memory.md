@@ -4,7 +4,7 @@ IP interno de ROM de uma porta que guarda o programa de inicialização do SoC (
 
 ## 1. Função do componente no SoC
 
-A BOOT_MEMORY ocupa o início do espaço de endereços (`0x00000000` até `0x00000FFF` no mapa padrão, ver [02-barramento-e-memoria.md](https://github.com/insper-riscv/Core/blob/main/docs/pt-br/contracts/02-barramento-e-memoria.md)) e entrega ao estágio de busca a instrução do PC quando ele aponta para essa faixa. O conteúdo vem do arquivo de inicialização gravado na compilação completa do Quartus; segundo o cabeçalho do VHDL, nenhum teste o regrava por JTAG, ao contrário da FLASH ([flash](flash.md)). A BOOT_MEMORY não passa pela cache de instruções.
+A BOOT_MEMORY ocupa o início do espaço de endereços (`0x00000000` até `0x00000FFF` no mapa padrão, ver [02-barramento-e-memoria.md](https://github.com/insper-riscv/Core/blob/main/docs/pt-br/contracts/02-barramento-e-memoria.md)) e entrega ao estágio de busca a instrução do PC quando ele aponta para essa faixa. O conteúdo vem do arquivo de inicialização gravado na compilação completa do Quartus; segundo o cabeçalho do VHDL, nenhum teste o regrava por JTAG, ao contrário da memória de instruções ([flash](flash.md)). A BOOT_MEMORY não passa pela cache de instruções.
 
 ## 2. Interface
 

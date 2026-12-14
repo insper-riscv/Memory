@@ -25,7 +25,7 @@ Clocks of the core (30 ns) on the SDRAM platform, from the request to the advanc
 | Read of the window that skips the cache | 8 | 13 |
 
 Time of whole programs, in ticks of the base clock without the 20 000 of the SDRAM power-up, against
-the same program with the internal RAM:
+the same program with the internal data memory:
 
 | Programs | Direct bridge | Cache, AXI4-Lite (lines as four words) | Cache, AXI4 (lines as bursts) |
 | :--- | ---: | ---: | ---: |

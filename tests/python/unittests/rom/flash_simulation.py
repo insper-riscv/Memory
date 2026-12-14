@@ -1,6 +1,6 @@
 """flash_simulation.
 
-O modelo de duas portas da FLASH interna, isolado: as duas portas leem
+O modelo de duas portas das instruções, isolado: as duas portas leem
 com latência de um clock, só a porta B escreve e o conteúdo parte do
 arquivo do generic.
 

@@ -1,8 +1,8 @@
 """O ram_chip com base_kib igual a 8.
 
 O chip começa 8 KiB dentro da região de 64 MB, então o endereço do chip
-é o endereço da região menos a base. Uma RAM fora do início da região
-ainda cabe na janela.
+é o endereço da região menos a base. Uma memória fora do início da
+região ainda cabe na janela.
 """
 
 import cocotb

@@ -4,7 +4,7 @@ Controlador de SRAM assíncrona de 16 bits atrás do contrato de dados do [ram_c
 
 ## 1. Função do componente no SoC
 
-O controlador é o backend `dispositivo/sram` da região RAM. Ele atende o SoC com o contrato de dados do `ram_chip` (pedido de uma palavra ou de uma linha de quatro palavras, habilita de bytes na escrita, endereço fora da janela lê zero) e comanda os pinos de uma SRAM de 1M x 16, como a IS61WV102416BLL-10 da DE2-115: 20 bits de endereço de palavra de 16 bits, `CE#`, `OE#`, `WE#`, `LB#` e `UB#`. Uma palavra de 32 bits são dois acessos de meia palavra, e uma linha são oito. O controlador tem uma só porta, e o árbitro à frente dele reparte os mestres.
+O controlador é o backend `dispositivo/sram` da região de dados. Ele atende o SoC com o contrato de dados do `ram_chip` (pedido de uma palavra ou de uma linha de quatro palavras, habilita de bytes na escrita, endereço fora da janela lê zero) e comanda os pinos de uma SRAM de 1M x 16, como a IS61WV102416BLL-10 da DE2-115: 20 bits de endereço de palavra de 16 bits, `CE#`, `OE#`, `WE#`, `LB#` e `UB#`. Uma palavra de 32 bits são dois acessos de meia palavra, e uma linha são oito. O controlador tem uma só porta, e o árbitro à frente dele reparte os mestres.
 
 ## 2. Interface
 

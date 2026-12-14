@@ -2,11 +2,11 @@
 
 ## 1. Role of the component in the SoC
 
-The region router takes the request of a master (the memory side of a cache) and forwards it to the SDRAM or to the FLASH depending on whether the address is in the FLASH region. It returns to the master the `ready` and the data of the chosen region. The choice is combinational on the address, which the master keeps stable during the request.
+The region router takes the request of a master (the memory side of a cache) and forwards it to the SDRAM or to the instruction memory depending on whether the address is in the instruction region. It returns to the master the `ready` and the data of the chosen region. The choice is combinational on the address, which the master keeps stable during the request.
 
-Two kinds of FLASH request never reach the chip and are completed inside the router.
+Two kinds of instruction memory request never reach the chip and are completed inside the router.
 
-| FLASH request | Router answer |
+| Instruction memory request | Router answer |
 | :--- | :--- |
 | Write | Completed with no effect, as on a write-protected chip |
 | Read of an address beyond the window the chip serves | Completed with zeros in the four words |
@@ -17,8 +17,8 @@ Two kinds of FLASH request never reach the chip and are completed inside the rou
 
 | Generic | Type | Default | Meaning |
 | :--- | :--- | :--- | :--- |
-| `flash_base_kib` | natural | 524288 | Base of the FLASH region in KiB (0x20000000) |
-| `flash_end_kib` | natural | 1048576 | Exclusive end of the FLASH region in KiB (0x40000000) |
+| `flash_base_kib` | natural | 524288 | Base of the instruction region in KiB (0x20000000) |
+| `flash_end_kib` | natural | 1048576 | Exclusive end of the instruction region in KiB (0x40000000) |
 | `flash_window_kib` | natural | 1024 | Size in KiB of the window the chip serves from the base; a read beyond it returns zero |
 | `hold_rdata` | boolean | false | The data read follows the region of the last completed request, not the current address (a master without a data cache, see section 3.4) |
 
@@ -47,28 +47,28 @@ Two kinds of FLASH request never reach the chip and are completed inside the rou
 | `o_s_addr` | output | 32 | Request address (equal to `i_addr`) |
 | `o_s_wdata` | output | 32 | Write data |
 | `o_s_byteena` | output | 4 | Write byte enables |
-| `o_s_rden` | output | 1 | Read, at 1 only for addresses outside the FLASH region |
-| `o_s_wren` | output | 1 | Write, at 1 only for addresses outside the FLASH region |
+| `o_s_rden` | output | 1 | Read, at 1 only for addresses outside the instruction region |
+| `o_s_wren` | output | 1 | Write, at 1 only for addresses outside the instruction region |
 | `o_s_line` | output | 1 | Line request (equal to `i_line`) |
 | `o_s_wdata_x` | output | 96 | Words 1 to 3 of the line write data |
-| `o_s_advance` | output | 1 | `i_advance` only for addresses outside the FLASH region |
+| `o_s_advance` | output | 1 | `i_advance` only for addresses outside the instruction region |
 | `i_s_ready` | input | 1 | Request completed |
 | `i_s_rdata` | input | 32 | Word read |
 | `i_s_rdata_x` | input | 96 | Words 1 to 3 of the line read (default zeros) |
 
-### 2.4. FLASH ports
+### 2.4. Instruction memory ports
 
 | Port | Direction | Width | Meaning |
 | :--- | :--- | ---: | :--- |
 | `o_f_addr` | output | 32 | Request address (equal to `i_addr`) |
-| `o_f_rden` | output | 1 | Read, at 1 only for FLASH reads inside the window |
+| `o_f_rden` | output | 1 | Read, at 1 only for instruction reads inside the window |
 | `o_f_line` | output | 1 | Line request (equal to `i_line`) |
-| `o_f_advance` | output | 1 | `i_advance` only for FLASH requests that reach the chip |
+| `o_f_advance` | output | 1 | `i_advance` only for instruction requests that reach the chip |
 | `i_f_ready` | input | 1 | Request completed |
 | `i_f_rdata` | input | 32 | Word read |
 | `i_f_rdata_x` | input | 96 | Words 1 to 3 of the line read (default zeros) |
 
-The FLASH port has no write and no write data, because no write request reaches the chip.
+The instruction port has no write and no write data, because no write request reaches the chip.
 
 ## 3. Behavior
 
@@ -91,7 +91,7 @@ $$
 | Condition | Request destination | `o_ready` | `o_rdata` and `o_rdata_x` |
 | :--- | :--- | :--- | :--- |
 | `local` | None, completed in the router | Local-request register | Zeros |
-| `flash` and not `local` | FLASH | `i_f_ready` | FLASH data |
+| `flash` and not `local` | Instructions | `i_f_ready` | Instruction data |
 | not `flash` | SDRAM | `i_s_ready` | SDRAM data |
 
 The request addresses and write data go to both outputs unconditionally, but only the chosen output receives the read request, the write request and `i_advance`.
@@ -102,7 +102,7 @@ When `local` holds and the local-request register is 0, it goes to 1 on the next
 
 ### 3.3. Master contract
 
-The request stays on the bus until `o_ready`, which is a level and falls only with `i_advance`. The data read changes only in the next request. For the outputs that do not go through the register (SDRAM and FLASH), the router adds no cycles, because `o_ready`, `o_rdata` and `o_rdata_x` are combinational on the slave answers.
+The request stays on the bus until `o_ready`, which is a level and falls only with `i_advance`. The data read changes only in the next request. For the outputs that do not go through the register (SDRAM and instructions), the router adds no cycles, because `o_ready`, `o_rdata` and `o_rdata_x` are combinational on the slave answers.
 
 For a read-only cache, `i_wren` stays at 0 and the store case does not occur.
 
@@ -120,10 +120,10 @@ On the edge in which `completes` holds, the `flash` and `local` registers take t
 
 | Instance | File | Connection |
 | :--- | :--- | :--- |
-| `inst_router_i` | `src/cache/SoC/sim/flash_path_system.vhd` | Master wired to the memory side of the [icache](icache.md), with `i_wren` at 0; FLASH output wired to master A of the [flash_arbiter](flash_arbiter.md); SDRAM output without a slave |
-| `inst_router_b` | `src/cache/SoC/sim/flash_path_system.vhd` | Master wired to port B of the system, which stands for the memory side of a data cache; FLASH output wired to master B of the arbiter; SDRAM output without a slave |
+| `inst_router_i` | `src/cache/SoC/sim/flash_path_system.vhd` | Master wired to the memory side of the [icache](icache.md), with `i_wren` at 0; instruction output wired to master A of the [flash_arbiter](flash_arbiter.md); SDRAM output without a slave |
+| `inst_router_b` | `src/cache/SoC/sim/flash_path_system.vhd` | Master wired to port B of the system, which stands for the memory side of a data cache; instruction output wired to master B of the arbiter; SDRAM output without a slave |
 
-The memory side of the [dcache](dcache.md) uses the same request and answer convention. A FLASH store forwarded by the dcache is the case in which the router completes it with no effect. No instance in the repository wires the dcache to this router. The SoC of the Platform repository (`src/soc/soc.vhd`) wires the data path to this router, through the dcache when there is a data cache and straight from the core, with `hold_rdata` set to `true`, when there is none.
+The memory side of the [dcache](dcache.md) uses the same request and answer convention. A store to the instruction memory forwarded by the dcache is the case in which the router completes it with no effect. No instance in the repository wires the dcache to this router. The SoC of the Platform repository (`src/soc/soc.vhd`) wires the data path to this router, through the dcache when there is a data cache and straight from the core, with `hold_rdata` set to `true`, when there is none.
 
 ## 5. Verification
 
@@ -131,11 +131,11 @@ The tests are cocotb tests in `tests/python/unittests/cache`, registered in `tes
 
 | `tests.json` entry | Test module | What it covers |
 | :--- | :--- | :--- |
-| `MemRegionRouter` | [mem_region_router.py](../../../tests/python/unittests/cache/mem_region_router.py) | Line read to the SDRAM and to the FLASH, FLASH store absorbed, read outside the window returns zero, SDRAM store passed through, mixed sequence |
-| `MemRegionRouterLow` | [mem_region_router_low.py](../../../tests/python/unittests/cache/mem_region_router_low.py) | Generics `flash_base_kib` equal to 2, `flash_end_kib` equal to 32 and `flash_window_kib` equal to 30; a read inside the region reaches the ROM, region edges, ROM store absorbed and SDRAM store passed through |
-| `MemRegionRouterHold` | [mem_region_router_hold.py](../../../tests/python/unittests/cache/mem_region_router_hold.py) | Generic `hold_rdata` set to `true`; the FLASH word and the SDRAM word stay after the address changes, and an absorbed store leaves zero |
-| `MemRegionRouterWindow16`, `MemRegionRouterWindow32` and `MemRegionRouterWindow48` | [mem_region_router_window.py](../../../tests/python/unittests/cache/mem_region_router_window.py) | FLASH of 16, 32 and 48 MiB from 4 KiB, with `flash_window_kib` equal to the size of the region; a read at the first line, above 1 MiB, in the middle and at the last line reaches the chip, the edges of the region go to the SDRAM or to the FLASH by side, and a high store to the FLASH is absorbed |
-| `FlashPath` | [flash_path.py](../../../tests/python/unittests/cache/flash_path.py) | Two routers, the icache, the arbiter and the chip together; a FLASH store never reaches the chip, a read beyond the window returns zero without touching the chip, SDRAM requests do not touch the FLASH path |
+| `MemRegionRouter` | [mem_region_router.py](../../../tests/python/unittests/cache/mem_region_router.py) | Line read to the SDRAM and to the instruction memory, instruction memory store absorbed, read outside the window returns zero, SDRAM store passed through, mixed sequence |
+| `MemRegionRouterLow` | [mem_region_router_low.py](../../../tests/python/unittests/cache/mem_region_router_low.py) | Generics `flash_base_kib` equal to 2, `flash_end_kib` equal to 32 and `flash_window_kib` equal to 30; a read inside the region reaches the instruction memory, region edges, instruction memory store absorbed and SDRAM store passed through |
+| `MemRegionRouterHold` | [mem_region_router_hold.py](../../../tests/python/unittests/cache/mem_region_router_hold.py) | Generic `hold_rdata` set to `true`; the instruction word and the SDRAM word stay after the address changes, and an absorbed store leaves zero |
+| `MemRegionRouterWindow16`, `MemRegionRouterWindow32` and `MemRegionRouterWindow48` | [mem_region_router_window.py](../../../tests/python/unittests/cache/mem_region_router_window.py) | Instruction memory of 16, 32 and 48 MiB from 4 KiB, with `flash_window_kib` equal to the size of the region; a read at the first line, above 1 MiB, in the middle and at the last line reaches the chip, the edges of the region go to the SDRAM or to the instruction memory by side, and a high store to the instruction memory is absorbed |
+| `FlashPath` | [flash_path.py](../../../tests/python/unittests/cache/flash_path.py) | Two routers, the icache, the arbiter and the chip together; an instruction memory store never reaches the chip, a read beyond the window returns zero without touching the chip, SDRAM requests do not touch the instruction path |
 
 ---
 

@@ -1,8 +1,8 @@
 """flash_loader.
 
 O carregador isolado, sem a porta JTAG: o testbench alterna a linha de
-comando como o flash_jtag_core faz e faz o papel da porta B da FLASH
-com uma cópia da memória em Python.
+comando como o flash_jtag_core faz e faz o papel da porta B das
+instruções com uma cópia da memória em Python.
 
 """
 
@@ -26,7 +26,7 @@ DONE_CLOCKS = 20  # Clocks que o carregador pode levar para responder.
 
 @dataclass(eq=False)
 class Flash:
-    """Porta B da FLASH: leitura registrada e escrita com passagem.
+    """Porta B de instruções: leitura registrada e escrita com passagem.
 
     Começa com uma memória que guarda uma palavra conhecida por índice.
     """
@@ -42,7 +42,7 @@ class Flash:
     )
 
     async def run(self, dut: Dut) -> None:
-        """Amostra a porta a cada borda, como a FLASH faz."""
+        """Amostra a porta a cada borda, como essa memória faz."""
         while True:
             await RisingEdge(dut.i_clk)
             addr = int(dut.o_address_b.value)
@@ -56,7 +56,7 @@ class Flash:
 
 
 async def start(dut: Dut) -> Flash:
-    """Inicia o clock e a FLASH e reinicia o carregador."""
+    """Inicia o clock e a memória e reinicia o carregador."""
     flash = Flash()
     dut.i_rst.value = 1
     dut.i_cmd_tog.value = 0

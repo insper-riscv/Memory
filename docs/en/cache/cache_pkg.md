@@ -8,14 +8,14 @@ The line of a cache and the `_x` registers that carry it use `XLEN` and `3 * XLE
 
 ## 1. Role of the component in the SoC
 
-Every block that separates the FLASH region from the others tests the address against the same range, and the two caches compute the width of the line index the same way. The package gathers the two computations. It keeps no state, holds in elaboration and in synthesis and has no ports.
+Every block that separates the instruction region from the others tests the address against the same range, and the two caches compute the width of the line index the same way. The package gathers the two computations. It keeps no state, holds in elaboration and in synthesis and has no ports.
 
 | Block | Use |
 | :--- | :--- |
 | [icache](icache.md) | `in_window` on the tag and on the fill, `index_bits_of` on the size of the line memory |
 | [dcache](dcache.md) | `in_window` on the tag, on the write and on the line read, `index_bits_of` on the size of the line memory |
 | [ifetch_bridge](ifetch_bridge.md) | `in_window` on the address of the memory request |
-| [mem_region_router](mem_region_router.md) | `in_window` on the selection of the FLASH region |
+| [mem_region_router](mem_region_router.md) | `in_window` on the selection of the instruction region |
 
 ## 2. Interface
 
@@ -32,7 +32,7 @@ The package has no generics or ports. Each function is pure and takes the parame
 
 $$ \text{in\_window} = \begin{cases} \texttt{'1'} & 1024 \cdot \text{base\_kib} \le \text{addr} < 1024 \cdot \text{end\_kib} \\ \texttt{'0'} & \text{otherwise} \end{cases} $$
 
-When `base_kib` equals `end_kib` the region is empty and the result is always `'0'`. The defaults of the caches are `base_kib` 524288 and `end_kib` 1048576, the FLASH region from `0x20000000` to `0x3FFFFFFF`.
+When `base_kib` equals `end_kib` the region is empty and the result is always `'0'`. The defaults of the caches are `base_kib` 524288 and `end_kib` 1048576, the instruction region from `0x20000000` to `0x3FFFFFFF`.
 
 ### 2.2. Function `index_bits_of`
 

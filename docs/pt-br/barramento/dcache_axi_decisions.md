@@ -24,7 +24,7 @@ Clocks do core (30 ns) na plataforma da SDRAM, do pedido até o avanço do pipel
 | Escrita | 6 | 16,4 (write-through) |
 | Leitura da janela que pula a cache | 8 | 13 |
 
-Tempo de programas inteiros, em ticks do clock base sem os 20 000 da energização da SDRAM, contra o mesmo programa com a RAM interna:
+Tempo de programas inteiros, em ticks do clock base sem os 20 000 da energização da SDRAM, contra o mesmo programa com a memória de dados interna:
 
 | Programas | Ponte direta | Cache, AXI4-Lite (linhas como quatro palavras) | Cache, AXI4 (linhas como rajadas) |
 | :--- | ---: | ---: | ---: |

@@ -94,7 +94,8 @@ module props (input clk);
   initial assume (V == Mw);
   // os endereços do núcleo ficam na mesma janela (2**WIN bytes, 64 MiB por padrão) do endereço vigiado
   always @* assume (addr[31:WIN] == wa[31:WIN]);
-  // fora da região da flash: um store na região da flash é um comando à flash, vai à memória de baixo e não ao cache
+  // fora da região de instruções: um store na região de instruções é um comando ao chip de FLASH, vai à memória de
+  // baixo e não ao cache
   always @* assume (!in_flash(wa));
   always @* assume (!(rden && wren));
   always @* assume (!bypass);

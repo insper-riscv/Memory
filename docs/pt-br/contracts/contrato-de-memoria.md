@@ -68,7 +68,7 @@ O clock é um pino separado, e o bloco só enxerga a borda que recebe. Há dois 
 
 | Caso | Quando acontece | O que fazer |
 | :--- | :--- | :--- |
-| Mesmo clock do core | Os blocos internos da placa, como o `BOOT_MEMORY` (ligado ao clock `pll_clk_if`) e o armazenamento da FLASH (ligado ao `pll_clk_idexmem`), ambos clocks de 50 MHz do core | Ligar direto, sem sincronização |
+| Mesmo clock do core | Os blocos internos da placa, como o `BOOT_MEMORY` (ligado ao clock `pll_clk_if`) e o armazenamento das instruções (ligado ao `pll_clk_idexmem`), ambos clocks de 50 MHz do core | Ligar direto, sem sincronização |
 | Clock diferente | O controlador da SDRAM e a porta de depuração, a 142,857 MHz, enquanto o core roda a 50 MHz | Cruzar o domínio por um pedido que inverte um sinal (`req_tog`) e uma resposta que inverte outro (`ack_tog`), cada um lido por dois flip-flops de sincronização, com endereço, dado e máscara estáveis da inversão do pedido até a resposta |
 
 O cruzamento por inversão é o que a ponte [sdram_cpu_bridge](../ram/sdram_cpu_bridge.md) e o árbitro [sdram_arbiter](../ram/sdram_arbiter.md) usam. Um bloco nunca deve receber `i_re`, `i_we` ou `i_addr` de um domínio de clock que não seja o seu sem passar por essa sincronização.
@@ -91,7 +91,7 @@ Há três arranjos de portas, e o repositório usa dois deles.
 
 | Arranjo | Portas | Onde aparece |
 | :--- | :--- | :--- |
-| Duas leituras | As duas só leem | O `rom_simulation` lê o mesmo vetor por duas portas, cada uma com o seu clock. O Core usa a segunda para ler constantes da FLASH no estágio MEM (`o_flash_addr2` e `o_flash_rden2`) enquanto o estágio IF busca instruções |
+| Duas leituras | As duas só leem | O `rom_simulation` lê o mesmo vetor por duas portas, cada uma com o seu clock. O Core usa a segunda para ler constantes da memória de instruções no estágio MEM (`o_flash_addr2` e `o_flash_rden2`) enquanto o estágio IF busca instruções |
 | Uma leitura e escrita e uma só leitura | A porta 1 lê e escreve, e a porta 2 só lê | O `ram_chip` tem a porta de dados do core, a porta de instruções (`i_ins_*`) e a porta de depuração por palavra (`i_dbg_word_addr`), as duas primeiras com `o_ready` e avanço. O [flash](../rom/flash.md) lê pela porta A, e lê e escreve pela porta B |
 | Duas de leitura e escrita | As duas leem e escrevem | Nenhum bloco do repositório |
 
@@ -112,7 +112,7 @@ Dois agentes que precisam do mesmo dispositivo têm três soluções.
 | Duas cópias de porta única | Dois acessos simultâneos e regravação pelo editor de conteúdo em sistema no Quartus Lite | O dobro dos blocos, com o mesmo conteúdo nas duas cópias, regravadas juntas |
 | Um dispositivo de porta única com árbitro | Chip que tem uma só interface, como a SDRAM e o chip de FLASH | Os acessos se serializam, e um mestre espera o outro, como em [sdram_arbiter](../ram/sdram_arbiter.md), [flash_arbiter](../cache/flash_arbiter.md) e [ram_port_arbiter](../ram/ram_port_arbiter.md) |
 
-O Quartus Lite deste projeto não compila um `altsyncram` em duas portas junto com `ENABLE_RUNTIME_MOD=YES`, que é o que dá acesso pelo editor de conteúdo em sistema. A FLASH do desenho de memória interna usa por isso uma só cópia de duas portas verdadeiras sem essa dica, [flash](../rom/flash.md), com a porta A na busca de instruções e a porta B na leitura de dados. A regravação passa por um carregador próprio, [flash_loader](../rom/flash_loader.md), que escreve na porta B pela JTAG só com o núcleo parado.
+O Quartus Lite deste projeto não compila um `altsyncram` em duas portas junto com `ENABLE_RUNTIME_MOD=YES`, que é o que dá acesso pelo editor de conteúdo em sistema. A memória de instruções do desenho de memória interna usa por isso uma só cópia de duas portas verdadeiras sem essa dica, [flash](../rom/flash.md), com a porta A na busca de instruções e a porta B na leitura de dados. A regravação passa por um carregador próprio, [flash_loader](../rom/flash_loader.md), que escreve na porta B pela JTAG só com o núcleo parado.
 
 ## 6. Largura da palavra guardada diferente da palavra do core
 

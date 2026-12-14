@@ -1,5 +1,5 @@
 -- =============================================================================
--- RAM interna (instância de uma porta da block_ram, 256 KB por padrão)
+-- Memória de dados interna (instância de uma porta da block_ram, 256 KB por padrão)
 --
 -- Memória de dados dentro da FPGA, com habilitação de escrita por byte (palavra de
 -- 32 bits, quatro bytes de 8 bits) e regravável pela JTAG pelo In-System Memory
