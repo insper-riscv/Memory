@@ -23,9 +23,9 @@ The overview of the path from the core to the SDRAM, the cost measurements and t
 | `size_bits` | positive | 32768 | Cache size in bits, a power of two of at least 256 (two lines). 32768 is 4 KB and 4096 is 4 kbit |
 | `window_bits` | natural from 26 to 29 | 26 | Width of the address window of the cache: $2^{\texttt{window\_bits}}$ bytes (26 is 64 MiB, 27 is 128 MiB). The tag stores the bits below it |
 | `base_sdram` | 6-bit vector | `010000` | Bits 31 to 26 of the SDRAM addresses on the memory side (0x40000000); only bits 31 down to `window_bits` are used |
-| `base_flash` | 6-bit vector | `001000` | Bits 31 to 26 of the instruction addresses on the memory side (0x20000000); only bits 31 down to `window_bits` are used |
-| `flash_base_kib` | natural | 524288 | Base of the instruction region in KiB; whatever falls in it is treated as an instruction (0x20000000) |
-| `flash_end_kib` | natural | 1048576 | Exclusive end of the instruction region in KiB (0x40000000) |
+| `base_instr` | 6-bit vector | `001000` | Bits 31 to 26 of the instruction addresses on the memory side (0x20000000); only bits 31 down to `window_bits` are used |
+| `instr_base_kib` | natural | 524288 | Base of the instruction region in KiB; whatever falls in it is treated as an instruction (0x20000000) |
+| `instr_end_kib` | natural | 1048576 | Exclusive end of the instruction region in KiB (0x40000000) |
 | `write_through` | boolean | false | True makes every store also go to memory and a store miss not bring the line in |
 | `write_buffer` | natural 0 to 16 | 0 | Words of the write queue between the core and the memory; requires `write_through`, and 0 has no queue |
 | `scratch_kib` | natural 0 to 256 | 0 | Size in KiB of the internal memory inside the SDRAM window, a power of two; 0 has no internal memory |
@@ -84,13 +84,13 @@ With $I = \log_2(\texttt{size\_bits}) - 7$ index bits, the cache has $2^I$ lines
 | Word in line | 3 to 2 | 2 |
 | Index | $I+3$ to 4 | $I$ |
 | Tag | `window_bits`$-1$ to $I+4$ | $W-4-I$ |
-| Region | Computed from `flash_base_kib` and `flash_end_kib`; becomes the most significant tag bit | 1 |
+| Region | Computed from `instr_base_kib` and `instr_end_kib`; becomes the most significant tag bit | 1 |
 
 $$
 \text{TAG\_BITS} = W - 3 - I
 $$
 
-Here $W$ is `window_bits`. Bits 31 to $W$ are not stored. In a memory-side request, the cache rebuilds them with bits 5 down to $W-26$ of `base_flash` (instruction region) or `base_sdram`. With the default size and `window_bits` equal to 26, $I = 8$ (256 lines) and the tag has 15 bits; with 27, the window covers the 128 MiB of the DE2-115 SDRAM and the tag has 16 bits. The width is fixed at generation by the memory map of the platform (`D_CACHE_WINDOW_BITS`).
+Here $W$ is `window_bits`. Bits 31 to $W$ are not stored. In a memory-side request, the cache rebuilds them with bits 5 down to $W-26$ of `base_instr` (instruction region) or `base_sdram`. With the default size and `window_bits` equal to 26, $I = 8$ (256 lines) and the tag has 15 bits; with 27, the window covers the 128 MiB of the DE2-115 SDRAM and the tag has 16 bits. The width is fixed at generation by the memory map of the platform (`D_CACHE_WINDOW_BITS`).
 
 The choice of base, in the fill and in the write-back, uses the most significant tag bit (the region bit), for any size.
 

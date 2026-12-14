@@ -39,7 +39,7 @@ class Variant:
 
 
 # Com a variante flash só o último escravo é atrasado; com ram os três
-# são, e late_outside vale true, como diante das portas da RAM. Com
+# são, e late_outside vale true, como diante da memória de dados. Com
 # holes as faixas da flash ficam soltas, fora de ordem e com buracos
 # entre elas, e ram_holes faz o mesmo com a ram. Com espera há o
 # registrador que a conta; sem ela, a síntese não o cria.

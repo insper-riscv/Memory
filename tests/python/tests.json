@@ -744,9 +744,9 @@
         ],
         "test_module": "tests.python.unittests.cache.mem_region_router_low",
         "parameters": {
-            "flash_base_kib": 2,
-            "flash_end_kib": 32,
-            "flash_window_kib": 30
+            "instr_base_kib": 2,
+            "instr_end_kib": 32,
+            "instr_window_kib": 30
         },
         "build_args": [
             "--std=08"
@@ -765,9 +765,9 @@
         ],
         "test_module": "tests.python.unittests.cache.mem_region_router_window",
         "parameters": {
-            "flash_base_kib": 4,
-            "flash_end_kib": 16384,
-            "flash_window_kib": 16380
+            "instr_base_kib": 4,
+            "instr_end_kib": 16384,
+            "instr_window_kib": 16380
         },
         "build_args": [
             "--std=08"
@@ -786,9 +786,9 @@
         ],
         "test_module": "tests.python.unittests.cache.mem_region_router_window",
         "parameters": {
-            "flash_base_kib": 4,
-            "flash_end_kib": 32768,
-            "flash_window_kib": 32764
+            "instr_base_kib": 4,
+            "instr_end_kib": 32768,
+            "instr_window_kib": 32764
         },
         "build_args": [
             "--std=08"
@@ -807,9 +807,9 @@
         ],
         "test_module": "tests.python.unittests.cache.mem_region_router_window",
         "parameters": {
-            "flash_base_kib": 4,
-            "flash_end_kib": 49152,
-            "flash_window_kib": 49148
+            "instr_base_kib": 4,
+            "instr_end_kib": 49152,
+            "instr_window_kib": 49148
         },
         "build_args": [
             "--std=08"
@@ -998,8 +998,8 @@
             "--std=08"
         ]
     },
-    "RamRangeSystem": {
-        "toplevel": "ram_range_system",
+    "DmemRangeSystem": {
+        "toplevel": "dmem_range_system",
         "sources": [
             "src/common/src/utils_pkg.vhd",
             "src/common/src/config_pkg.vhd",
@@ -1016,9 +1016,9 @@
             "src/RAM/SoC/sdram/sdram_arbiter.vhd",
             "src/RAM/SoC/ram_port_arbiter.vhd",
             "src/cache/SoC/mem_range_decoder.vhd",
-            "src/RAM/SoC/sim/ram_range_system.vhd"
+            "src/RAM/SoC/sim/dmem_range_system.vhd"
         ],
-        "test_module": "tests.python.unittests.ram.ram_range_system",
+        "test_module": "tests.python.unittests.ram.dmem_range_system",
         "build_args": [
             "--std=08"
         ],
@@ -1026,8 +1026,8 @@
             "--std=08"
         ]
     },
-    "RamRangeSystemSlow": {
-        "toplevel": "ram_range_system",
+    "DmemRangeSystemSlow": {
+        "toplevel": "dmem_range_system",
         "sources": [
             "src/common/src/utils_pkg.vhd",
             "src/common/src/config_pkg.vhd",
@@ -1044,9 +1044,9 @@
             "src/RAM/SoC/sdram/sdram_arbiter.vhd",
             "src/RAM/SoC/ram_port_arbiter.vhd",
             "src/cache/SoC/mem_range_decoder.vhd",
-            "src/RAM/SoC/sim/ram_range_system.vhd"
+            "src/RAM/SoC/sim/dmem_range_system.vhd"
         ],
-        "test_module": "tests.python.unittests.ram.ram_range_system",
+        "test_module": "tests.python.unittests.ram.dmem_range_system",
         "parameters": {
             "emulated_latency": 40,
             "sdram_delay": 20

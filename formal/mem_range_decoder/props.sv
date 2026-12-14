@@ -1,11 +1,12 @@
 // Propriedades do mem_range_decoder, verificadas na netlist Verilog que o GHDL sintetiza do VHDL, com três faixas
 // contíguas a partir de 4 KiB dentro da janela de 26 bits: o escravo 0 de 64 KiB, o 1 de 128 KiB e o 2 de 4 KiB, o
-// único de dado atrasado. Com -DRAM os três são atrasados e late_outside é verdadeiro, a configuração das portas de
-// RAM. Com -DHOLES as faixas são soltas (bases_kib): o escravo 0 em 4 KiB, o 2 em 128 KiB e o 1 em 256 KiB, fora de
-// ordem e com buracos entre elas, e o pedido fora delas espera 3 ciclos a mais (hole_wait). As duas definições juntas
-// são as portas de RAM com buracos. O mestre e os três escravos são entradas livres; os registradores (transação em
-// andamento, escravo dela, se ela é uma escrita, escravo da última leitura concluída e, com espera, os ciclos já
-// esperados) são expostos. Nada se supõe sobre o endereço, a leitura ou a escrita: eles podem mudar no meio de um
+// único de dado atrasado. Com -DRAM os três são atrasados e late_outside é verdadeiro, a configuração das portas da
+// memória de dados. Com -DHOLES as faixas são soltas (bases_kib): o escravo 0 em 4 KiB, o 2 em 128 KiB e o 1 em
+// 256 KiB, fora de ordem e com buracos entre elas, e o pedido fora delas espera 3 ciclos a mais (hole_wait). As duas
+// definições juntas são as portas da memória de dados com buracos. O mestre e os três escravos são entradas livres;
+// os registradores (transação em andamento, escravo dela, se ela é uma escrita, escravo da última leitura concluída
+// e, com espera, os ciclos já esperados) são expostos. Nada se supõe sobre o endereço, a leitura ou a escrita: eles
+// podem mudar no meio de um pedido, e a seleção não pode mudar.
 // pedido, e a seleção não pode mudar.
 module props (input clk);
   // Começo e fim (exclusivo), em KiB, da faixa de cada escravo.

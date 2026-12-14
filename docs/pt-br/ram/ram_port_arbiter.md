@@ -4,7 +4,7 @@
 
 ## 1. Função do componente no SoC
 
-O SoC acessa a RAM externa por duas portas, a de dados e a da busca de instruções. Este árbitro deixa um chip de uma porta só, como a [SRAM](sram_ctrl.md) ou a [RAM emulada em bloco](onchip_ram_port.md), atender às duas. A [SDRAM](sdram_arbiter.md) e o [chip de simulação](ram_chip.md) já têm as duas portas e não passam por ele.
+O SoC acessa a memória de dados externa por duas portas, a de dados e a da busca de instruções. Este árbitro deixa um chip de uma porta só, como a [SRAM](sram_ctrl.md) ou a [RAM emulada em bloco](onchip_ram_port.md), atender às duas. A [SDRAM](sdram_arbiter.md) e o [chip de simulação](ram_chip.md) já têm as duas portas e não passam por ele.
 
 ## 2. Interface
 
@@ -39,11 +39,11 @@ O chip tem um só registrador de leitura, que o acesso do outro mestre troca. Ca
 
 ## 4. Integração
 
-Atrás de um [decodificador de faixas](../cache/mem_range_decoder.md) por porta, cada chip de uma porta tem o seu árbitro. O sistema de teste em [ram_range_system.vhd](../../../src/RAM/SoC/sim/ram_range_system.vhd) mostra a ligação com a SRAM e com a RAM emulada. O habilita de bytes das palavras 1 a 3 de uma linha vai fixo ao chip, porque a porta de RAM do SoC não o tem.
+Atrás de um [decodificador de faixas](../cache/mem_range_decoder.md) por porta, cada chip de uma porta tem o seu árbitro. O sistema de teste em [dmem_range_system.vhd](../../../src/RAM/SoC/sim/dmem_range_system.vhd) mostra a ligação com a SRAM e com a RAM emulada. O habilita de bytes das palavras 1 a 3 de uma linha vai fixo ao chip, porque a porta de RAM do SoC não o tem.
 
 ## 5. Verificação
 
-O teste `RamPortArbiter` confere a concessão e o dado de cada mestre. Os testes `RamRangeSystem` e `RamRangeSystemSlow` de `tests/python/tests.json` exercitam o árbitro com a SRAM e com a RAM emulada. A prova formal está em [blocks.md](../formal/blocks.md).
+O teste `RamPortArbiter` confere a concessão e o dado de cada mestre. Os testes `DmemRangeSystem` e `DmemRangeSystemSlow` de `tests/python/tests.json` exercitam o árbitro com a SRAM e com a RAM emulada. A prova formal está em [blocks.md](../formal/blocks.md).
 
 ---
 

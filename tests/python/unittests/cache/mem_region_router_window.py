@@ -1,7 +1,7 @@
 """Testa o mem_region_router com instruções de vários MiB no chip SDRAM.
 
 A região de instruções começa após os 4 KiB da BOOT_MEMORY e a janela do
-chip cobre tudo (flash_window_kib = flash_end_kib - flash_base_kib),
+chip cobre tudo (instr_window_kib = instr_end_kib - instr_base_kib),
 então uma leitura bem acima da janela padrão de 1 MiB ainda chega ao
 chip. O teste toma o tamanho dessa região dos genéricos, e o tests.json
 o roda com 16, 32 e 48 MiB.
@@ -27,8 +27,8 @@ LINE = 16  # Bytes de uma linha
 def edges(dut: Dut) -> tuple[int, int]:
     """Devolve o primeiro byte e o fim (exclusivo) das instruções."""
     return (
-        int(dut.flash_base_kib.value) * KIB,
-        int(dut.flash_end_kib.value) * KIB,
+        int(dut.instr_base_kib.value) * KIB,
+        int(dut.instr_end_kib.value) * KIB,
     )
 
 

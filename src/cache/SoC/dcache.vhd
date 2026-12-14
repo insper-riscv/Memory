@@ -64,9 +64,9 @@
 -- fila e deixa o comportamento da escrita direta sem fila.
 --
 -- Divisão do endereço (janela de 2**window_bits bytes por região, 64 MiB por padrão): região (1 = instruções, pelos
--- genéricos flash_base_kib e flash_end_kib), bits window_bits-1:12
+-- genéricos instr_base_kib e instr_end_kib), bits window_bits-1:12
 -- tag, 11:4 linha, 3:2 palavra. Os demais bits a partir de window_bits não são guardados; o
--- lado da memória acrescenta a base da região neles (base_flash ou base_sdram).
+-- lado da memória acrescenta a base da região neles (base_instr ou base_sdram).
 --
 -- i_inval_region: um pulso derruba as linhas limpas da região de i_inval_first a i_inval_last (endereços de byte, o
 -- último
@@ -105,15 +105,15 @@ entity dcache is
         -- window_bits entram, os de baixo são da tag.
         base_sdram    : std_logic_vector(5 downto 0) := "010000";
         -- Bits 31:26 dos endereços de instruções (0x20000000), acrescentados do lado da memória.
-        base_flash    : std_logic_vector(5 downto 0) := "001000";
+        base_instr    : std_logic_vector(5 downto 0) := "001000";
         -- Base, em KiB, da região de instruções; o que cai nela é tratado como instrução (0x20000000 por padrão).
         -- Origem: o espaço de endereços da região de instruções que as caches do Memory enxergam, não o mapa
         -- do Core, por isso o padrão difere dos defaults do Core.
-        flash_base_kib  : natural                      := 524288;
+        instr_base_kib  : natural                      := 524288;
         -- Fim exclusivo, em KiB, da região de instruções (0x40000000 por padrão). Origem: o espaço de
         -- endereços da região de instruções que as caches do Memory enxergam, não o mapa do Core, por isso o
         -- padrão difere dos defaults do Core.
-        flash_end_kib   : natural                      := 1048576;
+        instr_end_kib   : natural                      := 1048576;
         -- Verdadeiro: todo store vai também à memória e a falha de store não traz a linha (nenhuma linha fica suja).
         write_through : boolean                      := false;
         -- Palavras da fila de escrita entre o core e a memória, de 0 a 16 (0 não tem fila). Exige write_through.
@@ -338,7 +338,7 @@ architecture rtl of dcache is
     -- Tag do endereço do acesso.
     signal req_tag    : std_logic_vector(TAG_BITS - 1 downto 0);
     -- O endereço do pedido está na região de instruções.
-    signal is_rom     : std_logic;
+    signal is_instr   : std_logic;
     -- Índice da linha do endereço do acesso.
     signal req_idx    : std_logic_vector(INDEX_BITS - 1 downto 0);
     -- Linha em processamento.
@@ -498,16 +498,16 @@ begin
         is_scr <= '0';
     end generate gen_no_scr_sel;
 
-    is_rom <= in_window(i_addr, flash_base_kib, flash_end_kib);
+    is_instr <= in_window(i_addr, instr_base_kib, instr_end_kib);
 
     -- endereço de memória da palavra do store: a base da região completa os bits acima da janela da cache
-    wt_addr <= base_flash(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00" when is_rom = '1' else
+    wt_addr <= base_instr(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00" when is_instr = '1' else
                base_sdram(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00";
 
     -- sem fila, um pedido de leitura sempre pode sair; com fila, só com ela vazia e o bloco de escrita parado
     wb_idle <= '1' when write_buffer = 0 or (wb_cnt = 0 and dr = DR_IDLE) else '0';
 
-    req_tag <= is_rom & i_addr(window_bits - 1 downto TAG_LOW);
+    req_tag <= is_instr & i_addr(window_bits - 1 downto TAG_LOW);
     req_idx <= i_addr(INDEX_BITS + 3 downto 4);
     cur_idx <= std_logic_vector(f_idx) when flushing = '1' else req_idx;
     hit     <= valid_rd and not rq_q when tag_rd = req_tag else '0';
@@ -666,7 +666,8 @@ begin
                 scr_wq <= '0';
             else
                 scr_wq <= is_scr and look_now and i_wren;
-                if look_now = '1' and hit_u = '1' and i_wren = '1' and is_rom = '0' and i_bypass = '0' and is_scr = '0' then
+                if look_now = '1' and hit_u = '1' and i_wren = '1' and is_instr = '0' and i_bypass = '0'
+                    and is_scr = '0' then
                     wr_q <= '1';
                 else
                     wr_q <= '0';
@@ -855,7 +856,7 @@ begin
                             elsif i_bypass = '1' and i_wren = '0' then
                                 -- load sem cache: uma palavra da memória
                                 st <= S_BY_REQ;
-                            elsif (write_through or is_rom = '1' or i_bypass = '1') and i_wren = '1' then
+                            elsif (write_through or is_instr = '1' or i_bypass = '1') and i_wren = '1' then
                                 -- a RAM da cache recebe a palavra num acerto (ram_we); a memória a recebe nos dois casos.
                                 -- Um store à memória de instruções nunca atualiza a cache, porque ela ignora o store:
                                 -- só passa adiante
@@ -940,8 +941,8 @@ begin
 
                         -- com fila, a leitura espera os stores anteriores chegarem à memória
                         if wb_idle = '1' then
-                            if is_rom = '1' then
-                            d_addr_i <= base_flash(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00";
+                            if is_instr = '1' then
+                            d_addr_i <= base_instr(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00";
                         else
                             d_addr_i <= base_sdram(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00";
                         end if;
@@ -980,7 +981,7 @@ begin
                     when S_WB_REQ =>
 
                         if tag_rd(TAG_BITS - 1) = '1' then
-                            d_addr_i <= base_flash(5 downto window_bits - 26) & tag_rd(TAG_BITS - 2 downto 0)
+                            d_addr_i <= base_instr(5 downto window_bits - 26) & tag_rd(TAG_BITS - 2 downto 0)
                                         & cur_idx & "0000";
                         else
                             d_addr_i <= base_sdram(5 downto window_bits - 26) & tag_rd(TAG_BITS - 2 downto 0)
@@ -1011,7 +1012,7 @@ begin
                         -- com fila, o preenchimento espera os stores anteriores chegarem à memória
                         if wb_idle = '1' then
                             if req_tag(TAG_BITS - 1) = '1' then
-                            d_addr_i <= base_flash(5 downto window_bits - 26) & req_tag(TAG_BITS - 2 downto 0)
+                            d_addr_i <= base_instr(5 downto window_bits - 26) & req_tag(TAG_BITS - 2 downto 0)
                                         & req_idx & "0000";
                         else
                             d_addr_i <= base_sdram(5 downto window_bits - 26) & req_tag(TAG_BITS - 2 downto 0)

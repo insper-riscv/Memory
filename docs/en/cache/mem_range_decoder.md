@@ -12,7 +12,7 @@ The range decoder makes several memory chips look like a single one, in contiguo
 | RAM data port | Data side of the [RAM chip](../ram/ram_chip.md), read and write | Late slaves and `late_outside` true |
 | RAM instruction port | Instruction side of the [RAM chip](../ram/ram_chip.md), read only | The same, with the write ports unconnected |
 
-The block has a single master. On the FLASH, the arbiter between fetch and data ([flash_arbiter](flash_arbiter.md)) goes before it. On the RAM, each SoC port has its own decoder, and a chip with a single port receives both through the [ram_port_arbiter](../ram/ram_port_arbiter.md).
+The block has a single master. On the instruction memory, the arbiter between fetch and data ([flash_arbiter](flash_arbiter.md)) goes before it. On the data memory, each SoC port has its own decoder, and a chip with a single port receives both through the [ram_port_arbiter](../ram/ram_port_arbiter.md).
 
 ## 2. Interface
 
@@ -117,7 +117,7 @@ After the advance edge of a read, the data is that of the completed request in e
 
 ### 3.5. Write
 
-A write is a transaction like a read, with the same range choice and the same end. Only the `o_s_wren` of the chosen slave rises, and with both requests together the write wins, as in the RAM chip. The RAM port of the SoC has no byte enables for words 1 to 3 of a line, and whoever wires each chip fixes them as for a single chip.
+A write is a transaction like a read, with the same range choice and the same end. Only the `o_s_wren` of the chosen slave rises, and with both requests together the write wins, as in the RAM chip. The data memory port of the SoC has no byte enables for words 1 to 3 of a line, and whoever wires each chip fixes them as for a single chip.
 
 ### 3.6. Busy
 
@@ -148,7 +148,7 @@ On the RAM, the decoder of each port wires each range to its chip as below. The 
 | Emulated block RAM | Master A of the `ram_port_arbiter` | Master B of the same arbiter |
 | Simulation chip model | Data port | Instruction port |
 
-The test system in [ram_range_system.vhd](../../../src/RAM/SoC/sim/ram_range_system.vhd) builds the first three cases behind the two ports.
+The test system in [dmem_range_system.vhd](../../../src/RAM/SoC/sim/dmem_range_system.vhd) builds the first three cases behind the two ports.
 
 ## 5. Verification
 
@@ -161,7 +161,7 @@ The tests are cocotb in `tests/python/unittests/cache`, registered in `tests/pyt
 | `MemRangeDecoderRamHoles` | the same | The loose ranges with the three slaves late and `late_outside` true |
 | `MemRangeDecoderOne` | the same | A single slave, late |
 | `MemRangeDecoderRam` | the same | Three late slaves and `late_outside` true |
-| `RamRangeSystem`, `RamRangeSystemSlow` | [ram_range_system.py](../../../tests/python/unittests/ram/ram_range_system.py) | Reads and writes on the three data memories, byte enables, boundaries, outside every range, different latencies and both ports at once |
+| `DmemRangeSystem`, `DmemRangeSystemSlow` | [dmem_range_system.py](../../../tests/python/unittests/ram/dmem_range_system.py) | Reads and writes on the three data memories, byte enables, boundaries, outside every range, different latencies and both ports at once |
 | `MemRangeSystem` | [mem_range_system.py](../../../tests/python/unittests/cache/mem_range_system.py) | Sequential reading across the three memories, jumps between them and the latency of each one |
 
 ---

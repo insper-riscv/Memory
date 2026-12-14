@@ -4,8 +4,8 @@
 -- Mapeamento direto, linhas de 16 bytes (quatro palavras), somente leitura. O tamanho é o genérico
 -- size_bits, uma potência de dois: 32768 bits (4 KB, 256 linhas) por padrão e 4096 bits (4 kbit, 32 linhas).
 -- Fica no caminho de busca dos endereços da SDRAM (0x40000000) e de instruções
--- (0x20000000); a BOOT_MEMORY não passa por ela. A tag leva a região do endereço (dentro de [flash_base_kib,
--- flash_end_kib)),
+-- (0x20000000); a BOOT_MEMORY não passa por ela. A tag leva a região do endereço (dentro de [instr_base_kib,
+-- instr_end_kib)),
 -- que distingue as duas regiões: sem ele, uma linha de instruções e uma da SDRAM com os
 -- mesmos bits de tag se confundiriam.
 --
@@ -52,10 +52,10 @@
 -- busca.
 --
 -- Divisão do endereço (janela de 2**window_bits bytes por região, 64 MiB por padrão): região (1 = instruções, pelos
--- genéricos flash_base_kib e flash_end_kib), bits window_bits-1:12
+-- genéricos instr_base_kib e instr_end_kib), bits window_bits-1:12
 -- tag, 11:4 linha, 3:2 palavra (com 256 linhas; o índice ocupa log2 do número de linhas bits a partir do
 -- bit 4 e a tag o que sobra até o bit window_bits-1). Os demais bits a partir de window_bits não são guardados; o
--- lado da memória acrescenta a base da região neles (base_flash ou base_sdram).
+-- lado da memória acrescenta a base da região neles (base_instr ou base_sdram).
 -- =============================================================================
 
 library ieee;
@@ -77,15 +77,15 @@ entity icache is
         -- window_bits entram, os de baixo são da tag.
         base_sdram   : std_logic_vector(5 downto 0) := "010000";
         -- Bits 31:26 dos endereços de instruções (0x20000000), acrescentados do lado da memória.
-        base_flash   : std_logic_vector(5 downto 0) := "001000";
+        base_instr   : std_logic_vector(5 downto 0) := "001000";
         -- Base, em KiB, da região de instruções; o que cai nela é tratado como instrução (0x20000000 por padrão).
         -- Origem: o espaço de endereços da região de instruções que as caches do Memory enxergam, não o mapa
         -- do Core, por isso o padrão difere dos defaults do Core.
-        flash_base_kib : natural                      := 524288;
+        instr_base_kib : natural                      := 524288;
         -- Fim exclusivo, em KiB, da região de instruções (0x40000000 por padrão). Origem: o espaço de
         -- endereços da região de instruções que as caches do Memory enxergam, não o mapa do Core, por isso o
         -- padrão difere dos defaults do Core.
-        flash_end_kib  : natural                      := 1048576;
+        instr_end_kib  : natural                      := 1048576;
         -- Com valor não negativo, a seleção da cache sai do endereço registrado (selecionado a partir deste endereço,
         -- em KiB), e a porta i_sel é ignorada; -1 usa i_sel. Tira a decodificação do PC do caminho até a cache.
         sel_from_kib : integer                      := -1;
@@ -237,9 +237,9 @@ architecture rtl of icache is
     -- A tag lida bate com a do endereço registrado.
     signal tag_match : std_logic;
     -- O endereço registrado da busca está na região de instruções.
-    signal flash_q     : std_logic;
+    signal instr_q     : std_logic;
     -- O endereço da falha em andamento está na região de instruções.
-    signal flash_miss  : std_logic;
+    signal instr_miss  : std_logic;
     -- A instrução pedida está na cache.
     signal hit       : std_logic;
 
@@ -294,10 +294,10 @@ begin
         report "este bloco só elabora com XLEN = 32"
         severity failure;
 
-    flash_q    <= in_window(addr_q, flash_base_kib, flash_end_kib);
-    flash_miss <= in_window(miss_a, flash_base_kib, flash_end_kib);
+    instr_q    <= in_window(addr_q, instr_base_kib, instr_end_kib);
+    instr_miss <= in_window(miss_a, instr_base_kib, instr_end_kib);
 
-    tag_match <= '1' when tag_rd = (flash_q & addr_q(window_bits - 1 downto TAG_LOW)) else '0';
+    tag_match <= '1' when tag_rd = (instr_q & addr_q(window_bits - 1 downto TAG_LOW)) else '0';
     sel_eff   <= sel_q when sel_from_kib < 0 else
                  '1' when unsigned(addr_q) >= SEL_FROM_ADDR else
                  '0';
@@ -451,7 +451,7 @@ begin
                         -- uma falha registrada no ciclo anterior (a decisão sai da leitura da tag em um registrador):
                         -- traz a sua linha
                         elsif miss_q = '1' and i_invalidate = '0' then
-                            fill_tag <= flash_miss & miss_a(window_bits - 1 downto TAG_LOW);
+                            fill_tag <= instr_miss & miss_a(window_bits - 1 downto TAG_LOW);
                             fill_idx <= miss_a(INDEX_BITS + 3 downto 4);
                             st       <= S_FILL_REQ;
                         end if;
@@ -459,7 +459,7 @@ begin
                     when S_FILL_REQ =>
 
                         if fill_tag(TAG_BITS - 1) = '1' then
-                            d_addr_i <= base_flash(5 downto window_bits - 26) & fill_tag(TAG_BITS - 2 downto 0)
+                            d_addr_i <= base_instr(5 downto window_bits - 26) & fill_tag(TAG_BITS - 2 downto 0)
                                         & fill_idx & "0000";
                         else
                             d_addr_i <= base_sdram(5 downto window_bits - 26) & fill_tag(TAG_BITS - 2 downto 0)

@@ -1,5 +1,5 @@
 -- =============================================================================
--- Sistema de teste de várias memórias de dados atrás das duas portas de RAM do SoC
+-- Sistema de teste de várias memórias de dados atrás das duas portas da memória de dados do SoC
 --
 -- Três memórias contíguas de 4 KiB a partir do início da janela, ligadas como um topo de placa as liga:
 --
@@ -8,8 +8,9 @@
 --   faixa 2, 8 a 12 KiB     duas pontes da SDRAM e o árbitro dela, com um controlador de resposta fixa, endereço
 --                           menos o início da faixa
 --
--- Um decodificador de faixas fica na porta de dados e outro na porta de instruções, e as portas deste topo são as de
--- RAM do SoC (o_ramd_* e o_rami_*, vistas do lado de quem responde). As linhas são escritas com todos os bytes.
+-- Um decodificador de faixas fica na porta de dados e outro na porta de instruções, e as portas deste topo são as da
+-- memória de dados do SoC (o_dmemd_* e o_dmemi_*, vistas do lado de quem responde). As linhas são escritas com todos
+-- os bytes.
 -- =============================================================================
 
 library ieee;
@@ -17,7 +18,7 @@ use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 use work.config_pkg.all;
 
-entity ram_range_system is
+entity dmem_range_system is
     generic (
         -- Latência emulada da RAM em bloco, em bordas (0 usa só a do bloco).
         emulated_latency : natural := 0;
@@ -31,46 +32,46 @@ entity ram_range_system is
         i_rst : in    std_logic;
 
         -- Porta de dados: endereço de byte.
-        i_ramd_addr    : in    addr_st;
+        i_dmemd_addr    : in    addr_st;
         -- Porta de dados: dado de escrita.
-        i_ramd_wdata   : in    word_st;
+        i_dmemd_wdata   : in    word_st;
         -- Porta de dados: habilita de bytes.
-        i_ramd_byteena : in    std_logic_vector(XLEN / 8 - 1 downto 0);
+        i_dmemd_byteena : in    std_logic_vector(XLEN / 8 - 1 downto 0);
         -- Porta de dados: pedido de leitura.
-        i_ramd_rden    : in    std_logic;
+        i_dmemd_rden    : in    std_logic;
         -- Porta de dados: pedido de escrita.
-        i_ramd_wren    : in    std_logic;
+        i_dmemd_wren    : in    std_logic;
         -- Porta de dados: pedido de linha.
-        i_ramd_line    : in    std_logic;
+        i_dmemd_line    : in    std_logic;
         -- Porta de dados: o pedido foi consumido.
-        i_ramd_advance : in    std_logic;
+        i_dmemd_advance : in    std_logic;
         -- Porta de dados: palavras 1 a 3 do dado de escrita.
-        i_ramd_wdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0);
+        i_dmemd_wdata_x : in    std_logic_vector(3 * XLEN - 1 downto 0);
         -- Porta de dados: pedido concluído.
-        o_ramd_ready   : out   std_logic;
+        o_dmemd_ready   : out   std_logic;
         -- Porta de dados: palavra lida.
-        o_ramd_rdata   : out   word_st;
+        o_dmemd_rdata   : out   word_st;
         -- Porta de dados: palavras 1 a 3 da linha lida.
-        o_ramd_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
+        o_dmemd_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0);
 
         -- Porta de instruções: endereço de byte.
-        i_rami_addr    : in    addr_st;
+        i_dmemi_addr    : in    addr_st;
         -- Porta de instruções: pedido de leitura.
-        i_rami_rden    : in    std_logic;
+        i_dmemi_rden    : in    std_logic;
         -- Porta de instruções: pedido de linha.
-        i_rami_line    : in    std_logic;
+        i_dmemi_line    : in    std_logic;
         -- Porta de instruções: o pedido foi consumido.
-        i_rami_advance : in    std_logic;
+        i_dmemi_advance : in    std_logic;
         -- Porta de instruções: pedido concluído.
-        o_rami_ready   : out   std_logic;
+        o_dmemi_ready   : out   std_logic;
         -- Porta de instruções: palavra lida.
-        o_rami_rdata   : out   word_st;
+        o_dmemi_rdata   : out   word_st;
         -- Porta de instruções: palavras 1 a 3 da linha lida.
-        o_rami_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0)
+        o_dmemi_rdata_x : out   std_logic_vector(3 * XLEN - 1 downto 0)
     );
-end entity ram_range_system;
+end entity dmem_range_system;
 
-architecture structural of ram_range_system is
+architecture structural of dmem_range_system is
 
     -- Bytes de cada faixa.
     constant RANGE_BYTES : natural := 4096;
@@ -300,14 +301,14 @@ begin
         port map (
             i_clk       => i_clk,
             i_rst       => i_rst,
-            i_addr      => i_ramd_addr,
-            i_rden      => i_ramd_rden,
-            i_line      => i_ramd_line,
-            i_advance   => i_ramd_advance,
-            o_ready     => o_ramd_ready,
+            i_addr      => i_dmemd_addr,
+            i_rden      => i_dmemd_rden,
+            i_line      => i_dmemd_line,
+            i_advance   => i_dmemd_advance,
+            o_ready     => o_dmemd_ready,
             o_busy      => open,
-            o_rdata     => o_ramd_rdata,
-            o_rdata_x   => o_ramd_rdata_x,
+            o_rdata     => o_dmemd_rdata,
+            o_rdata_x   => o_dmemd_rdata_x,
             o_s_addr    => d_addr,
             o_s_line    => d_line,
             o_s_rden    => d_rden,
@@ -315,10 +316,10 @@ begin
             i_s_ready   => d_ready,
             i_s_rdata   => d_rdata,
             i_s_rdata_x => d_rdx,
-            i_wren      => i_ramd_wren,
-            i_wdata     => i_ramd_wdata,
-            i_byteena   => i_ramd_byteena,
-            i_wdata_x   => i_ramd_wdata_x,
+            i_wren      => i_dmemd_wren,
+            i_wdata     => i_dmemd_wdata,
+            i_byteena   => i_dmemd_byteena,
+            i_wdata_x   => i_dmemd_wdata_x,
             o_s_wren    => d_wren,
             o_s_wdata   => d_wdata,
             o_s_byteena => d_be,
@@ -336,14 +337,14 @@ begin
         port map (
             i_clk       => i_clk,
             i_rst       => i_rst,
-            i_addr      => i_rami_addr,
-            i_rden      => i_rami_rden,
-            i_line      => i_rami_line,
-            i_advance   => i_rami_advance,
-            o_ready     => o_rami_ready,
+            i_addr      => i_dmemi_addr,
+            i_rden      => i_dmemi_rden,
+            i_line      => i_dmemi_line,
+            i_advance   => i_dmemi_advance,
+            o_ready     => o_dmemi_ready,
             o_busy      => open,
-            o_rdata     => o_rami_rdata,
-            o_rdata_x   => o_rami_rdata_x,
+            o_rdata     => o_dmemi_rdata,
+            o_rdata_x   => o_dmemi_rdata_x,
             o_s_addr    => n_addr,
             o_s_line    => n_line,
             o_s_rden    => n_rden,

@@ -55,7 +55,7 @@ entity flash_cmd_port is
         -- Tamanho da página de gravar em bytes, uma potência de dois de 8 bytes até sector_bytes (256).
         page_bytes      : positive                      := 256;
         -- Endereço de byte do início do chip no mapa do SoC, somado ao deslocamento na região de invalidação.
-        base_addr       : addr_st := std_logic_vector(FLASH_BASE(ADDR_BITS - 1 downto 0));
+        base_addr       : addr_st := std_logic_vector(INSTR_BASE(ADDR_BITS - 1 downto 0));
         -- Bordas de espera de um apagar antes da varredura do setor.
         erase_latency   : natural                       := 2000;
         -- Bordas de espera de uma gravação antes da varredura da página.

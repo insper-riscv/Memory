@@ -137,7 +137,7 @@ The synchronizer comes from Common-Components (`src/common/src/synchronizer.vhd`
 
 The formal proof in `formal/sdram_cpu_bridge` checks the address with the defaults and with a window (`fixed_msb` `'1'` and `word_offset` 16), and the mutants of that window (loose fixed bit, lost offset and wrong offset) fail it. With `early_rdata`, the same proof runs on a netlist where a finished read already shows the captured data, with the mutants that do not show it or show it on a write.
 
-The instruction instance uses the same description as the data instance, and is driven by `SdramWindow` and by the `RamRangeSystem` and `RamRangeSystemSlow` tests.
+The instruction instance uses the same description as the data instance, and is driven by `SdramWindow` and by the `DmemRangeSystem` and `DmemRangeSystemSlow` tests.
 
 ---
 

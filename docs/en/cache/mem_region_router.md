@@ -17,9 +17,9 @@ Two kinds of instruction memory request never reach the chip and are completed i
 
 | Generic | Type | Default | Meaning |
 | :--- | :--- | :--- | :--- |
-| `flash_base_kib` | natural | 524288 | Base of the instruction region in KiB (0x20000000) |
-| `flash_end_kib` | natural | 1048576 | Exclusive end of the instruction region in KiB (0x40000000) |
-| `flash_window_kib` | natural | 1024 | Size in KiB of the window the chip serves from the base; a read beyond it returns zero |
+| `instr_base_kib` | natural | 524288 | Base of the instruction region in KiB (0x20000000) |
+| `instr_end_kib` | natural | 1048576 | Exclusive end of the instruction region in KiB (0x40000000) |
+| `instr_window_kib` | natural | 1024 | Size in KiB of the window the chip serves from the base; a read beyond it returns zero |
 | `hold_rdata` | boolean | false | The data read follows the region of the last completed request, not the current address (a master without a data cache, see section 3.4) |
 
 ### 2.2. Master ports
@@ -60,13 +60,13 @@ Two kinds of instruction memory request never reach the chip and are completed i
 
 | Port | Direction | Width | Meaning |
 | :--- | :--- | ---: | :--- |
-| `o_f_addr` | output | 32 | Request address (equal to `i_addr`) |
-| `o_f_rden` | output | 1 | Read, at 1 only for instruction reads inside the window |
-| `o_f_line` | output | 1 | Line request (equal to `i_line`) |
-| `o_f_advance` | output | 1 | `i_advance` only for instruction requests that reach the chip |
-| `i_f_ready` | input | 1 | Request completed |
-| `i_f_rdata` | input | 32 | Word read |
-| `i_f_rdata_x` | input | 96 | Words 1 to 3 of the line read (default zeros) |
+| `o_imem_addr` | output | 32 | Request address (equal to `i_addr`) |
+| `o_imem_rden` | output | 1 | Read, at 1 only for instruction reads inside the window |
+| `o_imem_line` | output | 1 | Line request (equal to `i_line`) |
+| `o_imem_advance` | output | 1 | `i_advance` only for instruction requests that reach the chip |
+| `i_imem_ready` | input | 1 | Request completed |
+| `i_imem_rdata` | input | 32 | Word read |
+| `i_imem_rdata_x` | input | 96 | Words 1 to 3 of the line read (default zeros) |
 
 The instruction port has no write and no write data, because no write request reaches the chip.
 
@@ -77,7 +77,7 @@ The instruction port has no write and no write data, because no write request re
 With $A$ the address and $B$, $E$ and $W$ the generics in KiB, the conditions are as follows.
 
 $$
-\text{flash} = (A \ge 1024\,B) \wedge (A < 1024\,E)
+\text{instr} = (A \ge 1024\,B) \wedge (A < 1024\,E)
 $$
 
 $$
@@ -85,14 +85,14 @@ $$
 $$
 
 $$
-\text{local} = \text{flash} \wedge (\texttt{i\_wren} \vee (\texttt{i\_rden} \wedge \text{beyond}))
+\text{local} = \text{instr} \wedge (\texttt{i\_wren} \vee (\texttt{i\_rden} \wedge \text{beyond}))
 $$
 
 | Condition | Request destination | `o_ready` | `o_rdata` and `o_rdata_x` |
 | :--- | :--- | :--- | :--- |
 | `local` | None, completed in the router | Local-request register | Zeros |
-| `flash` and not `local` | Instructions | `i_f_ready` | Instruction data |
-| not `flash` | SDRAM | `i_s_ready` | SDRAM data |
+| `instr` and not `local` | Instructions | `i_imem_ready` | Instruction data |
+| not `instr` | SDRAM | `i_s_ready` | SDRAM data |
 
 The request addresses and write data go to both outputs unconditionally, but only the chosen output receives the read request, the write request and `i_advance`.
 
@@ -114,7 +114,7 @@ $$
 \text{completes} = (\texttt{i\_rden} \vee \texttt{i\_wren}) \wedge \texttt{i\_advance} \wedge \texttt{o\_ready}
 $$
 
-On the edge in which `completes` holds, the `flash` and `local` registers take the conditions of section 3.1; otherwise they keep their value. Reset clears them, and the data read goes back to the SDRAM one. With `hold_rdata` set to `false` no register exists and the behavior is that of section 3.1.
+On the edge in which `completes` holds, the `instr` and `local` registers take the conditions of section 3.1; otherwise they keep their value. Reset clears them, and the data read goes back to the SDRAM one. With `hold_rdata` set to `false` no register exists and the behavior is that of section 3.1.
 
 ## 4. Integration
 
@@ -132,9 +132,9 @@ The tests are cocotb tests in `tests/python/unittests/cache`, registered in `tes
 | `tests.json` entry | Test module | What it covers |
 | :--- | :--- | :--- |
 | `MemRegionRouter` | [mem_region_router.py](../../../tests/python/unittests/cache/mem_region_router.py) | Line read to the SDRAM and to the instruction memory, instruction memory store absorbed, read outside the window returns zero, SDRAM store passed through, mixed sequence |
-| `MemRegionRouterLow` | [mem_region_router_low.py](../../../tests/python/unittests/cache/mem_region_router_low.py) | Generics `flash_base_kib` equal to 2, `flash_end_kib` equal to 32 and `flash_window_kib` equal to 30; a read inside the region reaches the instruction memory, region edges, instruction memory store absorbed and SDRAM store passed through |
+| `MemRegionRouterLow` | [mem_region_router_low.py](../../../tests/python/unittests/cache/mem_region_router_low.py) | Generics `instr_base_kib` equal to 2, `instr_end_kib` equal to 32 and `instr_window_kib` equal to 30; a read inside the region reaches the instruction memory, region edges, instruction memory store absorbed and SDRAM store passed through |
 | `MemRegionRouterHold` | [mem_region_router_hold.py](../../../tests/python/unittests/cache/mem_region_router_hold.py) | Generic `hold_rdata` set to `true`; the instruction word and the SDRAM word stay after the address changes, and an absorbed store leaves zero |
-| `MemRegionRouterWindow16`, `MemRegionRouterWindow32` and `MemRegionRouterWindow48` | [mem_region_router_window.py](../../../tests/python/unittests/cache/mem_region_router_window.py) | Instruction memory of 16, 32 and 48 MiB from 4 KiB, with `flash_window_kib` equal to the size of the region; a read at the first line, above 1 MiB, in the middle and at the last line reaches the chip, the edges of the region go to the SDRAM or to the instruction memory by side, and a high store to the instruction memory is absorbed |
+| `MemRegionRouterWindow16`, `MemRegionRouterWindow32` and `MemRegionRouterWindow48` | [mem_region_router_window.py](../../../tests/python/unittests/cache/mem_region_router_window.py) | Instruction memory of 16, 32 and 48 MiB from 4 KiB, with `instr_window_kib` equal to the size of the region; a read at the first line, above 1 MiB, in the middle and at the last line reaches the chip, the edges of the region go to the SDRAM or to the instruction memory by side, and a high store to the instruction memory is absorbed |
 | `FlashPath` | [flash_path.py](../../../tests/python/unittests/cache/flash_path.py) | Two routers, the icache, the arbiter and the chip together; an instruction memory store never reaches the chip, a read beyond the window returns zero without touching the chip, SDRAM requests do not touch the instruction path |
 
 ---
