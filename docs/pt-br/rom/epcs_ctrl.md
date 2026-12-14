@@ -134,7 +134,7 @@ Cada byte recebido sai num pulso com o índice dele no dado, e cada byte a envia
 
 ## 8. Interface com os pinos de configuração
 
-Os pinos da flash de configuração (`DCLK`, `nCSO`, `ASDO` e `DATA0`) são dedicados, e o FPGA só os alcança pelo bloco ASMI da família. Cada família tem um invólucro fino que instancia o bloco por `component`, sem lógica, com a ligação que o `altserial_flash_loader` da Altera usa no Quartus 25.1.
+Os pinos da flash de configuração (`DCLK`, `nCSO`, `ASDO` e `DATA0`) são dedicados, e o FPGA só os alcança pelo bloco ASMI da família. Cada família tem um invólucro fino que instancia o bloco por `component`, sem lógica, com a ligação que o `altserial_flash_loader` da Altera usa no Quartus 25.1. Só o Quartus compila esses invólucros.
 
 | Invólucro | Famílias e placas | Bloco | Ligação |
 | :--- | :--- | :--- | :--- |

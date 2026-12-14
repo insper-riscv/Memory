@@ -134,7 +134,7 @@ Each received byte leaves in a pulse with its index in the data, and each byte t
 
 ## 8. Interface with the configuration pins
 
-The configuration flash pins (`DCLK`, `nCSO`, `ASDO` and `DATA0`) are dedicated, and the FPGA only reaches them through the ASMI block of the family. Each family has a thin shell that instantiates the block by `component`, with no logic, wired as the Altera `altserial_flash_loader` wires it in Quartus 25.1.
+The configuration flash pins (`DCLK`, `nCSO`, `ASDO` and `DATA0`) are dedicated, and the FPGA only reaches them through the ASMI block of the family. Each family has a thin shell that instantiates the block by `component`, with no logic, wired as the Altera `altserial_flash_loader` wires it in Quartus 25.1. Only Quartus compiles these shells.
 
 | Shell | Families and boards | Block | Wiring |
 | :--- | :--- | :--- | :--- |

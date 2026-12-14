@@ -181,6 +181,18 @@ A wide word allows moving several core words at once. The data cache uses this i
 | Variable-latency memory | [ram_chip](../ram/ram_chip.md), [flash_chip](../rom/flash_chip.md), [onchip_ram_port](../ram/onchip_ram_port.md) (emulated latency), [sdram_cpu_bridge](../ram/sdram_cpu_bridge.md) |
 | Dual-port memory | [rom_simulation](../rom/rom_simulation.md) (two reads), [ram_chip](../ram/ram_chip.md) (data, instructions and debug) and [flash](../rom/flash.md) (read on port A, read and write on port B) |
 
+## 8. Memory families
+
+| Family | Examples | Response |
+| :--- | :--- | :--- |
+| Simulation model | [ram_simulation](../ram/ram_simulation.md), [ram_chip](../ram/ram_chip.md) | One cycle or `o_ready` |
+| Internal memory | [block_ram](../block_ram/block_ram.md), [lut_ram](../block_ram/lut_ram.md) | One cycle |
+| External memory | [sdram_cpu_bridge](../ram/sdram_cpu_bridge.md), [sram_ctrl](../ram/sram_ctrl.md), [nor_flash_ctrl](../rom/nor_flash_ctrl.md) | `o_ready` |
+
+## 9. IP sizes
+
+The size of each IP matches the memory map of the platform, declared in the `platform.yaml` of each top level of [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V). The `make memory-map` command of that repository checks that they agree.
+
 ---
 
 Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

@@ -102,7 +102,7 @@ A megafunção segura o pedido de dados até a espera cair, e o estado de uma op
 
 ## 6. IP gerado e invólucro
 
-O controlador não instancia a megafunção. O invólucro fino `max10_flash_ip` (`src/ROM/MAX-10/max10_flash_ip.vhd`) declara por `component` o IP `max10_flash_core`, gerado pelo Platform Designer por `src/ROM/MAX-10/max10_flash_core.tcl`, e expõe as portas com a polaridade do controlador. Para gerar o IP:
+O controlador não instancia a megafunção. O invólucro fino `max10_flash_ip` (`src/ROM/MAX-10/max10_flash_ip.vhd`) declara por `component` o IP `max10_flash_core`, gerado pelo Platform Designer por `src/ROM/MAX-10/max10_flash_core.tcl`, e expõe as portas com a polaridade do controlador. Só o Quartus compila o invólucro. Para gerar o IP:
 
 ```bash
 qsys-script --script=src/ROM/MAX-10/max10_flash_core.tcl
