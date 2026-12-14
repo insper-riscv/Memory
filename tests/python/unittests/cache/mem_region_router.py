@@ -237,7 +237,7 @@ async def test_line_read_goes_to_the_sdram(dut: Dut):
 
 
 async def check_flash_line(dut: Dut, flash: int):
-    """Confere que a leitura de linha só chega à memória de instruções."""
+    """Confere que a linha lida só vem da memória de instruções."""
     s, f = await start(dut)
     got = await read_line(dut, flash + 0x400)
     check_equal(got, line_words(0x22220000, flash + 0x400))

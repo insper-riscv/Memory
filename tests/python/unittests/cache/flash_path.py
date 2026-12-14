@@ -117,7 +117,7 @@ async def test_a_read_past_the_window_is_zero_and_skips_the_chip(dut: Dut):
 
 @cocotb.test()
 async def test_sdram_requests_do_not_touch_the_flash_path(dut: Dut):
-    """Verifica que pedidos da sdram não usam o caminho de instruções."""
+    """Verifica que a sdram não usa o caminho de instruções."""
     await start(dut)
     check_steered(await sdram_side_seen(dut, SDRAM + 0x40))
     check_equal(int(dut.o_chip_reqs.value), 0)
