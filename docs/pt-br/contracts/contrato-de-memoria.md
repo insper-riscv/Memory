@@ -181,6 +181,18 @@ Uma palavra larga permite mover várias palavras do core de uma vez. A cache de 
 | Memória de latência variável | [ram_chip](../ram/ram_chip.md), [flash_chip](../rom/flash_chip.md), [onchip_ram_port](../ram/onchip_ram_port.md) (latência emulada), [sdram_cpu_bridge](../ram/sdram_cpu_bridge.md) |
 | Memória de duas portas | [rom_simulation](../rom/rom_simulation.md) (duas leituras), [ram_chip](../ram/ram_chip.md) (dados, instruções e depuração) e [flash](../rom/flash.md) (leitura na porta A, leitura e escrita na porta B) |
 
+## 8. Famílias de memória
+
+| Família | Exemplos | Resposta |
+| :--- | :--- | :--- |
+| Modelo de simulação | [ram_simulation](../ram/ram_simulation.md), [ram_chip](../ram/ram_chip.md) | Um ciclo ou `o_ready` |
+| Memória interna | [block_ram](../block_ram/block_ram.md), [lut_ram](../block_ram/lut_ram.md) | Um ciclo |
+| Memória externa | [sdram_cpu_bridge](../ram/sdram_cpu_bridge.md), [sram_ctrl](../ram/sram_ctrl.md), [nor_flash_ctrl](../rom/nor_flash_ctrl.md) | `o_ready` |
+
+## 9. Tamanho dos IPs
+
+O tamanho de cada IP coincide com o mapa de memória da plataforma, declarado no `platform.yaml` de cada topo do [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V). O comando `make memory-map` daquele repositório confere a concordância.
+
 ---
 
 Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).
