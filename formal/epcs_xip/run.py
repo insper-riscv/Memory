@@ -86,7 +86,8 @@ MUTANTS = (
         ),
         common.Mutant(
             "word_unaligned",
-            "s/rd_addr := unsigned(i_addr(i_addr'high downto 2)) \\& \"00\";/rd_addr "
+            "s/rd_addr := unsigned(i_addr(i_addr'high downto 2))"
+            ' \\& "00";/rd_addr '
             ":= unsigned(i_addr);/",
             "170",
             "-DSC_WORD",

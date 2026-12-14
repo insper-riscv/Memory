@@ -1,9 +1,9 @@
 """Teste das fatias de endereço em duas larguras de ADDR_BITS.
 
-Cada controlador de memória é sintetizado pelo GHDL com o endereço físico
-de 14 e de 32 bits, o que confere as fatias do endereço, inclusive as que
-só falham na elaboração. As caches montam o endereço do barramento pela
-janela de 26 bits ou mais, então recusam o endereço de 14 bits.
+Cada controlador de memória é sintetizado pelo GHDL com o endereço
+físico de 14 e de 32 bits, o que confere as fatias do endereço,
+inclusive as que só falham na elaboração. As caches montam o endereço do
+barramento pela janela de 26 bits ou mais, então recusam o de 14 bits.
 """
 
 import re
@@ -41,6 +41,8 @@ CONTROLLERS = (
 # Entidades que montam o endereço do barramento pela janela do chip.
 CACHES = ("dcache", "icache", "ifetch_bridge")
 
+# Largura do mapa escrito no config_pkg.
+DEFAULT_WIDTH = 32
 # Mapa compacto, que cabe em 14 bits.
 COMPACT = (
     ("INSTR_BASE", "0400"),
@@ -61,12 +63,12 @@ def _config(width: int) -> str:
     """Devolva o config_pkg padrão com o endereço de width bits."""
     text = CONFIG.read_text(encoding="utf-8")
     text, count = re.subn(
-        r"(constant ADDR_BITS\s*:\s*natural\s*:= )32;",
+        r"(constant ADDR_BITS\s*:\s*natural\s*:= )[^;]+;",
         rf"\g<1>{width};",
         text,
     )
     check_equal(count, 1, "ADDR_BITS")
-    if width < 32:
+    if width < DEFAULT_WIDTH:
         for name, value in COMPACT:
             text, count = re.subn(
                 rf"(constant {name}\s*:\s*map_addr_st := \w+\(unsigned'\(x\")"
@@ -79,7 +81,7 @@ def _config(width: int) -> str:
 
 
 def _sources(config: Path) -> list[str]:
-    """Liste os fontes na ordem de análise, com o config_pkg dado."""
+    """Devolva os fontes na ordem de análise."""
     found = [
         ROOT / "src/common/src/utils_pkg.vhd",
         ROOT / "src/common/src/synchronizer.vhd",
@@ -89,7 +91,7 @@ def _sources(config: Path) -> list[str]:
         found += sorted(
             path
             for path in (ROOT / "src" / folder / "SoC").glob("*.vhd")
-            # As memórias em LUT dependem do src/block_ram e não são do teste.
+            # As memórias em LUT dependem do src/block_ram.
             if not path.name.startswith("lut_")
         )
     found += sorted((ROOT / "src/RAM/SoC/sdram").glob("*.vhd"))
@@ -100,7 +102,8 @@ def _sources(config: Path) -> list[str]:
         check=True,
     )
     return [
-        str(config) if name == str(CONFIG) else name for name in done.stdout.split()
+        str(config) if name == str(CONFIG) else name
+        for name in done.stdout.split()
     ]
 
 

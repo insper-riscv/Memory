@@ -164,7 +164,8 @@ MUTANTS = (
         "READ",
         "48",
         "line_unaligned",
-        "s/rd_addr := unsigned(i_addr(i_addr'high downto 4)) \\& \"0000\";/rd_addr := "
+        "s/rd_addr := unsigned(i_addr(i_addr'high downto 4))"
+        ' \\& "0000";/rd_addr := '
         "unsigned(i_addr);/",
     ),
     (
