@@ -123,8 +123,8 @@ MUTANTS = (
         ),
         common.Mutant(
             "address_shifted",
-            "s/chip_addr(i_addr(addr_bits + 1 downto "
-            "2))/chip_addr(i_addr(addr_bits downto 1))/",
+            "s/shift_right(unsigned(i_addr), 2), addr_bits/"
+            "shift_right(unsigned(i_addr), 1), addr_bits/",
             "30",
             "",
         ),

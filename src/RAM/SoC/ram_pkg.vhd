@@ -33,7 +33,7 @@ package body ram_pkg is
     ) return unsigned is
     begin
 
-        return unsigned(addr(25 downto 0)) - to_unsigned(base_kib * 1024, 26);
+        return resize(unsigned(addr), 26) - to_unsigned(base_kib * 1024, 26);
 
     end function window_offset;
 

@@ -252,7 +252,7 @@ begin
         report "bases_kib tem um elemento por escravo, ou o padrão"
         severity failure;
 
-    kib <= unsigned(i_addr(window_bits - 1 downto 10));
+    kib <= resize(shift_right(unsigned(i_addr), 10), window_bits - 10);
 
     gen_range : for i in 0 to slaves - 1 generate
     begin

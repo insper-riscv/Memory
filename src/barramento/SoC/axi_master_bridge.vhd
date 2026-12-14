@@ -247,7 +247,7 @@ begin
 
                         if i_rden = '1' or i_wren = '1' then
                             -- palavras inteiras; o habilita de bytes escolhe os bytes
-                            addr_l  <= i_addr(31 downto 2) & "00";
+                            addr_l  <= i_addr(i_addr'high downto 2) & "00";
                             wdata_l <= i_wdata;
                             strb_l  <= i_byteena;
                             wdx_l   <= i_wdata_x;

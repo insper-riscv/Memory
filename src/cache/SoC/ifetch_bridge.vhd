@@ -181,10 +181,10 @@ architecture rtl of ifetch_bridge is
         low(LOW_BIT - 1 downto 0) := (others => '0');
 
         if in_window(addr, instr_base_kib, instr_end_kib) = '1' then
-            return base_instr(5 downto window_bits - 26) & low;
+            return bus_addr(base_instr(5 downto window_bits - 26) & low);
         end if;
 
-        return base_sdram(5 downto window_bits - 26) & low;
+        return bus_addr(base_sdram(5 downto window_bits - 26) & low);
 
     end function mem_addr_of;
 
@@ -192,11 +192,19 @@ begin
 
     -- A palavra do núcleo tem XLEN bits, mas a linha de 4 palavras, o mapa de bits do endereço e a largura física do
     -- dispositivo deste bloco supõem a palavra de 32 bits e só elaboram com XLEN = 32.
+    assert ADDR_BITS >= window_bits
+        report "window_bits maior que ADDR_BITS: a janela nao cabe no endereco fisico"
+        severity failure;
+
+    assert base_fits(base_instr) and base_fits(base_sdram)
+        report "base_instr ou base_sdram fora do endereco fisico de ADDR_BITS bits"
+        severity failure;
+
     assert XLEN = 32
         report "este bloco só elabora com XLEN = 32"
         severity failure;
 
-    match   <= '1' when i_addr(31 downto LOW_BIT) = fetch_addr(31 downto LOW_BIT) else '0';
+    match   <= '1' when i_addr(i_addr'high downto LOW_BIT) = fetch_addr(fetch_addr'high downto LOW_BIT) else '0';
     o_ready <= fetch_ok and match and i_sel;
 
     gen_line : if fetch_line generate

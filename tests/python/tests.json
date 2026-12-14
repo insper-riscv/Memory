@@ -998,6 +998,21 @@
             "--std=08"
         ]
     },
+    "AddressWidth": {
+        "toplevel": "ram_port_arbiter",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/ram_port_arbiter.vhd"
+        ],
+        "test_module": "tests.python.unittests.address_width",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
     "DmemRangeSystem": {
         "toplevel": "dmem_range_system",
         "sources": [

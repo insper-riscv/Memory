@@ -140,7 +140,8 @@ begin
         severity failure;
 
     is_instr <= in_window(i_addr, instr_base_kib, instr_end_kib);
-    beyond   <= '1' when unsigned(i_addr) >= shift_left(to_unsigned(instr_base_kib + instr_window_kib, ADDR_BITS), 10) else '0';
+    beyond   <= '1' when resize(unsigned(i_addr), KIB_ADDR_BITS) >=
+                          shift_left(to_unsigned(instr_base_kib + instr_window_kib, KIB_ADDR_BITS), 10) else '0';
     is_local <= is_instr and (i_wren or (i_rden and beyond));
 
     o_s_addr    <= i_addr;

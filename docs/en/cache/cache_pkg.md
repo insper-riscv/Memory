@@ -45,12 +45,17 @@ $$ \text{index\_bits\_of}(b) = \log_2 b - 7 $$
 
 A line has 128 bits, so $b \ge 256$ guarantees at least two lines. A size that is not a power of two, or is below 256, fails the elaboration.
 
+### 2.3. Functions `bus_addr` and `base_fits`
+
+The caches and the bridge build the address on the memory side from the 6 bits of the region base and the window bits. The `bus_addr` function brings that address to the `ADDR_BITS` width of the `config_pkg`, and `base_fits` tells whether the base, in bits 31 to 26, fits in it. The icache, the dcache and the ifetch_bridge fail the elaboration when `ADDR_BITS` is below `window_bits` or when a base does not fit, so the bus address is never cut down.
+
 ## 3. Verification
 
 | Check | Coverage |
 | :--- | :--- |
 | `CachePkg` entry of `tests/python/tests.json`, module `tests.python.unittests.cache.cache_pkg`, testbench `tests/vhdl/cache_pkg_tb.vhd` | Address one unit below the base, equal to the base, one unit above, one unit below the end, equal to the end and one unit above; empty region; region that ends at the last KiB of the address space; index widths from 256 bits to 1 Mibit |
 | Formal proofs of `icache`, `dcache` and `mem_region_router` | They compile the package with the entity, and the mutants that change the membership in the region are still caught |
+| `AddressWidth` entry of `tests/python/tests.json`, module `tests.python.unittests.address_width` | Memory controllers synthesized with `ADDR_BITS` 14 and 32, and the refusal of the caches with 14 |
 
 ---
 

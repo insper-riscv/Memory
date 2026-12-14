@@ -258,7 +258,7 @@ architecture rtl of ram_chip is
 
     begin
 
-        if unsigned(addr(25 downto 0)) < base_kib * 1024 then
+        if resize(unsigned(addr), 26) < base_kib * 1024 then
             return WORDS;
         end if;
 

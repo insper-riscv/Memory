@@ -189,7 +189,7 @@ begin
                             wdata_x_q <= i_wdata_x;
                         elsif dbg_pend = '1' then
                             state     <= S_DBG;
-                            addr_q    <= std_logic_vector(resize(unsigned(i_dbg_addr) & "00", XLEN));
+                            addr_q    <= std_logic_vector(resize(unsigned(i_dbg_addr) & "00", addr_q'length));
                             we_q      <= i_dbg_we;
                             wdata_q   <= i_dbg_wdata;
                             be_q      <= i_dbg_be;
