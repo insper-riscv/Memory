@@ -23,7 +23,7 @@
         ],
         "test_module": "tests.python.unittests.rom.rom_simulation",
         "parameters": {
-            "ROM_FILE": "tests/python/unittests/rom/data/testROM.hex"
+            "INSTR_FILE": "tests/python/unittests/rom/data/testROM.hex"
         },
         "build_args": [
             "--std=08",
@@ -1253,7 +1253,7 @@
             "src/RAM/SoC/ram_pkg.vhd",
             "src/RAM/SoC/ram_chip.vhd"
         ],
-        "test_module": "tests.python.unittests.ram.ram_chip_offset",
+        "test_module": "tests.python.unittests.ram.data_chip_offset",
         "build_args": [
             "--std=08"
         ],
@@ -1566,7 +1566,7 @@
         "test_module": "tests.python.unittests.rom.flash_loader",
         "parameters": {
             "size_bytes": 4096,
-            "rom_file": "tests/python/unittests/rom/data/testROM.hex"
+            "instr_file": "tests/python/unittests/rom/data/testROM.hex"
         },
         "build_args": [
             "--std=08",
@@ -1590,7 +1590,7 @@
         "test_module": "tests.python.unittests.rom.flash_loader",
         "parameters": {
             "size_bytes": 262144,
-            "rom_file": "tests/python/unittests/rom/data/testROM.hex"
+            "instr_file": "tests/python/unittests/rom/data/testROM.hex"
         },
         "build_args": [
             "--std=08",
@@ -1610,7 +1610,7 @@
         "test_module": "tests.python.unittests.rom.flash_simulation",
         "parameters": {
             "size_bytes": 4096,
-            "rom_file": "tests/python/unittests/rom/data/testROM.hex"
+            "instr_file": "tests/python/unittests/rom/data/testROM.hex"
         },
         "build_args": [
             "--std=08",

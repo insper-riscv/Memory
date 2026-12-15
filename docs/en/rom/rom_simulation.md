@@ -15,7 +15,7 @@ In GHDL simulations the model replaces the board memory IPs ([boot_memory](boot_
 | `data_width` | `natural` | 32 | Data width in bits. The text converter produces 32 bits, so the useful value is 32 |
 | `addr_width` | `natural` | 30 | Word address width in bits |
 | `size_bytes` | `positive` | 2048 | Size in bytes, a power of two (512 words). Any other value aborts elaboration |
-| `rom_file` | `string` | `"initROM.hex"` | File with the content, one 32-bit word per line in hexadecimal |
+| `instr_file` | `string` | `"initROM.hex"` | File with the content, one 32-bit word per line in hexadecimal |
 
 ### 2.2. Ports
 
@@ -38,7 +38,7 @@ The vector has $2^{A}$ words, with $A = \log_2(\text{size\_bytes}) - 2$. Each po
 
 ### 3.2. Content loading
 
-A process that runs once at the start of the simulation reads `rom_file` line by line and writes the words in increasing index order.
+A process that runs once at the start of the simulation reads `instr_file` line by line and writes the words in increasing index order.
 
 | Line situation | Effect |
 | :--- | :--- |
@@ -63,7 +63,7 @@ Each port reads on the rising edge of its clock, when the enable is `'1'`, and s
 
 | `tests/python/tests.json` entry | cocotb module | What it covers |
 | :--- | :--- | :--- |
-| `ROM` | `tests.python.unittests.rom.rom_simulation` | Synchronous reads of words from the `testROM.hex` file (parameter `ROM_FILE`) and the output held when the enable is `'0'`, on port 1 only |
+| `ROM` | `tests.python.unittests.rom.rom_simulation` | Synchronous reads of words from the `testROM.hex` file (parameter `INSTR_FILE`) and the output held when the enable is `'0'`, on port 1 only |
 
 Port 2 is not exercised by that test.
 

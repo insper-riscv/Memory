@@ -17,7 +17,7 @@ entity flash_system is
         -- Tamanho da memória de instruções em bytes, uma potência de dois.
         size_bytes : positive := 32768;
         -- Arquivo com o conteúdo inicial, uma palavra de 32 bits por linha em hexadecimal.
-        rom_file   : string   := ""
+        instr_file   : string   := ""
     );
     port (
         -- Clock da porta A, o do estágio IF.
@@ -98,7 +98,7 @@ begin
 
     inst_flash : entity work.flash_simulation
         generic map (
-            size_bytes => size_bytes, rom_file => rom_file
+            size_bytes => size_bytes, instr_file => instr_file
         )
         port map (
             i_clk_a     => i_clk_if,

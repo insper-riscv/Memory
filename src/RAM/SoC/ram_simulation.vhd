@@ -2,7 +2,7 @@
 -- Modelo de simulação da memória de dados
 --
 -- Uma porta, leitura e escrita síncronas, com habilita de bytes. O conteúdo
--- inicial vem de ram_file, uma palavra de 32 bits por linha em hexadecimal; vazio
+-- inicial vem de data_file, uma palavra de 32 bits por linha em hexadecimal; vazio
 -- significa memória zerada. O mesmo processo carrega a imagem e escreve o vetor
 -- depois, para o vetor ter um único driver.
 -- =============================================================================
@@ -22,7 +22,7 @@ entity ram_simulation is
         -- Tamanho da memória em bytes, uma potência de dois (2048 são 512 palavras de 32 bits).
         size_bytes : positive := 2048;
         -- Arquivo com o conteúdo inicial, uma palavra de 32 bits por linha em hexadecimal (vazio: memória zerada).
-        ram_file   : string   := ""
+        data_file   : string   := ""
     );
     port (
         -- Clock da memória de dados.
@@ -85,8 +85,8 @@ begin
 
     begin
 
-        if ram_file'length > 0 then
-            file_open(f, ram_file, read_mode);
+        if data_file'length > 0 then
+            file_open(f, data_file, read_mode);
 
             while not endfile(f) loop
 

@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Modelo de simulação da memória de instruções com duas portas de leitura
 --
--- O conteúdo vem de rom_file, uma palavra de 32 bits por linha em hexadecimal. A
+-- O conteúdo vem de instr_file, uma palavra de 32 bits por linha em hexadecimal. A
 -- segunda porta lê o mesmo vetor com clock próprio (paridade com a rom2port do
 -- hardware real), usada pelo estágio MEM do core.
 -- =============================================================================
@@ -21,7 +21,7 @@ entity rom_simulation is
         -- Tamanho da memória em bytes, uma potência de dois (2048 são 512 palavras).
         size_bytes : positive := 2048;
         -- Arquivo com o conteúdo, uma palavra de 32 bits por linha em hexadecimal.
-        rom_file   : string   := "initROM.hex"
+        instr_file   : string   := "initROM.hex"
     );
     port (
         -- Endereço da palavra, porta 1.
@@ -173,7 +173,7 @@ begin
 
     proc_init : process is
 
-        file     f    : text open read_mode is rom_file;
+        file     f    : text open read_mode is instr_file;
         -- Linha lida do arquivo.
         variable l    : line;
         -- Índice da palavra gravada.

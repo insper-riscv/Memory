@@ -91,7 +91,7 @@ Há três arranjos de portas, e o repositório usa dois deles.
 
 | Arranjo | Portas | Onde aparece |
 | :--- | :--- | :--- |
-| Duas leituras | As duas só leem | O `rom_simulation` lê o mesmo vetor por duas portas, cada uma com o seu clock. O Core usa a segunda para ler constantes da memória de instruções no estágio MEM (`o_flash_addr2` e `o_flash_rden2`) enquanto o estágio IF busca instruções |
+| Duas leituras | As duas só leem | O `rom_simulation` lê o mesmo vetor por duas portas, cada uma com o seu clock. O Core usa a segunda para ler constantes da memória de instruções no estágio MEM (`o_imem_addr2` e `o_imem_rden2`) enquanto o estágio IF busca instruções |
 | Uma leitura e escrita e uma só leitura | A porta 1 lê e escreve, e a porta 2 só lê | O `ram_chip` tem a porta de dados do core, a porta de instruções (`i_ins_*`) e a porta de depuração por palavra (`i_dbg_word_addr`), as duas primeiras com `o_ready` e avanço. O [flash](../rom/flash.md) lê pela porta A, e lê e escreve pela porta B |
 | Duas de leitura e escrita | As duas leem e escrevem | Nenhum bloco do repositório |
 

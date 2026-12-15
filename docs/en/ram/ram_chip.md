@@ -111,7 +111,7 @@ The tests of `tests/python/unittests/ram/ram_chip.py` run in three configuration
 | :--- | :--- | :--- |
 | `RamChip` | `ram_chip` | default (1 MB, latency 8) |
 | `RamChipSmall` | `ram_chip_small` | `SIZE_BYTES` equal to 4096 |
-| `RamChipOffset` | `ram_chip_offset` | `SIZE_BYTES` equal to 4096 and `BASE_KIB` equal to 8 |
+| `RamChipOffset` | `data_chip_offset` | `SIZE_BYTES` equal to 4096 and `BASE_KIB` equal to 8 |
 
 | Test | Checks |
 | :--- | :--- |
@@ -122,7 +122,7 @@ The tests of `tests/python/unittests/ram/ram_chip.py` run in three configuration
 | `test_the_instruction_port_sees_the_stores_of_the_data_port` | the instruction port sees the stores, by word and by line |
 | `test_outside_the_window_reads_zero_and_drops_stores` | outside the window the read is zero, the write vanishes and addresses do not wrap |
 
-The modules `ram_chip_small` and `ram_chip_offset` bring their own tests.
+The modules `ram_chip_small` and `data_chip_offset` bring their own tests.
 
 | Test | Checks |
 | :--- | :--- |

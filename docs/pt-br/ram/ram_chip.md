@@ -111,7 +111,7 @@ Os testes de `tests/python/unittests/ram/ram_chip.py` rodam em três configuraç
 | :--- | :--- | :--- |
 | `RamChip` | `ram_chip` | padrão (1 MB, latência 8) |
 | `RamChipSmall` | `ram_chip_small` | `SIZE_BYTES` igual a 4096 |
-| `RamChipOffset` | `ram_chip_offset` | `SIZE_BYTES` igual a 4096 e `BASE_KIB` igual a 8 |
+| `RamChipOffset` | `data_chip_offset` | `SIZE_BYTES` igual a 4096 e `BASE_KIB` igual a 8 |
 
 | Teste | Verifica |
 | :--- | :--- |
@@ -122,7 +122,7 @@ Os testes de `tests/python/unittests/ram/ram_chip.py` rodam em três configuraç
 | `test_the_instruction_port_sees_the_stores_of_the_data_port` | a porta de instruções vê os stores, por palavra e por linha |
 | `test_outside_the_window_reads_zero_and_drops_stores` | fora da janela a leitura é zero, a escrita some e não há dobra de endereços |
 
-Os módulos `ram_chip_small` e `ram_chip_offset` trazem testes próprios.
+Os módulos `ram_chip_small` e `data_chip_offset` trazem testes próprios.
 
 | Teste | Verifica |
 | :--- | :--- |

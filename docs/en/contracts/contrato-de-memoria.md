@@ -91,7 +91,7 @@ There are three arrangements of ports, and the repository uses two of them.
 
 | Arrangement | Ports | Where it appears |
 | :--- | :--- | :--- |
-| Two reads | Both only read | The `rom_simulation` reads the same array through two ports, each with its own clock. The Core uses the second one to read instruction memory constants in the MEM stage (`o_flash_addr2` and `o_flash_rden2`) while the IF stage fetches instructions |
+| Two reads | Both only read | The `rom_simulation` reads the same array through two ports, each with its own clock. The Core uses the second one to read instruction memory constants in the MEM stage (`o_imem_addr2` and `o_imem_rden2`) while the IF stage fetches instructions |
 | One read and write and one read only | Port 1 reads and writes, and port 2 only reads | The `ram_chip` has the data port of the core, the instruction port (`i_ins_*`) and the per-word debug port (`i_dbg_word_addr`), the first two with `o_ready` and advance. The [flash](../rom/flash.md) reads through port A, and reads and writes through port B |
 | Two read and write | Both read and write | No block of the repository |
 
