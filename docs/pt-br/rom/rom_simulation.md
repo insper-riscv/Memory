@@ -15,7 +15,7 @@ O modelo substitui, nas simulações em GHDL, os IPs de memória da placa ([boot
 | `data_width` | `natural` | 32 | Largura do dado em bits. O conversor de texto produz 32 bits, então o valor útil é 32 |
 | `addr_width` | `natural` | 30 | Largura do endereço de palavra em bits |
 | `size_bytes` | `positive` | 2048 | Tamanho em bytes, potência de dois (512 palavras). Outro valor aborta a elaboração |
-| `rom_file` | `string` | `"initROM.hex"` | Arquivo com o conteúdo, uma palavra de 32 bits por linha em hexadecimal |
+| `instr_file` | `string` | `"initROM.hex"` | Arquivo com o conteúdo, uma palavra de 32 bits por linha em hexadecimal |
 
 ### 2.2. Portas
 
@@ -38,7 +38,7 @@ O vetor tem $2^{A}$ palavras, com $A = \log_2(\text{size\_bytes}) - 2$. Cada por
 
 ### 3.2. Carga do conteúdo
 
-Um processo executado uma vez no início da simulação lê `rom_file` linha a linha e grava as palavras em ordem crescente de índice.
+Um processo executado uma vez no início da simulação lê `instr_file` linha a linha e grava as palavras em ordem crescente de índice.
 
 | Situação da linha | Efeito |
 | :--- | :--- |
@@ -63,7 +63,7 @@ Cada porta lê na borda de subida do seu clock, quando a habilitação está em 
 
 | Entrada de `tests/python/tests.json` | Módulo cocotb | O que cobre |
 | :--- | :--- | :--- |
-| `ROM` | `tests.python.unittests.rom.rom_simulation` | Leituras síncronas de palavras do arquivo `testROM.hex` (parâmetro `ROM_FILE`) e a saída mantida quando a habilitação está em `'0'`, apenas na porta 1 |
+| `ROM` | `tests.python.unittests.rom.rom_simulation` | Leituras síncronas de palavras do arquivo `testROM.hex` (parâmetro `INSTR_FILE`) e a saída mantida quando a habilitação está em `'0'`, apenas na porta 1 |
 
 A porta 2 não é exercitada por esse teste.
 
