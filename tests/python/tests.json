@@ -688,8 +688,7 @@
             "sector_bytes": 4096,
             "page_bytes": 256,
             "erase_latency": 40,
-            "program_latency": 10,
-            "base_addr": "00100000000000000000000000000000"
+            "program_latency": 10
         },
         "build_args": [
             "--std=08"

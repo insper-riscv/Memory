@@ -22,6 +22,7 @@ SECTOR = 4096
 PAGE = 256
 ERASE_LATENCY = 40
 PROGRAM_LATENCY = 10
+# Endereço dos comandos; só os bits da janela do chip contam.
 BASE = 0x20000000
 ERASED = 0xFFFFFFFF
 ERASE_CLOCKS = ERASE_LATENCY + 1 + 3 * (SECTOR // 4)
@@ -295,10 +296,11 @@ async def test_the_invalidation_pulse_ends_each_operation(dut: Dut):
     cocotb.start_soon(watch())
     await erase(dut, SECTOR * 2 + 8)
     await RisingEdge(dut.i_clk)
-    check_equal(models.pulses, [(BASE + 2 * SECTOR, BASE + 3 * SECTOR - 1)])
+    chip = int(dut.base_addr.value)
+    check_equal(models.pulses, [(chip + 2 * SECTOR, chip + 3 * SECTOR - 1)])
     await program(dut, models, PAGE * 5 + 4, [0])
     await RisingEdge(dut.i_clk)
-    check_equal(models.pulses[1], (BASE + 5 * PAGE, BASE + 6 * PAGE - 1))
+    check_equal(models.pulses[1], (chip + 5 * PAGE, chip + 6 * PAGE - 1))
     await wait_clocks(dut, 5)
     check_equal(pulses, 2)
 
