@@ -56,7 +56,7 @@ A single process loads the file and then writes the vector, so the vector has a 
 
 | Item | Description |
 | :--- | :--- |
-| Instantiated in | `src/simulation/modular_sim_top.vhd` of the Platform repository, instance `inst_ram`, when `ram_external` and `has_dcache` are false, with `size_bytes` equal to `ram_size_bytes` and `ram_file` equal to `ram_file` |
+| Instantiated in | `src/simulation/modular_sim_top.vhd` of the Platform repository, instance `inst_ram`, when `data_external` and `mem_l1d` are false, with `size_bytes` equal to `data_size_bytes` and `ram_file` equal to `data_file` |
 | Address | `i_addr` receives bits 31 to 2 of the core data memory byte address |
 | Clock | `pll_clk_idexmem`, the same as the instruction, execute and memory stages |
 | Library | uses `utils_pkg` from Common-Components, for `log2_exact`, which fails elaboration if `size_bytes` is not a power of two |
