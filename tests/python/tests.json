@@ -1,0 +1,3227 @@
+{
+    "RAM": {
+        "toplevel": "ram_simulation",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/RAM/SoC/ram_simulation.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.ram_simulation",
+        "build_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "test_args": [
+            "--std=08",
+            "-fsynopsys"
+        ]
+    },
+    "ROM": {
+        "toplevel": "rom_simulation",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/ROM/SoC/rom_simulation.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.rom_simulation",
+        "parameters": {
+            "INSTR_FILE": "tests/python/unittests/rom/data/testROM.hex"
+        },
+        "build_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "test_args": [
+            "--std=08",
+            "-fsynopsys"
+        ]
+    },
+    "SdramSystem": {
+        "toplevel": "sdram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramSystem32": {
+        "toplevel": "sdram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "dq_width": 32
+        }
+    },
+    "SdramSystem100MHz": {
+        "toplevel": "sdram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 10000,
+            "init_cycles": 20000,
+            "refresh_cycles": 703
+        }
+    },
+    "SdramSystemCl2": {
+        "toplevel": "sdram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 7500,
+            "init_cycles": 26667,
+            "refresh_cycles": 937,
+            "cas_ck": 2
+        }
+    },
+    "SdramSystemCl2At125MHz": {
+        "toplevel": "sdram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 8000,
+            "init_cycles": 25000,
+            "refresh_cycles": 878,
+            "cas_ck": 2
+        }
+    },
+    "SdramBist": {
+        "toplevel": "sdram_bist_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/tests/sdram_bist.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/tests/sdram_bist_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_bist",
+        "parameters": {
+            "CAPTURE_EXTRA": 0
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramBistRegisteredPins": {
+        "toplevel": "sdram_bist_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/tests/sdram_bist.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/tests/sdram_bist_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_bist",
+        "parameters": {
+            "CAPTURE_EXTRA": 1
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramDebugPort": {
+        "toplevel": "sdram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_debug_port",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramWindow": {
+        "toplevel": "sdram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_window",
+        "parameters": {
+            "data_fixed_msb": "'1'",
+            "ins_fixed_msb": "'0'"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramCtrl": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramCtrl32": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "dq_width": 32
+        }
+    },
+    "SdramCtrl100MHz": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 10000,
+            "init_cycles": 20000,
+            "refresh_cycles": 703
+        }
+    },
+    "SdramArbiter": {
+        "toplevel": "sdram_arbiter",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_arbiter",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramCpuBridge": {
+        "toplevel": "sdram_cpu_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_cpu_bridge",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramCpuBridgeEarly": {
+        "toplevel": "sdram_cpu_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_cpu_bridge_early",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "early_rdata": true
+        }
+    },
+    "SdramCpuBridgeWindowNeutral": {
+        "toplevel": "sdram_cpu_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_cpu_bridge_window",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramCpuBridgeWindowMsb0": {
+        "toplevel": "sdram_cpu_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_cpu_bridge_window",
+        "parameters": {
+            "fixed_msb": "'0'"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramCpuBridgeWindowMsb1": {
+        "toplevel": "sdram_cpu_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_cpu_bridge_window",
+        "parameters": {
+            "fixed_msb": "'1'"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramCpuBridgeWindow16": {
+        "toplevel": "sdram_cpu_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_cpu_bridge_window",
+        "parameters": {
+            "word_offset": 4194304
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramCpuBridgeWindow48": {
+        "toplevel": "sdram_cpu_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_cpu_bridge_window",
+        "parameters": {
+            "word_offset": 12582912
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramCpuBridgeWindowMsb1Offset": {
+        "toplevel": "sdram_cpu_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_cpu_bridge_window",
+        "parameters": {
+            "fixed_msb": "'1'",
+            "word_offset": 16
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramDbgMaster": {
+        "toplevel": "sdram_dbg_master",
+        "sources": [
+            "src/common/src/synchronizer.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_dbg_master",
+        "parameters": {
+            "TIMEOUT_CYCLES": 200
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramDbgMaster23": {
+        "toplevel": "sdram_dbg_master",
+        "sources": [
+            "src/common/src/synchronizer.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_dbg_master",
+        "parameters": {
+            "TIMEOUT_CYCLES": 200,
+            "addr_bits": 23
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramJtagCore": {
+        "toplevel": "sdram_jtag_core",
+        "sources": [
+            "src/common/src/synchronizer.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_jtag_core",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "DataCache": {
+        "toplevel": "sdram_dcache_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd",
+            "src/barramento/SoC/axi_master_bridge.vhd",
+            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/cache/SoC/sim/sdram_dcache_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "DataCacheWriteThrough": {
+        "toplevel": "sdram_dcache_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd",
+            "src/barramento/SoC/axi_master_bridge.vhd",
+            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/cache/SoC/sim/sdram_dcache_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_write_through",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "WRITE_THROUGH": true
+        }
+    },
+    "AxiSdramSlave": {
+        "toplevel": "axi_sdram_slave_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd",
+            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/barramento/SoC/sim/axi_sdram_slave_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.barramento.axi_sdram_slave",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "InstructionCache": {
+        "toplevel": "icache",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/icache.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.instruction_cache",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "FlashChip": {
+        "toplevel": "flash_chip",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/cache/SoC/flash_chip.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.flash_chip",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "FlashCmdPort": {
+        "toplevel": "flash_cmd_port",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/cache/SoC/flash_cmd_port.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.flash_cmd_port",
+        "parameters": {
+            "size_bytes": 16384,
+            "sector_bytes": 4096,
+            "page_bytes": 256,
+            "erase_latency": 40,
+            "program_latency": 10
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "FlashDual": {
+        "toplevel": "flash_dual_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/cache/SoC/flash_chip.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/cache/SoC/flash_cmd_port.vhd",
+            "src/ROM/SoC/flash_simulation.vhd",
+            "src/cache/SoC/sim/flash_dual_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.flash_dual",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "MemRegionRouter": {
+        "toplevel": "mem_region_router",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/mem_region_router.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_region_router",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "MemRegionRouterLow": {
+        "toplevel": "mem_region_router",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/mem_region_router.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_region_router_low",
+        "parameters": {
+            "instr_base_kib": 2,
+            "instr_end_kib": 32,
+            "instr_window_kib": 30
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "MemRegionRouterWindow16": {
+        "toplevel": "mem_region_router",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/mem_region_router.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_region_router_window",
+        "parameters": {
+            "instr_base_kib": 4,
+            "instr_end_kib": 16384,
+            "instr_window_kib": 16380
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "MemRegionRouterWindow32": {
+        "toplevel": "mem_region_router",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/mem_region_router.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_region_router_window",
+        "parameters": {
+            "instr_base_kib": 4,
+            "instr_end_kib": 32768,
+            "instr_window_kib": 32764
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "MemRegionRouterWindow48": {
+        "toplevel": "mem_region_router",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/mem_region_router.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_region_router_window",
+        "parameters": {
+            "instr_base_kib": 4,
+            "instr_end_kib": 49152,
+            "instr_window_kib": 49148
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "MemRangeDecoder": {
+        "toplevel": "mem_range_decoder_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/cache/SoC/sim/mem_range_decoder_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_range_decoder",
+        "parameters": {
+            "slaves": 3,
+            "base_kib": 4,
+            "size0_kib": 64,
+            "size1_kib": 128,
+            "size2_kib": 4
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "MemRangeDecoderRam": {
+        "toplevel": "mem_range_decoder_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/cache/SoC/sim/mem_range_decoder_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_range_decoder",
+        "parameters": {
+            "slaves": 3,
+            "base_kib": 4,
+            "size0_kib": 64,
+            "size1_kib": 4,
+            "size2_kib": 8,
+            "late0": true,
+            "late1": true,
+            "late2": true,
+            "late_outside": true
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "MemRangeDecoderRamHoles": {
+        "toplevel": "mem_range_decoder_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/cache/SoC/sim/mem_range_decoder_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_range_decoder",
+        "parameters": {
+            "slaves": 3,
+            "base_kib": 4,
+            "loose0": 4,
+            "loose1": 256,
+            "loose2": 128,
+            "hole_wait": 3,
+            "size0_kib": 64,
+            "size1_kib": 128,
+            "size2_kib": 4,
+            "late0": true,
+            "late1": true,
+            "late2": true,
+            "late_outside": true
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "MemRangeDecoderHoles": {
+        "toplevel": "mem_range_decoder_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/cache/SoC/sim/mem_range_decoder_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_range_decoder",
+        "parameters": {
+            "slaves": 3,
+            "base_kib": 4,
+            "loose0": 4,
+            "loose1": 256,
+            "loose2": 128,
+            "hole_wait": 3,
+            "size0_kib": 64,
+            "size1_kib": 128,
+            "size2_kib": 4
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "MemRangeDecoderOne": {
+        "toplevel": "mem_range_decoder_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/cache/SoC/sim/mem_range_decoder_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_range_decoder",
+        "parameters": {
+            "slaves": 1,
+            "base_kib": 4,
+            "size0_kib": 64,
+            "late0": true
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "MemRangeSystem": {
+        "toplevel": "mem_range_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/cache/SoC/flash_chip.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/cache/SoC/sim/mem_range_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_range_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "RamPortArbiter": {
+        "toplevel": "ram_port_arbiter",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/ram_port_arbiter.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.ram_port_arbiter",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "RamDbgPort": {
+        "toplevel": "ram_dbg_port",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/ram_dbg_port.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.ram_dbg_port",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "AddressWidth": {
+        "toplevel": "ram_port_arbiter",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/ram_port_arbiter.vhd"
+        ],
+        "test_module": "tests.python.unittests.address_width",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "DmemRangeSystem": {
+        "toplevel": "dmem_range_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/sim/SoC/sim_util_pkg.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_simulation.vhd",
+            "src/RAM/SoC/onchip_ram_port.vhd",
+            "src/RAM/SoC/sram_ctrl.vhd",
+            "src/RAM/SoC/sim/sram_model.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/SoC/ram_port_arbiter.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/RAM/SoC/sim/dmem_range_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.dmem_range_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "DmemRangeSystemSlow": {
+        "toplevel": "dmem_range_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/sim/SoC/sim_util_pkg.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_simulation.vhd",
+            "src/RAM/SoC/onchip_ram_port.vhd",
+            "src/RAM/SoC/sram_ctrl.vhd",
+            "src/RAM/SoC/sim/sram_model.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/SoC/ram_port_arbiter.vhd",
+            "src/cache/SoC/mem_range_decoder.vhd",
+            "src/RAM/SoC/sim/dmem_range_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.dmem_range_system",
+        "parameters": {
+            "emulated_latency": 40,
+            "sdram_delay": 20
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "MemRegionRouterHold": {
+        "toplevel": "mem_region_router",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/mem_region_router.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.mem_region_router_hold",
+        "parameters": {
+            "hold_rdata": true
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "FlashArbiter": {
+        "toplevel": "flash_arbiter",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/flash_arbiter.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.flash_arbiter",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "FlashPath": {
+        "toplevel": "flash_path_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/icache.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/cache/SoC/flash_chip.vhd",
+            "src/cache/SoC/mem_region_router.vhd",
+            "src/cache/SoC/flash_arbiter.vhd",
+            "src/cache/SoC/ifetch_bridge.vhd",
+            "src/sim/SoC/sim_util_pkg.vhd",
+            "src/cache/SoC/sim/flash_path_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.flash_path",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "DataCacheFlash": {
+        "toplevel": "dcache",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_flash",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "WRITE_THROUGH": true
+        }
+    },
+    "DataCacheRegion": {
+        "toplevel": "dcache",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_region",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "WRITE_THROUGH": false
+        }
+    },
+    "InstructionCacheSmall": {
+        "toplevel": "icache",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/icache.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.instruction_cache_small",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "SIZE_BITS": 4096
+        }
+    },
+    "DataCacheSmall": {
+        "toplevel": "dcache",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_small",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "WRITE_THROUGH": true,
+            "SIZE_BITS": 4096
+        }
+    },
+    "RamChip": {
+        "toplevel": "ram_chip",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_chip.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.ram_chip",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "RamChipSmall": {
+        "toplevel": "ram_chip",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_chip.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.ram_chip_small",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "SIZE_BYTES": 4096
+        }
+    },
+    "RamChipOffset": {
+        "toplevel": "ram_chip",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_chip.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.data_chip_offset",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "SIZE_BYTES": 4096,
+            "BASE_KIB": 8
+        }
+    },
+    "OnchipRamPort": {
+        "toplevel": "onchip_ram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_chip.vhd",
+            "src/RAM/SoC/onchip_ram_port.vhd",
+            "src/RAM/SoC/ram_simulation.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/RAM/SoC/sim/onchip_ram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.onchip_ram_port",
+        "build_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "test_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "parameters": {
+            "SIZE_BYTES": 4096
+        }
+    },
+    "OnchipRamPortChip": {
+        "toplevel": "onchip_ram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_chip.vhd",
+            "src/RAM/SoC/onchip_ram_port.vhd",
+            "src/RAM/SoC/ram_simulation.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/RAM/SoC/sim/onchip_ram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.onchip_ram_port",
+        "build_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "test_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "parameters": {
+            "SIZE_BYTES": 4096,
+            "USE_CHIP": true
+        }
+    },
+    "OnchipRamLatency": {
+        "toplevel": "onchip_ram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_chip.vhd",
+            "src/RAM/SoC/onchip_ram_port.vhd",
+            "src/RAM/SoC/ram_simulation.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/RAM/SoC/sim/onchip_ram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.onchip_ram_latency",
+        "build_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "test_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "parameters": {
+            "SIZE_BYTES": 4096
+        }
+    },
+    "OnchipRamOffset": {
+        "toplevel": "onchip_ram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_chip.vhd",
+            "src/RAM/SoC/onchip_ram_port.vhd",
+            "src/RAM/SoC/ram_simulation.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/RAM/SoC/sim/onchip_ram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.onchip_ram_offset",
+        "build_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "test_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "parameters": {
+            "SIZE_BYTES": 4096,
+            "BASE_KIB": 8
+        }
+    },
+    "OnchipRamDcache": {
+        "toplevel": "onchip_ram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_chip.vhd",
+            "src/RAM/SoC/onchip_ram_port.vhd",
+            "src/RAM/SoC/ram_simulation.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/RAM/SoC/sim/onchip_ram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.onchip_ram_dcache",
+        "build_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "test_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "parameters": {
+            "SIZE_BYTES": 4096,
+            "WITH_CACHE": true
+        }
+    },
+    "OnchipRamDcacheWriteThrough": {
+        "toplevel": "onchip_ram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_chip.vhd",
+            "src/RAM/SoC/onchip_ram_port.vhd",
+            "src/RAM/SoC/ram_simulation.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/RAM/SoC/sim/onchip_ram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.onchip_ram_dcache",
+        "build_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "test_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "parameters": {
+            "SIZE_BYTES": 4096,
+            "WITH_CACHE": true,
+            "WRITE_THROUGH": true
+        }
+    },
+    "OnchipRamDcacheChip": {
+        "toplevel": "onchip_ram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_chip.vhd",
+            "src/RAM/SoC/onchip_ram_port.vhd",
+            "src/RAM/SoC/ram_simulation.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/RAM/SoC/sim/onchip_ram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.onchip_ram_dcache",
+        "build_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "test_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "parameters": {
+            "SIZE_BYTES": 4096,
+            "WITH_CACHE": true,
+            "USE_CHIP": true
+        }
+    },
+    "IfetchBridge": {
+        "toplevel": "ifetch_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/ifetch_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.ifetch_bridge",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "IfetchBridgeWord": {
+        "toplevel": "ifetch_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/ifetch_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.ifetch_bridge_word",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "FETCH_LINE": false
+        }
+    },
+    "IfetchPath": {
+        "toplevel": "flash_path_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/ifetch_bridge.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/cache/SoC/flash_chip.vhd",
+            "src/cache/SoC/mem_region_router.vhd",
+            "src/cache/SoC/flash_arbiter.vhd",
+            "src/cache/SoC/icache.vhd",
+            "src/sim/SoC/sim_util_pkg.vhd",
+            "src/cache/SoC/sim/flash_path_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.ifetch_path",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "USE_BRIDGE": true,
+            "FIRST_LATENCY": 24,
+            "NEXT_LATENCY": 4
+        }
+    },
+    "IfetchPathWord": {
+        "toplevel": "flash_path_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/ifetch_bridge.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/cache/SoC/flash_chip.vhd",
+            "src/cache/SoC/mem_region_router.vhd",
+            "src/cache/SoC/flash_arbiter.vhd",
+            "src/cache/SoC/icache.vhd",
+            "src/sim/SoC/sim_util_pkg.vhd",
+            "src/cache/SoC/sim/flash_path_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.ifetch_path_word",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "USE_BRIDGE": true,
+            "FIRST_LATENCY": 24,
+            "NEXT_LATENCY": 4,
+            "FETCH_LINE": false
+        }
+    },
+    "FlashLoader": {
+        "toplevel": "flash_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/ROM/SoC/flash_simulation.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/flash_jtag_core.vhd",
+            "src/ROM/SoC/flash_loader.vhd",
+            "src/ROM/SoC/sim/flash_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.flash_loader",
+        "parameters": {
+            "size_bytes": 4096,
+            "instr_file": "tests/python/unittests/rom/data/testROM.hex"
+        },
+        "build_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "test_args": [
+            "--std=08",
+            "-fsynopsys"
+        ]
+    },
+    "FlashLoaderLarge": {
+        "toplevel": "flash_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/ROM/SoC/flash_simulation.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/flash_jtag_core.vhd",
+            "src/ROM/SoC/flash_loader.vhd",
+            "src/ROM/SoC/sim/flash_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.flash_loader",
+        "parameters": {
+            "size_bytes": 262144,
+            "instr_file": "tests/python/unittests/rom/data/testROM.hex"
+        },
+        "build_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "test_args": [
+            "--std=08",
+            "-fsynopsys"
+        ]
+    },
+    "FlashSimulation": {
+        "toplevel": "flash_simulation",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/ROM/SoC/flash_simulation.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.flash_simulation",
+        "parameters": {
+            "size_bytes": 4096,
+            "instr_file": "tests/python/unittests/rom/data/testROM.hex"
+        },
+        "build_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "test_args": [
+            "--std=08",
+            "-fsynopsys"
+        ]
+    },
+    "FlashLoaderUnit": {
+        "toplevel": "flash_loader",
+        "sources": [
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/flash_loader.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.flash_loader_unit",
+        "parameters": {
+            "addr_width": 8
+        },
+        "build_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "test_args": [
+            "--std=08",
+            "-fsynopsys"
+        ]
+    },
+    "FlashJtagCore": {
+        "toplevel": "flash_jtag_core",
+        "sources": [
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/flash_jtag_core.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.flash_jtag_core",
+        "build_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "test_args": [
+            "--std=08",
+            "-fsynopsys"
+        ]
+    },
+    "OnchipRamPortBlock": {
+        "toplevel": "onchip_ram_port",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/onchip_ram_port.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.onchip_ram_port_block",
+        "parameters": {
+            "size_bytes": 4096
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "OnchipRamPortBlockOffset": {
+        "toplevel": "onchip_ram_port",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/onchip_ram_port.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.onchip_ram_port_block_offset",
+        "parameters": {
+            "size_bytes": 4096,
+            "base_kib": 8
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "AxiSlaveWordBridge": {
+        "toplevel": "axi_slave_word_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/barramento/SoC/axi_slave_word_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.barramento.axi_slave_word_bridge",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "AxiMasterBridge": {
+        "toplevel": "axi_master_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/barramento/SoC/axi_master_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.barramento.axi_master_bridge",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "LatencyCounter": {
+        "toplevel": "latency_counter",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd"
+        ],
+        "test_module": "tests.python.unittests.latency.latency_counter",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "OnchipRamEmulated": {
+        "toplevel": "onchip_ram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_chip.vhd",
+            "src/RAM/SoC/onchip_ram_port.vhd",
+            "src/RAM/SoC/ram_simulation.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/RAM/SoC/sim/onchip_ram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.onchip_ram_emulated_latency",
+        "build_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "test_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "parameters": {
+            "SIZE_BYTES": 4096,
+            "LATENCY": 9
+        }
+    },
+    "OnchipRamEmulatedChip": {
+        "toplevel": "onchip_ram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_chip.vhd",
+            "src/RAM/SoC/onchip_ram_port.vhd",
+            "src/RAM/SoC/ram_simulation.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/RAM/SoC/sim/onchip_ram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.onchip_ram_emulated_latency",
+        "build_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "test_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "parameters": {
+            "SIZE_BYTES": 4096,
+            "LATENCY": 9,
+            "USE_CHIP": true
+        }
+    },
+    "OnchipRamEmulatedShort": {
+        "toplevel": "onchip_ram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/ram_chip.vhd",
+            "src/RAM/SoC/onchip_ram_port.vhd",
+            "src/RAM/SoC/ram_simulation.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/RAM/SoC/sim/onchip_ram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.onchip_ram_emulated_short",
+        "build_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "test_args": [
+            "--std=08",
+            "-fsynopsys"
+        ],
+        "parameters": {
+            "SIZE_BYTES": 4096,
+            "LATENCY": 3
+        }
+    },
+    "NorFlashCtrl": {
+        "toplevel": "nor_flash_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/ROM/SoC/nor_flash_ctrl.vhd",
+            "src/sim/SoC/sim_util_pkg.vhd",
+            "src/ROM/SoC/sim/nor_flash_model.vhd",
+            "src/ROM/SoC/sim/nor_flash_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.nor_flash_ctrl",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "NorFlashCtrl100": {
+        "toplevel": "nor_flash_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/ROM/SoC/nor_flash_ctrl.vhd",
+            "src/sim/SoC/sim_util_pkg.vhd",
+            "src/ROM/SoC/sim/nor_flash_model.vhd",
+            "src/ROM/SoC/sim/nor_flash_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.nor_flash_ctrl",
+        "parameters": {
+            "clk_period_ns": 10,
+            "margin_ns": 2
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "NorFlashCtrlMargin": {
+        "toplevel": "nor_flash_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/ROM/SoC/nor_flash_ctrl.vhd",
+            "src/sim/SoC/sim_util_pkg.vhd",
+            "src/ROM/SoC/sim/nor_flash_model.vhd",
+            "src/ROM/SoC/sim/nor_flash_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.nor_flash_ctrl",
+        "parameters": {
+            "clk_period_ns": 25,
+            "margin_ns": 7
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "NorFlashModel": {
+        "toplevel": "nor_flash_model",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/sim/SoC/sim_util_pkg.vhd",
+            "src/ROM/SoC/sim/nor_flash_model.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.nor_flash_model",
+        "parameters": {
+            "size_bytes": 65536,
+            "sector_bytes": 4096,
+            "t_prog_ns": 2000,
+            "t_erase_ns": 20000,
+            "abort_on_violation": false
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SramCtrl": {
+        "toplevel": "sram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/sram_ctrl.vhd",
+            "src/sim/SoC/sim_util_pkg.vhd",
+            "src/RAM/SoC/sim/sram_model.vhd",
+            "src/RAM/SoC/sim/sram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sram_ctrl",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SramCtrl100": {
+        "toplevel": "sram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/sram_ctrl.vhd",
+            "src/sim/SoC/sim_util_pkg.vhd",
+            "src/RAM/SoC/sim/sram_model.vhd",
+            "src/RAM/SoC/sim/sram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sram_ctrl",
+        "parameters": {
+            "clk_period_ns": 10,
+            "margin_ns": 2,
+            "base_kib": 64
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SramCtrlSlow": {
+        "toplevel": "sram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/latency/SoC/latency_counter.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "src/RAM/SoC/sram_ctrl.vhd",
+            "src/sim/SoC/sim_util_pkg.vhd",
+            "src/RAM/SoC/sim/sram_model.vhd",
+            "src/RAM/SoC/sim/sram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sram_ctrl",
+        "parameters": {
+            "clk_period_ns": 4,
+            "margin_ns": 1
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SramModel": {
+        "toplevel": "sram_model",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/sim/SoC/sim_util_pkg.vhd",
+            "src/RAM/SoC/sim/sram_model.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sram_model",
+        "parameters": {
+            "size_bytes": 65536,
+            "abort_on_violation": false
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramDebugPort32": {
+        "toplevel": "sdram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_debug_port",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "dq_width": 32
+        }
+    },
+    "InstructionCacheWindow128": {
+        "toplevel": "icache",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/icache.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.instruction_cache_window",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "WINDOW_BITS": 27
+        }
+    },
+    "DataCacheWindow128": {
+        "toplevel": "dcache",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_window",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "WRITE_THROUGH": false,
+            "WINDOW_BITS": 27
+        }
+    },
+    "CachePkg": {
+        "toplevel": "cache_pkg_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "tests/vhdl/cache_pkg_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.cache_pkg",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "RamPkg": {
+        "toplevel": "ram_pkg_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/ram_pkg.vhd",
+            "tests/vhdl/ram_pkg_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.ram_pkg",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SimUtilPkg": {
+        "toplevel": "sim_util_pkg_tb",
+        "sources": [
+            "src/sim/SoC/sim_util_pkg.vhd",
+            "tests/vhdl/sim_util_pkg_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.sim.sim_util_pkg",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "Max10Flash": {
+        "toplevel": "max10_flash_tb",
+        "sources": [
+            "src/ROM/SoC/max10_flash.vhd",
+            "src/ROM/SoC/sim/max10_flash_model.vhd",
+            "src/ROM/SoC/sim/max10_flash_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.max10_flash",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "EpcsCtrl": {
+        "toplevel": "epcs_ctrl_tb",
+        "sources": [
+            "src/ROM/SoC/epcs_spi.vhd",
+            "src/ROM/SoC/epcs_cmd.vhd",
+            "src/ROM/SoC/epcs_ctrl.vhd",
+            "src/ROM/SoC/sim/epcs_model.vhd",
+            "src/ROM/SoC/sim/epcs_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.epcs_ctrl",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "EpcsXip": {
+        "toplevel": "epcs_xip_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/ROM/SoC/epcs_spi.vhd",
+            "src/ROM/SoC/epcs_xip.vhd",
+            "src/ROM/SoC/sim/epcs_model.vhd",
+            "src/ROM/SoC/sim/epcs_xip_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.epcs_xip",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "EpcsXipFast": {
+        "toplevel": "epcs_xip_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/ROM/SoC/epcs_spi.vhd",
+            "src/ROM/SoC/epcs_xip.vhd",
+            "src/ROM/SoC/sim/epcs_model.vhd",
+            "src/ROM/SoC/sim/epcs_xip_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.epcs_xip",
+        "parameters": {
+            "clk_div": 1,
+            "gap_ticks": 2,
+            "fast_read": true
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "Max10Xip": {
+        "toplevel": "max10_xip_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/ROM/SoC/max10_flash.vhd",
+            "src/ROM/SoC/max10_xip.vhd",
+            "src/ROM/SoC/sim/max10_flash_model.vhd",
+            "src/ROM/SoC/sim/max10_xip_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.max10_xip",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "DataCacheWriteBuffer": {
+        "toplevel": "sdram_dcache_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd",
+            "src/barramento/SoC/axi_master_bridge.vhd",
+            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/cache/SoC/sim/sdram_dcache_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_write_buffer",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "WRITE_THROUGH": true,
+            "WRITE_BUFFER": 4
+        }
+    },
+    "DataCacheScratch": {
+        "toplevel": "sdram_dcache_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd",
+            "src/barramento/SoC/axi_master_bridge.vhd",
+            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/cache/SoC/sim/sdram_dcache_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_scratch",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "WRITE_THROUGH": true,
+            "SCRATCH_KIB": 4,
+            "SCRATCH_BASE_KIB": 1048608
+        }
+    },
+    "BlockRamAsicRom": {
+        "toplevel": "block_ram",
+        "sources": [
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/asic/sim/rom_1r.vhd",
+            "src/block_ram/asic/sim/sram_1rw.vhd",
+            "src/block_ram/asic/sim/sram_2rw.vhd",
+            "src/block_ram/asic/block_ram.vhd"
+        ],
+        "test_module": "tests.python.unittests.block_ram.rom",
+        "parameters": {
+            "word_count": 16,
+            "address_width": 4,
+            "init_file": "tests/python/unittests/block_ram/data/rom.mif"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "BlockRamAsicSram": {
+        "toplevel": "block_ram",
+        "sources": [
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/asic/sim/rom_1r.vhd",
+            "src/block_ram/asic/sim/sram_1rw.vhd",
+            "src/block_ram/asic/sim/sram_2rw.vhd",
+            "src/block_ram/asic/block_ram.vhd"
+        ],
+        "test_module": "tests.python.unittests.block_ram.sram",
+        "parameters": {
+            "word_count": 16,
+            "address_width": 4,
+            "byte_lanes": 4
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "BlockRamAsicDual": {
+        "toplevel": "block_ram",
+        "sources": [
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/asic/sim/rom_1r.vhd",
+            "src/block_ram/asic/sim/sram_1rw.vhd",
+            "src/block_ram/asic/sim/sram_2rw.vhd",
+            "src/block_ram/asic/block_ram.vhd"
+        ],
+        "test_module": "tests.python.unittests.block_ram.dual",
+        "parameters": {
+            "word_count": 16,
+            "address_width": 4,
+            "operation_mode": "BIDIR_DUAL_PORT"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "LutRamRom": {
+        "toplevel": "lut_ram",
+        "sources": [
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/SoC/lut_ram_lane.vhd",
+            "src/block_ram/SoC/lut_rom.vhd",
+            "src/block_ram/SoC/lut_ram.vhd"
+        ],
+        "test_module": "tests.python.unittests.block_ram.rom",
+        "parameters": {
+            "word_count": 16,
+            "address_width": 4,
+            "operation_mode": "ROM",
+            "init_file": "tests/python/unittests/block_ram/data/rom.mif"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "LutRamSingle": {
+        "toplevel": "lut_ram",
+        "sources": [
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/SoC/lut_ram_lane.vhd",
+            "src/block_ram/SoC/lut_rom.vhd",
+            "src/block_ram/SoC/lut_ram.vhd"
+        ],
+        "test_module": "tests.python.unittests.block_ram.lut_single",
+        "parameters": {
+            "word_count": 16,
+            "address_width": 4,
+            "byte_lanes": 4
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "LutRamRegisters": {
+        "toplevel": "lut_ram",
+        "sources": [
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/SoC/lut_ram_lane.vhd",
+            "src/block_ram/SoC/lut_rom.vhd",
+            "src/block_ram/SoC/lut_ram.vhd"
+        ],
+        "test_module": "tests.python.unittests.block_ram.lut_single",
+        "parameters": {
+            "word_count": 16,
+            "address_width": 4,
+            "byte_lanes": 4,
+            "ram_style": "logic"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "LutFlash": {
+        "toplevel": "lut_flash",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/SoC/lut_ram_lane.vhd",
+            "src/block_ram/SoC/lut_rom.vhd",
+            "src/block_ram/SoC/lut_ram.vhd",
+            "src/ROM/SoC/lut_flash.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.lut_flash",
+        "parameters": {
+            "size_bytes": 64,
+            "init_file": "tests/python/unittests/block_ram/data/rom.mif"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "LutFlashRegisters": {
+        "toplevel": "lut_flash",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/SoC/lut_ram_lane.vhd",
+            "src/block_ram/SoC/lut_rom.vhd",
+            "src/block_ram/SoC/lut_ram.vhd",
+            "src/ROM/SoC/lut_flash.vhd"
+        ],
+        "test_module": "tests.python.unittests.rom.lut_flash_registers",
+        "parameters": {
+            "size_bytes": 64,
+            "init_file": "tests/python/unittests/block_ram/data/rom.mif",
+            "ram_style": "logic"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "LutRamDual": {
+        "toplevel": "lut_ram",
+        "sources": [
+            "src/block_ram/asic/sim/mif_pkg.vhd",
+            "src/block_ram/SoC/lut_ram_lane.vhd",
+            "src/block_ram/SoC/lut_rom.vhd",
+            "src/block_ram/SoC/lut_ram.vhd"
+        ],
+        "test_module": "tests.python.unittests.block_ram.lut_dual",
+        "parameters": {
+            "word_count": 16,
+            "address_width": 4,
+            "operation_mode": "DUAL_PORT",
+            "init_file": "tests/python/unittests/block_ram/data/rom.mif"
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramCtrlOpenPage": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "open_page": true
+        }
+    },
+    "SdramCtrl32OpenPage": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "dq_width": 32,
+            "open_page": true
+        }
+    },
+    "SdramCtrl100MHzOpenPage": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 10000,
+            "init_cycles": 20000,
+            "refresh_cycles": 703,
+            "open_page": true
+        }
+    },
+    "SdramCtrlCl2OpenPage": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 7500,
+            "init_cycles": 26667,
+            "refresh_cycles": 937,
+            "cas_ck": 2,
+            "open_page": true
+        }
+    },
+    "SdramCtrlRowHits": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl_open_page",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "open_page": true
+        }
+    },
+    "SdramCtrlRowHits32": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl_open_page",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "dq_width": 32,
+            "open_page": true
+        }
+    },
+    "SdramCtrlRowHits100MHz": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl_open_page",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 10000,
+            "init_cycles": 20000,
+            "refresh_cycles": 703,
+            "open_page": true
+        }
+    },
+    "SdramCtrlRowHitsCl2": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl_open_page",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 7500,
+            "init_cycles": 26667,
+            "refresh_cycles": 937,
+            "cas_ck": 2,
+            "open_page": true
+        }
+    },
+    "SdramSystemOpenPage": {
+        "toplevel": "sdram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "open_page": true
+        }
+    },
+    "SdramSystem32OpenPage": {
+        "toplevel": "sdram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "dq_width": 32,
+            "open_page": true
+        }
+    },
+    "SdramSystemCl2OpenPage": {
+        "toplevel": "sdram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_system",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 7500,
+            "init_cycles": 26667,
+            "refresh_cycles": 937,
+            "cas_ck": 2,
+            "open_page": true
+        }
+    },
+    "SdramDebugPortOpenPage": {
+        "toplevel": "sdram_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_debug_port",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "open_page": true
+        }
+    },
+    "SdramBistOpenPage": {
+        "toplevel": "sdram_bist_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/tests/sdram_bist.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/tests/sdram_bist_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_bist",
+        "parameters": {
+            "CAPTURE_EXTRA": 0,
+            "open_page": true
+        },
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "SdramCtrl32Cl2OpenPage": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 7500,
+            "init_cycles": 26667,
+            "refresh_cycles": 937,
+            "cas_ck": 2,
+            "dq_width": 32,
+            "open_page": true
+        }
+    },
+    "SdramCtrlRowHits32Cl2": {
+        "toplevel": "sdram_ctrl_tb",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "tests/vhdl/sdram_ctrl_tb.vhd"
+        ],
+        "test_module": "tests.python.unittests.ram.sdram_ctrl_open_page",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "tck_ps": 7500,
+            "init_cycles": 26667,
+            "refresh_cycles": 937,
+            "cas_ck": 2,
+            "dq_width": 32,
+            "open_page": true
+        }
+    },
+    "DataCacheHit1": {
+        "toplevel": "sdram_dcache_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd",
+            "src/barramento/SoC/axi_master_bridge.vhd",
+            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/cache/SoC/sim/sdram_dcache_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "HIT_LATENCY": 1
+        }
+    },
+    "DataCacheWriteThroughHit1": {
+        "toplevel": "sdram_dcache_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd",
+            "src/barramento/SoC/axi_master_bridge.vhd",
+            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/cache/SoC/sim/sdram_dcache_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_write_through",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "WRITE_THROUGH": true,
+            "HIT_LATENCY": 1
+        }
+    },
+    "DataCacheFlashHit1": {
+        "toplevel": "dcache",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_flash",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "WRITE_THROUGH": true,
+            "HIT_LATENCY": 1
+        }
+    },
+    "DataCacheRegionHit1": {
+        "toplevel": "dcache",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_region",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "WRITE_THROUGH": false,
+            "HIT_LATENCY": 1
+        }
+    },
+    "DataCacheSmallHit1": {
+        "toplevel": "dcache",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_small",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "WRITE_THROUGH": true,
+            "SIZE_BITS": 4096,
+            "HIT_LATENCY": 1
+        }
+    },
+    "DataCacheWindow128Hit1": {
+        "toplevel": "dcache",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_window",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "WRITE_THROUGH": false,
+            "WINDOW_BITS": 27,
+            "HIT_LATENCY": 1
+        }
+    },
+    "DataCacheWriteBufferHit1": {
+        "toplevel": "sdram_dcache_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd",
+            "src/barramento/SoC/axi_master_bridge.vhd",
+            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/cache/SoC/sim/sdram_dcache_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_write_buffer",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "WRITE_THROUGH": true,
+            "WRITE_BUFFER": 4,
+            "HIT_LATENCY": 1
+        }
+    },
+    "DataCacheScratchHit1": {
+        "toplevel": "sdram_dcache_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd",
+            "src/barramento/SoC/axi_master_bridge.vhd",
+            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/cache/SoC/sim/sdram_dcache_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_scratch",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "WRITE_THROUGH": true,
+            "SCRATCH_KIB": 4,
+            "SCRATCH_BASE_KIB": 1048608,
+            "HIT_LATENCY": 1
+        }
+    },
+    "DataCachePipe": {
+        "toplevel": "sdram_dcache_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd",
+            "src/barramento/SoC/axi_master_bridge.vhd",
+            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/cache/SoC/sim/sdram_dcache_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_hit1",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "HIT_LATENCY": 1
+        }
+    },
+    "DataCachePipeWriteBuffer": {
+        "toplevel": "sdram_dcache_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd",
+            "src/barramento/SoC/axi_master_bridge.vhd",
+            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/cache/SoC/sim/sdram_dcache_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_hit1",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "HIT_LATENCY": 1,
+            "WRITE_THROUGH": true,
+            "WRITE_BUFFER": 4,
+            "SCRATCH_KIB": 4,
+            "SCRATCH_BASE_KIB": 1048608
+        }
+    },
+    "DataCachePipeHit2": {
+        "toplevel": "sdram_dcache_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd",
+            "src/barramento/SoC/axi_master_bridge.vhd",
+            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/cache/SoC/sim/sdram_dcache_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_hit1",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {}
+    },
+    "DataCachePipeWriteBufferHit2": {
+        "toplevel": "sdram_dcache_system",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_pkg.vhd",
+            "src/common/src/synchronizer.vhd",
+            "src/ROM/SoC/chip_timing_pkg.vhd",
+            "src/RAM/SoC/sdram/sdram_ctrl.vhd",
+            "src/RAM/SoC/sdram/sdram_cpu_bridge.vhd",
+            "src/RAM/SoC/sdram/sdram_arbiter.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_dbg_master.vhd",
+            "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
+            "src/RAM/SoC/sim/sdram_model.vhd",
+            "src/RAM/SoC/sim/sdram_system.vhd",
+            "src/barramento/SoC/axi_master_bridge.vhd",
+            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd",
+            "src/cache/SoC/sim/sdram_dcache_system.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_hit1",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "HIT_LATENCY": 2,
+            "WRITE_THROUGH": true,
+            "WRITE_BUFFER": 4,
+            "SCRATCH_KIB": 4,
+            "SCRATCH_BASE_KIB": 1048608
+        }
+    }
+}
