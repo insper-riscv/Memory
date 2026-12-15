@@ -18,7 +18,7 @@ A entidade precisa da biblioteca `altera_mf` do Quartus, ausente da imagem de fe
 | :--- | :--- | :--- | :--- |
 | `operation_mode` | `string` | `"SINGLE_PORT"` | `"SINGLE_PORT"` (só a porta A) ou `"BIDIR_DUAL_PORT"` (as portas A e B leem e escrevem) |
 | `word_count` | `positive` | 1024 | Quantidade de palavras |
-| `address_width` | `positive` | 10 | Largura do endereço de palavra |
+| `addr_bits` | `positive` | 10 | Largura do endereço de palavra |
 | `data_width` | `positive` | 32 | Largura da palavra, múltipla de `byte_lanes` |
 | `byte_lanes` | `positive` | 1 | Bytes habilitáveis por palavra na escrita da porta A (1 escreve a palavra inteira; mais de 1 só no modo de uma porta) |
 | `init_file` | `string` | `"UNUSED"` | Arquivo `.mif` de inicialização |
@@ -31,14 +31,14 @@ A entidade precisa da biblioteca `altera_mf` do Quartus, ausente da imagem de fe
 | Porta | Direção | Largura | Padrão | Significado |
 | :--- | :--- | ---: | :--- | :--- |
 | `i_clk_a` | entrada | 1 | `'1'` | Clock da porta A |
-| `i_address_a` | entrada | `address_width` | | Índice da palavra da porta A |
+| `i_address_a` | entrada | `addr_bits` | | Índice da palavra da porta A |
 | `i_byteena_a` | entrada | `byte_lanes` | todos `'1'` | Habilita de bytes da escrita da porta A |
 | `i_data_a` | entrada | `data_width` | zeros | Dado de escrita da porta A |
 | `i_rden_a` | entrada | 1 | `'1'` | Habilita a leitura da porta A |
 | `i_wren_a` | entrada | 1 | `'0'` | Habilita a escrita da porta A |
 | `o_q_a` | saída | `data_width` | | Palavra lida pela porta A |
 | `i_clk_b` | entrada | 1 | `'1'` | Clock da porta B |
-| `i_address_b` | entrada | `address_width` | zeros | Índice da palavra da porta B |
+| `i_address_b` | entrada | `addr_bits` | zeros | Índice da palavra da porta B |
 | `i_data_b` | entrada | `data_width` | zeros | Dado de escrita da porta B |
 | `i_rden_b` | entrada | 1 | `'1'` | Habilita a leitura da porta B |
 | `i_wren_b` | entrada | 1 | `'0'` | Habilita a escrita da porta B |

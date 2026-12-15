@@ -22,7 +22,7 @@ entity sram_1rw is
         -- Quantidade de palavras.
         word_count    : positive := 1024;
         -- Largura do endereço de palavra, em bits.
-        address_width : positive := 10;
+        addr_bits : positive := 10;
         -- Largura da palavra, em bits.
         data_width    : positive := 32;
         -- Bytes habilitáveis por palavra.
@@ -32,7 +32,7 @@ entity sram_1rw is
         -- Clock; a borda de subida captura endereço, dado e habilitações.
         i_clk     : in    std_logic;
         -- Índice da palavra.
-        i_address : in    std_logic_vector(address_width - 1 downto 0);
+        i_address : in    std_logic_vector(addr_bits - 1 downto 0);
         -- Habilita de bytes da escrita, um bit por byte.
         i_byteena : in    std_logic_vector(byte_lanes - 1 downto 0);
         -- Dado de escrita.

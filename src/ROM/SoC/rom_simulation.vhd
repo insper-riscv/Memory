@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Modelo de simulação da memória de instruções com duas portas de leitura
 --
--- O conteúdo vem de instr_file, uma palavra de 32 bits por linha em hexadecimal. A
+-- O conteúdo vem de init_file, uma palavra de 32 bits por linha em hexadecimal. A
 -- segunda porta lê o mesmo vetor com clock próprio (paridade com a rom2port do
 -- hardware real), usada pelo estágio MEM do core.
 -- =============================================================================
@@ -17,15 +17,15 @@ entity rom_simulation is
         -- Largura do dado em bits.
         data_width : natural  := 32;
         -- Largura do endereço em bits.
-        addr_width : natural  := 30;
+        addr_bits : natural  := 30;
         -- Tamanho da memória em bytes, uma potência de dois (2048 são 512 palavras).
         size_bytes : positive := 2048;
         -- Arquivo com o conteúdo, uma palavra de 32 bits por linha em hexadecimal.
-        instr_file   : string   := "initROM.hex"
+        init_file   : string   := "initROM.hex"
     );
     port (
         -- Endereço da palavra, porta 1.
-        i_addr : in    std_logic_vector(addr_width - 1 downto 0);
+        i_addr : in    std_logic_vector(addr_bits - 1 downto 0);
         -- Clock da porta 1.
         i_clk  : in    std_logic;
         -- Habilita de leitura da porta 1.
@@ -34,7 +34,7 @@ entity rom_simulation is
         o_data : out   std_logic_vector(data_width - 1 downto 0);
 
         -- Endereço da palavra, porta 2.
-        i_addr2 : in    std_logic_vector(addr_width - 1 downto 0) := (others => '0');
+        i_addr2 : in    std_logic_vector(addr_bits - 1 downto 0) := (others => '0');
         -- Clock da porta 2.
         i_clk2  : in    std_logic                                 := '0';
         -- Habilita de leitura da porta 2.
@@ -173,7 +173,7 @@ begin
 
     proc_init : process is
 
-        file     f    : text open read_mode is instr_file;
+        file     f    : text open read_mode is init_file;
         -- Linha lida do arquivo.
         variable l    : line;
         -- Índice da palavra gravada.

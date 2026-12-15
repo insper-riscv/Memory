@@ -12,7 +12,7 @@ The dcache is the core's data cache. It sits on the memory path of the SDRAM and
 | Regions served | SDRAM and instructions, told apart by one tag bit |
 | RAM read | Registered, as in FPGA block RAMs |
 
-The overview of the path from the core to the SDRAM, the cost measurements and the design choices are in [dcache_axi.md](../barramento/dcache_axi.md) and [dcache_axi_decisions.md](../barramento/dcache_axi_decisions.md). The reason for the write-through policy on platforms with a debug port is in [CACHE_HOST_COHERENCE.md](../bugs/CACHE_HOST_COHERENCE.md).
+The overview of the path from the core to the SDRAM, the cost measurements and the design choices are in [dcache_axi.md](../bus/dcache_axi.md) and [dcache_axi_decisions.md](../bus/dcache_axi_decisions.md). The reason for the write-through policy on platforms with a debug port is in [CACHE_HOST_COHERENCE.md](../bugs/CACHE_HOST_COHERENCE.md).
 
 ## 2. Interface
 
@@ -22,7 +22,7 @@ The overview of the path from the core to the SDRAM, the cost measurements and t
 | :--- | :--- | :--- | :--- |
 | `size_bits` | positive | 32768 | Cache size in bits, a power of two of at least 256 (two lines). 32768 is 4 KB and 4096 is 4 kbit |
 | `window_bits` | natural from 26 to 29 | 26 | Width of the address window of the cache: $2^{\texttt{window\_bits}}$ bytes (26 is 64 MiB, 27 is 128 MiB). The tag stores the bits below it |
-| `base_sdram` | 6-bit vector | `010000` | Bits 31 to 26 of the SDRAM addresses on the memory side (0x40000000); only bits 31 down to `window_bits` are used |
+| `base_data` | 6-bit vector | `010000` | Bits 31 to 26 of the data-region addresses on the memory side (0x40000000); only bits 31 down to `window_bits` are used |
 | `base_instr` | 6-bit vector | `001000` | Bits 31 to 26 of the instruction addresses on the memory side (0x20000000); only bits 31 down to `window_bits` are used |
 | `instr_base_kib` | natural | 524288 | Base of the instruction region in KiB; whatever falls in it is treated as an instruction (0x20000000) |
 | `instr_end_kib` | natural | 1048576 | Exclusive end of the instruction region in KiB (0x40000000) |
@@ -90,7 +90,7 @@ $$
 \text{TAG\_BITS} = W - 3 - I
 $$
 
-Here $W$ is `window_bits`. Bits 31 to $W$ are not stored. In a memory-side request, the cache rebuilds them with bits 5 down to $W-26$ of `base_instr` (instruction region) or `base_sdram`. With the default size and `window_bits` equal to 26, $I = 8$ (256 lines) and the tag has 15 bits; with 27, the window covers the 128 MiB of the DE2-115 SDRAM and the tag has 16 bits. The width is fixed at generation by the memory map of the platform (`D_CACHE_WINDOW_BITS`).
+Here $W$ is `window_bits`. Bits 31 to $W$ are not stored. In a memory-side request, the cache rebuilds them with bits 5 down to $W-26$ of `base_instr` (instruction region) or `base_data`. With the default size and `window_bits` equal to 26, $I = 8$ (256 lines) and the tag has 15 bits; with 27, the window covers the 128 MiB of the DE2-115 SDRAM and the tag has 16 bits. The width is fixed at generation by the memory map of the platform (`D_CACHE_WINDOW_BITS`).
 
 The choice of base, in the fill and in the write-back, uses the most significant tag bit (the region bit), for any size.
 
@@ -211,7 +211,7 @@ The SoC of the Platform repository wires the core's `o_ex_ea` to `i_addr_nx` and
 | `inst_cache` | `ext_axi_interconnect` of the Platform repository | Memory side wired to the AXI4 master (`axi_master_bridge`) through a multiplexer shared with the core's direct access; `i_flush` takes the request of peripheral 7 and `i_invalidate` takes bit 1 of the data written to it; `i_bypass` stays at its default |
 | `inst_cache` | `src/cache/SoC/sim/sdram_dcache_system.vhd` | Memory side wired to `axi_master_bridge`, `axi_slave_word_bridge` and the SDRAM controller, for simulation |
 
-In the interconnect, the region generics keep their defaults and only `base_sdram` and `write_through` are passed on. Accesses to peripherals and to the last 4 KB window of the SDRAM do not reach the cache, because the interconnect diverts them. The full layout of the path is in [dcache_axi.md](../barramento/dcache_axi.md), and the contention for the AXI4 master between the cache and the core's direct access is in [CACHE_MASTER_SHARING.md](../bugs/CACHE_MASTER_SHARING.md).
+In the interconnect, the region generics keep their defaults and only `base_data` and `write_through` are passed on. Accesses to peripherals and to the last 4 KB window of the SDRAM do not reach the cache, because the interconnect diverts them. The full layout of the path is in [dcache_axi.md](../bus/dcache_axi.md), and the contention for the AXI4 master between the cache and the core's direct access is in [CACHE_MASTER_SHARING.md](../bugs/CACHE_MASTER_SHARING.md).
 
 For instructions, the memory side of the cache can go through a [mem_region_router](mem_region_router.md), which separates SDRAM from instructions and completes stores to the instruction memory with no effect. Instruction fetch uses the [icache](icache.md).
 

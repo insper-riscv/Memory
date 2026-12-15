@@ -13,19 +13,19 @@ In GHDL simulations the model replaces the board memory IPs ([boot_memory](boot_
 | Generic | Type | Default | Meaning |
 | :--- | :--- | :--- | :--- |
 | `data_width` | `natural` | 32 | Data width in bits. The text converter produces 32 bits, so the useful value is 32 |
-| `addr_width` | `natural` | 30 | Word address width in bits |
+| `addr_bits` | `natural` | 30 | Word address width in bits |
 | `size_bytes` | `positive` | 2048 | Size in bytes, a power of two (512 words). Any other value aborts elaboration |
-| `instr_file` | `string` | `"initROM.hex"` | File with the content, one 32-bit word per line in hexadecimal |
+| `init_file` | `string` | `"initROM.hex"` | File with the content, one 32-bit word per line in hexadecimal |
 
 ### 2.2. Ports
 
 | Port | Direction | Width | Default | Meaning |
 | :--- | :--- | ---: | :--- | :--- |
-| `i_addr` | input | `addr_width` | | Word address, port 1 |
+| `i_addr` | input | `addr_bits` | | Word address, port 1 |
 | `i_clk` | input | 1 | | Port 1 clock |
 | `i_re` | input | 1 | | Port 1 read enable |
 | `o_data` | output | `data_width` | | Data read on port 1 |
-| `i_addr2` | input | `addr_width` | zeros | Word address, port 2 |
+| `i_addr2` | input | `addr_bits` | zeros | Word address, port 2 |
 | `i_clk2` | input | 1 | `'0'` | Port 2 clock |
 | `i_re2` | input | 1 | `'0'` | Port 2 read enable |
 | `o_data2` | output | `data_width` | | Data read on port 2 |
@@ -38,7 +38,7 @@ The vector has $2^{A}$ words, with $A = \log_2(\text{size\_bytes}) - 2$. Each po
 
 ### 3.2. Content loading
 
-A process that runs once at the start of the simulation reads `instr_file` line by line and writes the words in increasing index order.
+A process that runs once at the start of the simulation reads `init_file` line by line and writes the words in increasing index order.
 
 | Line situation | Effect |
 | :--- | :--- |
@@ -63,7 +63,7 @@ Each port reads on the rising edge of its clock, when the enable is `'1'`, and s
 
 | `tests/python/tests.json` entry | cocotb module | What it covers |
 | :--- | :--- | :--- |
-| `ROM` | `tests.python.unittests.rom.rom_simulation` | Synchronous reads of words from the `testROM.hex` file (parameter `INSTR_FILE`) and the output held when the enable is `'0'`, on port 1 only |
+| `ROM` | `tests.python.unittests.rom.rom_simulation` | Synchronous reads of words from the `testROM.hex` file (parameter `INIT_FILE`) and the output held when the enable is `'0'`, on port 1 only |
 
 Port 2 is not exercised by that test.
 

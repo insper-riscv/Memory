@@ -81,10 +81,10 @@ One document per block or subject. For the overview, see the [README](../../READ
 
 | Document | Subject |
 | :--- | :--- |
-| [`axi_master_bridge`](barramento/axi_master_bridge.md) | Turns a core access into AXI4 transactions. |
-| [`axi_slave_word_bridge`](barramento/axi_slave_word_bridge.md) | Puts a memory behind an AXI4 slave. |
-| [Data cache and AXI4](barramento/dcache_axi.md) | Overview of the whole path and how to verify it. |
-| [Decisions](barramento/dcache_axi_decisions.md) | Why the cache and the bus look like this. |
+| [`axi_master_bridge`](bus/axi_master_bridge.md) | Turns a core access into AXI4 transactions. |
+| [`axi_slave_word_bridge`](bus/axi_slave_word_bridge.md) | Puts a memory behind an AXI4 slave. |
+| [Data cache and AXI4](bus/dcache_axi.md) | Overview of the whole path and how to verify it. |
+| [Decisions](bus/dcache_axi_decisions.md) | Why the cache and the bus look like this. |
 
 ## 8. Simulation models and support
 

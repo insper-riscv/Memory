@@ -48,7 +48,7 @@ The memory is built by an instance of [block_ram](../block_ram/block_ram.md), wh
 | :--- | :--- |
 | `operation_mode` | `BIDIR_DUAL_PORT` |
 | `word_count` | $\text{size\_bytes} / 4$ (8192 by default) |
-| `address_width` | $\log_2(\text{size\_bytes}) - 2$ (13 by default) |
+| `addr_bits` | $\log_2(\text{size\_bytes}) - 2$ (13 by default) |
 | `block_depth` | 2048 (`maximum_depth` of the megafunction) |
 | `init_file` | `./init.mif` |
 

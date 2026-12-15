@@ -10,7 +10,7 @@ core port ── split ──┤          ├── axi_master_bridge ── axi
 
 The SDRAM space goes from `mem_base` to `mem_last` (0x40000000 to 0x43FFFFFF by default) and goes through the cache, except its last 4 KB. The peripheral windows come from a table of bases and masks (by default, the base of peripheral $i$ is `0x80000000 | i << 28`), with the word in bits `periph_addr_width`+1 to 2 of the address. Both exceptions go straight to the master, uncached. The last 4 KB hold the words the host shares with the program (tohost, fromhost, stdout), which the host reads and writes through the debug port of the SDRAM, behind the cache. All blocks left of the SDRAM bridge run on the core clock; the bridge crosses to the memory clock as before.
 
-The two bridges (`axi_master_bridge` and `axi_slave_word_bridge`) live in this repository (`src/barramento/SoC/`). The router, the peripheral bank and the AXI4 interconnect decode the platform map and know the peripherals, so they live in the Platform repository (`src/interconnect/`).
+The two bridges (`axi_master_bridge` and `axi_slave_word_bridge`) live in this repository (`src/bus/SoC/`). The router, the peripheral bank and the AXI4 interconnect decode the platform map and know the peripherals, so they live in the Platform repository (`src/interconnect/`).
 
 The core side of the whole is the contract of the private external bus: the access sits on the port while the stage is stopped, `ready` is a level until `mem_advance`, and `rdata` stays on the last completed load until the next one completes, because the load in the last stage still reads it while the next access is on the port. The peripheral side is the same `p_*` port with one pulse per access, so a peripheral (the JTAG UART) is the same VHDL on either bus.
 

@@ -20,8 +20,8 @@ use work.mif_pkg.all;
 
 entity lut_ram_lane is
     generic (
-        -- Largura do endereço, em bits; a faixa tem 2 ** address_width palavras.
-        address_width : positive := 10;
+        -- Largura do endereço, em bits; a faixa tem 2 ** addr_bits palavras.
+        addr_bits : positive := 10;
         -- Largura da palavra, em bits.
         data_width    : positive := 8;
         -- Arquivo .mif de inicialização, ou "UNUSED" para memória que nasce zerada.
@@ -33,7 +33,7 @@ entity lut_ram_lane is
         -- Clock de escrita.
         i_wclk  : in    std_logic;
         -- Índice da palavra escrita.
-        i_waddr : in    std_logic_vector(address_width - 1 downto 0);
+        i_waddr : in    std_logic_vector(addr_bits - 1 downto 0);
         -- Dado de escrita.
         i_data  : in    std_logic_vector(data_width - 1 downto 0);
         -- Habilita a escrita quando em '1'.
@@ -41,7 +41,7 @@ entity lut_ram_lane is
         -- Clock de leitura.
         i_rclk  : in    std_logic;
         -- Índice da palavra lida.
-        i_raddr : in    std_logic_vector(address_width - 1 downto 0);
+        i_raddr : in    std_logic_vector(addr_bits - 1 downto 0);
         -- Habilita a leitura quando em '1'.
         i_rden  : in    std_logic;
         -- Palavra lida.
@@ -52,7 +52,7 @@ end entity lut_ram_lane;
 architecture rtl of lut_ram_lane is
 
     -- Conteúdo da faixa, uma entrada por palavra.
-    type words_t is array (0 to 2 ** address_width - 1) of std_logic_vector(data_width - 1 downto 0);
+    type words_t is array (0 to 2 ** addr_bits - 1) of std_logic_vector(data_width - 1 downto 0);
 
     -- Nome do arquivo para o Quartus, que recusa "UNUSED" no atributo e aceita o texto vazio como sem arquivo.
 

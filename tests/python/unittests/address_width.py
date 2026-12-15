@@ -87,7 +87,7 @@ def _sources(config: Path) -> list[str]:
         ROOT / "src/common/src/synchronizer.vhd",
         CONFIG,
     ]
-    for folder in ("barramento", "cache", "latency", "RAM", "ROM", "sim"):
+    for folder in ("bus", "cache", "latency", "RAM", "ROM", "sim"):
         found += sorted(
             path
             for path in (ROOT / "src" / folder / "SoC").glob("*.vhd")

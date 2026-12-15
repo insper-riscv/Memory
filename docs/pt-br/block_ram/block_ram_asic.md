@@ -21,9 +21,9 @@ As macros são instanciadas por `component` e não têm arquitetura na lista de 
 
 | Macro | Generics | Portas |
 | :--- | :--- | :--- |
-| `rom_1r` | `word_count`, `address_width`, `data_width`, `init_file` | `i_clk`, `i_address`, `i_rden`, `o_q` |
-| `sram_1rw` | `word_count`, `address_width`, `data_width`, `byte_lanes` | `i_clk`, `i_address`, `i_byteena`, `i_data`, `i_rden`, `i_wren`, `o_q` |
-| `sram_2rw` | `word_count`, `address_width`, `data_width` | `i_clk_a`, `i_address_a`, `i_data_a`, `i_rden_a`, `i_wren_a`, `o_q_a` e as mesmas da porta B |
+| `rom_1r` | `word_count`, `addr_bits`, `data_width`, `init_file` | `i_clk`, `i_address`, `i_rden`, `o_q` |
+| `sram_1rw` | `word_count`, `addr_bits`, `data_width`, `byte_lanes` | `i_clk`, `i_address`, `i_byteena`, `i_data`, `i_rden`, `i_wren`, `o_q` |
+| `sram_2rw` | `word_count`, `addr_bits`, `data_width` | `i_clk_a`, `i_address_a`, `i_data_a`, `i_rden_a`, `i_wren_a`, `o_q_a` e as mesmas da porta B |
 
 O `init_file` identifica o conteúdo que a máscara grava.
 

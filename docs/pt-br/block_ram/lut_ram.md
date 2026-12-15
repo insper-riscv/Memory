@@ -19,7 +19,7 @@ A memória em lógica tem uma só porta de escrita. O modo de duas portas verdad
 | Generic | Valor |
 | :--- | :--- |
 | `word_count` | Palavras, sempre $2^{address\_width}$ |
-| `address_width` | Bits do endereço de palavra |
+| `addr_bits` | Bits do endereço de palavra |
 | `data_width` | Bits da palavra |
 | `byte_lanes` | Bytes habilitáveis, só no modo de uma porta |
 | `init_file` | Arquivo `.mif` do conteúdo inicial, ou `"UNUSED"` |

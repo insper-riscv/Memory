@@ -9,7 +9,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 readonly ROOT
 readonly BLOCK=axi_slave
-readonly SRC="${ROOT}/src/barramento/SoC/axi_slave_word_bridge.vhd"
+readonly SRC="${ROOT}/src/bus/SoC/axi_slave_word_bridge.vhd"
 readonly PROPS="${ROOT}/formal/axi_slave/props.sv"
 readonly OUT="${ROOT}/build/formal_axi_slave"
 fail=0

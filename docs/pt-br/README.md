@@ -81,10 +81,10 @@ Um documento por bloco ou assunto. Para a visão geral, veja o [README](../../RE
 
 | Documento | Assunto |
 | :--- | :--- |
-| [`axi_master_bridge`](barramento/axi_master_bridge.md) | Transforma o acesso do core em transações AXI4. |
-| [`axi_slave_word_bridge`](barramento/axi_slave_word_bridge.md) | Coloca uma memória atrás de um escravo AXI4. |
-| [Cache de dados e AXI4](barramento/dcache_axi.md) | Visão do conjunto e como verificá-lo. |
-| [Decisões](barramento/dcache_axi_decisions.md) | Por que a cache e o barramento são assim. |
+| [`axi_master_bridge`](bus/axi_master_bridge.md) | Transforma o acesso do core em transações AXI4. |
+| [`axi_slave_word_bridge`](bus/axi_slave_word_bridge.md) | Coloca uma memória atrás de um escravo AXI4. |
+| [Cache de dados e AXI4](bus/dcache_axi.md) | Visão do conjunto e como verificá-lo. |
+| [Decisões](bus/dcache_axi_decisions.md) | Por que a cache e o barramento são assim. |
 
 ## 8. Modelos de simulação e apoio
 

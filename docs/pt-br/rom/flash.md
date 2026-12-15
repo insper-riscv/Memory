@@ -48,7 +48,7 @@ A memória é por uma instância de [block_ram](../block_ram/block_ram.md), que 
 | :--- | :--- |
 | `operation_mode` | `BIDIR_DUAL_PORT` |
 | `word_count` | $\text{size\_bytes} / 4$ (8192 com o padrão) |
-| `address_width` | $\log_2(\text{size\_bytes}) - 2$ (13 com o padrão) |
+| `addr_bits` | $\log_2(\text{size\_bytes}) - 2$ (13 com o padrão) |
 | `block_depth` | 2048 (`maximum_depth` do megafunção) |
 | `init_file` | `./init.mif` |
 

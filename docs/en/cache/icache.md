@@ -24,7 +24,7 @@ The core's stores are not observed by the cache. Only an invalidation (the progr
 | :--- | :--- | :--- | :--- |
 | `size_bits` | positive | 32768 | Cache size in bits, a power of two of at least 256 (two lines). 32768 is 4 KB and 4096 is 4 kbit |
 | `window_bits` | natural from 26 to 29 | 26 | Width of the address window of the cache: $2^{\texttt{window\_bits}}$ bytes (26 is 64 MiB, 27 is 128 MiB). The tag stores the bits below it |
-| `base_sdram` | 6-bit vector | `010000` | Bits 31 to 26 of the SDRAM addresses on the memory side (0x40000000); only bits 31 down to `window_bits` are used |
+| `base_data` | 6-bit vector | `010000` | Bits 31 to 26 of the data-region addresses on the memory side (0x40000000); only bits 31 down to `window_bits` are used |
 | `base_instr` | 6-bit vector | `001000` | Bits 31 to 26 of the instruction addresses on the memory side (0x20000000); only bits 31 down to `window_bits` are used |
 | `instr_base_kib` | natural | 524288 | Base of the instruction region in KiB; whatever falls in it is treated as an instruction (0x20000000) |
 | `instr_end_kib` | natural | 1048576 | Exclusive end of the instruction region in KiB (0x40000000) |
@@ -72,7 +72,7 @@ $$
 \text{TAG\_BITS} = W - 3 - I
 $$
 
-Here $W$ is `window_bits`. The region bit in the tag keeps an instruction line and an SDRAM line with the same bits $W-1$ to $I+4$ from being confused. Bits 31 to $W$ are not stored, and the memory-side request rebuilds them with bits 5 down to $W-26$ of `base_instr` or `base_sdram`, according to the region bit of the line being filled. With `window_bits` equal to 26 (the default) these are the six bits of the base; with 27 the window covers the 128 MiB of the DE2-115 SDRAM and the base loses bit 26, which becomes the top bit of the address tag. The width is fixed at generation by the memory map of the platform (`I_CACHE_WINDOW_BITS`), so the default leaves the generated hardware unchanged.
+Here $W$ is `window_bits`. The region bit in the tag keeps an instruction line and an SDRAM line with the same bits $W-1$ to $I+4$ from being confused. Bits 31 to $W$ are not stored, and the memory-side request rebuilds them with bits 5 down to $W-26$ of `base_instr` or `base_data`, according to the region bit of the line being filled. With `window_bits` equal to 26 (the default) these are the six bits of the base; with 27 the window covers the 128 MiB of the DE2-115 SDRAM and the base loses bit 26, which becomes the top bit of the address tag. The width is fixed at generation by the memory map of the platform (`I_CACHE_WINDOW_BITS`), so the default leaves the generated hardware unchanged.
 
 ### 3.2. Lookup and core-side contract
 

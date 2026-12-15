@@ -203,7 +203,7 @@ O modelo do chip reprova a simulação em qualquer violação de tempo, ordem de
 | `SdramBist` | [sdram_bist.py](../../../tests/python/unittests/ram/sdram_bist.py) | o controlador ligado direto ao autoteste, nos modos rápido, padrões, varredura e endereços aleatórios, mais o controle de um bit invertido no chip |
 | `SdramBistRegisteredPins` | [sdram_bist.py](../../../tests/python/unittests/ram/sdram_bist.py) | os mesmos testes com `capture_extra` igual a 1 e os pinos de dados registrados |
 | `SdramDebugPort` | [sdram_debug_port.py](../../../tests/python/unittests/ram/sdram_debug_port.py) | acessos do núcleo e do hospedeiro ao mesmo tempo, preenchimento longo e limite de espera do núcleo |
-| `DataCache`, `DataCacheWriteThrough` e `AxiSdramSlave` | `data_cache.py`, `data_cache_write_through.py` e [axi_sdram_slave.py](../../../tests/python/unittests/barramento/axi_sdram_slave.py) | acessos de palavra e de linha vindos da cache e do escravo AXI, pelo mesmo subsistema |
+| `DataCache`, `DataCacheWriteThrough` e `AxiSdramSlave` | `data_cache.py`, `data_cache_write_through.py` e [axi_sdram_slave.py](../../../tests/python/unittests/bus/axi_sdram_slave.py) | acessos de palavra e de linha vindos da cache e do escravo AXI, pelo mesmo subsistema |
 
 ---
 

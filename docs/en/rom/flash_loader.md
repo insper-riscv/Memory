@@ -28,7 +28,7 @@ The loader is the debug port of the emulated FLASH backend, and the table of the
 
 | Generic | Type | Default | Meaning |
 | :--- | :--- | :--- | :--- |
-| `addr_width` | `positive` | 13 | Width in bits of the instruction memory word index |
+| `addr_bits` | `positive` | 13 | Width in bits of the instruction memory word index |
 
 ### 2.2. Ports
 
@@ -45,9 +45,9 @@ The loader is the debug port of the emulated FLASH backend, and the table of the
 | `o_rsp_data` | output | 32 | data of the last read or checksum |
 | `o_rsp_status` | output | 8 | bit 0 core halted, bit 1 request refused |
 | `o_halt` | output | 1 | core halted, to wire to the core reset |
-| `i_mem_address` | input | `addr_width` | word index requested by the MEM stage |
+| `i_mem_address` | input | `addr_bits` | word index requested by the MEM stage |
 | `i_mem_rden` | input | 1 | read enable of the MEM stage |
-| `o_address_b` | output | `addr_width` | word index of port B of the instruction memory |
+| `o_address_b` | output | `addr_bits` | word index of port B of the instruction memory |
 | `o_rden_b` | output | 1 | read enable of port B |
 | `o_wren_b` | output | 1 | write enable of port B |
 | `o_data_b` | output | 32 | write data of port B |

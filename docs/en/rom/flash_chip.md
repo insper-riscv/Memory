@@ -79,7 +79,7 @@ The chip occupies $2^{W}$ bytes with $W = \log_2(\text{size\_bytes})$. A request
 
 | Block | Relation to the chip |
 | :--- | :--- |
-| `icache` and `dcache` (`src/cache/`) | Line masters; see [dcache_axi.md](../barramento/dcache_axi.md) for the data cache |
+| `icache` and `dcache` (`src/cache/`) | Line masters; see [dcache_axi.md](../bus/dcache_axi.md) for the data cache |
 | `mem_region_router` | Splits the request between SDRAM and FLASH, completes stores to the FLASH with no effect and returns zero for reads past the window without waking the chip |
 | `flash_arbiter` | Serializes the two masters over the single chip; a request in progress is never interrupted |
 | [latency_counter](../latency/latency_counter.md) | Counts the edges of both latencies; it is the same machine as in [ram_chip](../ram/ram_chip.md) and [onchip_ram_port](../ram/onchip_ram_port.md) |

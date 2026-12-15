@@ -101,7 +101,7 @@ At time zero, a process reads `init_file` line by line and writes each valid wor
 | Port list | the same as `sdram_system`, which lets the top swap one for the other |
 | Debug port | in the modular top, the testbench reads the HTIF `tohost` through it when it is in the chip, without going through the caches |
 
-The modular top feeds `data_base_kib` and `data_size_bytes` from the platform memory map. In the core map, the internal data memory spans `0x00008000` to `0x3FFFFFFF` by default and the external window starts at `0x40000000`, and the full map is in the bus and memory contract of the Core repository. The line access format, with word 1 in the lowest bits of the `_x` vectors, is that of the real SDRAM, described in [sdram_line.md](sdram_line.md), and the cache and bus path that leads to the SDRAM is in [dcache_axi.md](../barramento/dcache_axi.md).
+The modular top feeds `data_base_kib` and `data_size_bytes` from the platform memory map. In the core map, the internal data memory spans `0x00008000` to `0x3FFFFFFF` by default and the external window starts at `0x40000000`, and the full map is in the bus and memory contract of the Core repository. The line access format, with word 1 in the lowest bits of the `_x` vectors, is that of the real SDRAM, described in [sdram_line.md](sdram_line.md), and the cache and bus path that leads to the SDRAM is in [dcache_axi.md](../bus/dcache_axi.md).
 
 ## 5. Verification
 

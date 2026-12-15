@@ -17,7 +17,7 @@ entity sram_2rw is
         -- Quantidade de palavras.
         word_count    : positive := 1024;
         -- Largura do endereço de palavra, em bits.
-        address_width : positive := 10;
+        addr_bits : positive := 10;
         -- Largura da palavra, em bits.
         data_width    : positive := 32
     );
@@ -25,7 +25,7 @@ entity sram_2rw is
         -- Clock da porta A.
         i_clk_a     : in    std_logic;
         -- Índice da palavra da porta A.
-        i_address_a : in    std_logic_vector(address_width - 1 downto 0);
+        i_address_a : in    std_logic_vector(addr_bits - 1 downto 0);
         -- Dado de escrita da porta A.
         i_data_a    : in    std_logic_vector(data_width - 1 downto 0);
         -- Habilita a leitura da porta A.
@@ -37,7 +37,7 @@ entity sram_2rw is
         -- Clock da porta B.
         i_clk_b     : in    std_logic;
         -- Índice da palavra da porta B.
-        i_address_b : in    std_logic_vector(address_width - 1 downto 0);
+        i_address_b : in    std_logic_vector(addr_bits - 1 downto 0);
         -- Dado de escrita da porta B.
         i_data_b    : in    std_logic_vector(data_width - 1 downto 0);
         -- Habilita a leitura da porta B.

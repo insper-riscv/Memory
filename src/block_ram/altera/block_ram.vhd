@@ -37,7 +37,7 @@ entity block_ram is
         -- Quantidade de palavras de data_width bits.
         word_count     : positive := 1024;
         -- Largura do endereço de palavra, em bits.
-        address_width  : positive := 10;
+        addr_bits  : positive := 10;
         -- Largura da palavra, em bits.
         data_width     : positive := 32;
         -- Bytes habilitáveis por palavra na escrita da porta A (1 = a palavra inteira; maior que 1 só no modo de uma
@@ -56,7 +56,7 @@ entity block_ram is
         -- Clock da porta A; a borda de subida captura endereço, dado e habilitações.
         i_clk_a     : in    std_logic                                    := '1';
         -- Índice da palavra acessada pela porta A.
-        i_address_a : in    std_logic_vector(address_width - 1 downto 0);
+        i_address_a : in    std_logic_vector(addr_bits - 1 downto 0);
         -- Habilita de bytes da escrita da porta A, um bit por byte ('1' escreve o byte).
         i_byteena_a : in    std_logic_vector(byte_lanes - 1 downto 0)    := (others => '1');
         -- Dado de escrita da porta A.
@@ -70,7 +70,7 @@ entity block_ram is
         -- Clock da porta B (só no modo de duas portas).
         i_clk_b     : in    std_logic                                    := '1';
         -- Índice da palavra acessada pela porta B (só no modo de duas portas).
-        i_address_b : in    std_logic_vector(address_width - 1 downto 0) := (others => '0');
+        i_address_b : in    std_logic_vector(addr_bits - 1 downto 0) := (others => '0');
         -- Dado de escrita da porta B (só no modo de duas portas).
         i_data_b    : in    std_logic_vector(data_width - 1 downto 0)    := (others => '0');
         -- Habilita a leitura da porta B quando em '1' (só no modo de duas portas).
@@ -131,7 +131,7 @@ begin
                 outdata_reg_a                 => "UNREGISTERED",
                 power_up_uninitialized        => "FALSE",
                 read_during_write_mode_port_a => "NEW_DATA_NO_NBE_READ",
-                widthad_a                     => address_width,
+                widthad_a                     => addr_bits,
                 width_a                       => data_width,
                 width_byteena_a               => byte_lanes
             )
@@ -167,7 +167,7 @@ begin
                 outdata_reg_a                 => "UNREGISTERED",
                 power_up_uninitialized        => "FALSE",
                 read_during_write_mode_port_a => "NEW_DATA_NO_NBE_READ",
-                widthad_a                     => address_width,
+                widthad_a                     => addr_bits,
                 width_a                       => data_width,
                 width_byteena_a               => byte_lanes
             )
@@ -210,8 +210,8 @@ begin
                 power_up_uninitialized        => "FALSE",
                 read_during_write_mode_port_a => "NEW_DATA_NO_NBE_READ",
                 read_during_write_mode_port_b => "NEW_DATA_NO_NBE_READ",
-                widthad_a                     => address_width,
-                widthad_b                     => address_width,
+                widthad_a                     => addr_bits,
+                widthad_b                     => addr_bits,
                 width_a                       => data_width,
                 width_b                       => data_width,
                 width_byteena_a               => byte_lanes,

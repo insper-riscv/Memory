@@ -18,7 +18,7 @@ entity rom_1r is
         -- Quantidade de palavras.
         word_count    : positive := 1024;
         -- Largura do endereço de palavra, em bits.
-        address_width : positive := 10;
+        addr_bits : positive := 10;
         -- Largura da palavra, em bits (até 64).
         data_width    : positive := 32;
         -- Arquivo .mif com o conteúdo.
@@ -28,7 +28,7 @@ entity rom_1r is
         -- Clock; a borda de subida captura o endereço e a habilitação.
         i_clk     : in    std_logic;
         -- Índice da palavra.
-        i_address : in    std_logic_vector(address_width - 1 downto 0);
+        i_address : in    std_logic_vector(addr_bits - 1 downto 0);
         -- Habilita a leitura quando em '1'.
         i_rden    : in    std_logic;
         -- Palavra lida.

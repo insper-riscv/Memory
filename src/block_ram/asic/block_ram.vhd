@@ -27,7 +27,7 @@ entity block_ram is
         -- Quantidade de palavras de data_width bits.
         word_count     : positive := 1024;
         -- Largura do endereço de palavra, em bits.
-        address_width  : positive := 10;
+        addr_bits  : positive := 10;
         -- Largura da palavra, em bits.
         data_width     : positive := 32;
         -- Bytes habilitáveis por palavra na escrita da porta A (1 = a palavra inteira; maior que 1 só no modo de uma
@@ -46,7 +46,7 @@ entity block_ram is
         -- Clock da porta A; a borda de subida captura endereço, dado e habilitações.
         i_clk_a     : in    std_logic                                    := '1';
         -- Índice da palavra acessada pela porta A.
-        i_address_a : in    std_logic_vector(address_width - 1 downto 0);
+        i_address_a : in    std_logic_vector(addr_bits - 1 downto 0);
         -- Habilita de bytes da escrita da porta A, um bit por byte ('1' escreve o byte).
         i_byteena_a : in    std_logic_vector(byte_lanes - 1 downto 0)    := (others => '1');
         -- Dado de escrita da porta A.
@@ -60,7 +60,7 @@ entity block_ram is
         -- Clock da porta B (só no modo de duas portas).
         i_clk_b     : in    std_logic                                    := '1';
         -- Índice da palavra acessada pela porta B (só no modo de duas portas).
-        i_address_b : in    std_logic_vector(address_width - 1 downto 0) := (others => '0');
+        i_address_b : in    std_logic_vector(addr_bits - 1 downto 0) := (others => '0');
         -- Dado de escrita da porta B (só no modo de duas portas).
         i_data_b    : in    std_logic_vector(data_width - 1 downto 0)    := (others => '0');
         -- Habilita a leitura da porta B quando em '1' (só no modo de duas portas).
@@ -80,7 +80,7 @@ architecture rtl of block_ram is
             -- Quantidade de palavras.
             word_count    : positive;
             -- Largura do endereço de palavra, em bits.
-            address_width : positive;
+            addr_bits : positive;
             -- Largura da palavra, em bits.
             data_width    : positive;
             -- Nome do conteúdo gravado na máscara.
@@ -90,7 +90,7 @@ architecture rtl of block_ram is
             -- Clock; a borda de subida captura o endereço e a habilitação.
             i_clk     : in    std_logic;
             -- Índice da palavra.
-            i_address : in    std_logic_vector(address_width - 1 downto 0);
+            i_address : in    std_logic_vector(addr_bits - 1 downto 0);
             -- Habilita a leitura quando em '1'; em '0' a saída conserva o valor.
             i_rden    : in    std_logic;
             -- Palavra lida.
@@ -104,7 +104,7 @@ architecture rtl of block_ram is
             -- Quantidade de palavras.
             word_count    : positive;
             -- Largura do endereço de palavra, em bits.
-            address_width : positive;
+            addr_bits : positive;
             -- Largura da palavra, em bits.
             data_width    : positive;
             -- Bytes habilitáveis por palavra.
@@ -114,7 +114,7 @@ architecture rtl of block_ram is
             -- Clock; a borda de subida captura endereço, dado e habilitações.
             i_clk     : in    std_logic;
             -- Índice da palavra.
-            i_address : in    std_logic_vector(address_width - 1 downto 0);
+            i_address : in    std_logic_vector(addr_bits - 1 downto 0);
             -- Habilita de bytes da escrita, um bit por byte.
             i_byteena : in    std_logic_vector(byte_lanes - 1 downto 0);
             -- Dado de escrita.
@@ -134,7 +134,7 @@ architecture rtl of block_ram is
             -- Quantidade de palavras.
             word_count    : positive;
             -- Largura do endereço de palavra, em bits.
-            address_width : positive;
+            addr_bits : positive;
             -- Largura da palavra, em bits.
             data_width    : positive
         );
@@ -142,7 +142,7 @@ architecture rtl of block_ram is
             -- Clock da porta A.
             i_clk_a     : in    std_logic;
             -- Índice da palavra da porta A.
-            i_address_a : in    std_logic_vector(address_width - 1 downto 0);
+            i_address_a : in    std_logic_vector(addr_bits - 1 downto 0);
             -- Dado de escrita da porta A.
             i_data_a    : in    std_logic_vector(data_width - 1 downto 0);
             -- Habilita a leitura da porta A.
@@ -154,7 +154,7 @@ architecture rtl of block_ram is
             -- Clock da porta B.
             i_clk_b     : in    std_logic;
             -- Índice da palavra da porta B.
-            i_address_b : in    std_logic_vector(address_width - 1 downto 0);
+            i_address_b : in    std_logic_vector(addr_bits - 1 downto 0);
             -- Dado de escrita da porta B.
             i_data_b    : in    std_logic_vector(data_width - 1 downto 0);
             -- Habilita a leitura da porta B.
@@ -190,7 +190,7 @@ begin
         inst_rom : component rom_1r
             generic map (
                 word_count    => word_count,
-                address_width => address_width,
+                addr_bits => addr_bits,
                 data_width    => data_width,
                 init_file     => init_file
             )
@@ -210,7 +210,7 @@ begin
         inst_sram : component sram_1rw
             generic map (
                 word_count    => word_count,
-                address_width => address_width,
+                addr_bits => addr_bits,
                 data_width    => data_width,
                 byte_lanes    => byte_lanes
             )
@@ -234,7 +234,7 @@ begin
         inst_rom_a : component rom_1r
             generic map (
                 word_count    => word_count,
-                address_width => address_width,
+                addr_bits => addr_bits,
                 data_width    => data_width,
                 init_file     => init_file
             )
@@ -248,7 +248,7 @@ begin
         inst_rom_b : component rom_1r
             generic map (
                 word_count    => word_count,
-                address_width => address_width,
+                addr_bits => addr_bits,
                 data_width    => data_width,
                 init_file     => init_file
             )
@@ -266,7 +266,7 @@ begin
         inst_sram : component sram_2rw
             generic map (
                 word_count    => word_count,
-                address_width => address_width,
+                addr_bits => addr_bits,
                 data_width    => data_width
             )
             port map (

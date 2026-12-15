@@ -66,8 +66,8 @@ Os fontes ficam em `src/`. As pastas `SoC/` guardam VHDL portável, e o código 
 
 | Bloco | O que faz |
 | :--- | :--- |
-| [`axi_master_bridge`](docs/pt-br/barramento/axi_master_bridge.md) | Transforma o acesso do core em transações AXI4. |
-| [`axi_slave_word_bridge`](docs/pt-br/barramento/axi_slave_word_bridge.md) | Coloca uma memória atrás de um escravo AXI4. |
+| [`axi_master_bridge`](docs/pt-br/bus/axi_master_bridge.md) | Transforma o acesso do core em transações AXI4. |
+| [`axi_slave_word_bridge`](docs/pt-br/bus/axi_slave_word_bridge.md) | Coloca uma memória atrás de um escravo AXI4. |
 
 ### 1.7. Simulação e verificação
 
@@ -104,7 +104,7 @@ Quem os cobre é a simulação do topo de hardware no [Tests](https://github.com
 | Quero | Leia |
 | :--- | :--- |
 | Ligar uma memória ao meu projeto | [Contrato de uma memória](docs/pt-br/contracts/contrato-de-memoria.md) |
-| Entender a cache de dados e o AXI4 | [Cache de dados e barramento](docs/pt-br/barramento/dcache_axi.md) |
+| Entender a cache de dados e o AXI4 | [Cache de dados e barramento](docs/pt-br/bus/dcache_axi.md) |
 | Achar o documento de um bloco | [Índice da documentação](docs/pt-br/README.md) |
 | Contribuir | [Guia de contribuição](CONTRIBUTING.md) |
 

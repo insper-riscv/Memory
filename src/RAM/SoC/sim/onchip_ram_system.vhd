@@ -255,7 +255,7 @@ begin
 
         inst_ram : entity work.ram_simulation
             generic map (
-                addr_width => WORD_BITS, size_bytes => size_bytes
+                addr_bits => WORD_BITS, size_bytes => size_bytes
             )
             port map (
                 i_clk      => i_clk,

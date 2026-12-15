@@ -37,7 +37,7 @@ use ieee.numeric_std.all;
 entity flash_loader is
     generic (
         -- Largura em bits do índice de palavra da memória de instruções.
-        addr_width : positive := 13
+        addr_bits : positive := 13
     );
     port (
         -- Clock da porta B da memória de instruções.
@@ -68,12 +68,12 @@ entity flash_loader is
         o_halt : out   std_logic;
 
         -- Índice de palavra pedido pelo estágio MEM.
-        i_mem_address : in    std_logic_vector(addr_width - 1 downto 0);
+        i_mem_address : in    std_logic_vector(addr_bits - 1 downto 0);
         -- Habilita de leitura do estágio MEM.
         i_mem_rden    : in    std_logic;
 
         -- Índice de palavra da porta B da memória de instruções.
-        o_address_b : out   std_logic_vector(addr_width - 1 downto 0);
+        o_address_b : out   std_logic_vector(addr_bits - 1 downto 0);
         -- Habilita de leitura da porta B da memória de instruções.
         o_rden_b    : out   std_logic;
         -- Habilita de escrita da porta B da memória de instruções.
@@ -118,7 +118,7 @@ architecture rtl of flash_loader is
     -- Algum pedido foi recusado desde a última parada.
     signal refused   : std_logic                                 := '0';
     -- Índice de palavra aplicado à porta B quando ela é do carregador.
-    signal address_r : std_logic_vector(addr_width - 1 downto 0) := (others => '0');
+    signal address_r : std_logic_vector(addr_bits - 1 downto 0) := (others => '0');
     -- Dado aplicado à porta B quando ela é do carregador.
     -- Largura física do dispositivo ou do protocolo (32 bits), não do núcleo.
     signal data_r    : std_logic_vector(31 downto 0)             := (others => '0');
@@ -209,7 +209,7 @@ begin
                                 when OP_WRITE =>
 
                                     if halt = '1' then
-                                        address_r <= i_addr(addr_width - 1 downto 0);
+                                        address_r <= i_addr(addr_bits - 1 downto 0);
                                         data_r    <= i_data;
                                         wren_r    <= '1';
                                         sum       <= sum + unsigned(i_data) + unsigned(i_addr);
@@ -222,7 +222,7 @@ begin
                                 when OP_READ =>
 
                                     if halt = '1' then
-                                        address_r <= i_addr(addr_width - 1 downto 0);
+                                        address_r <= i_addr(addr_bits - 1 downto 0);
                                         rden_r    <= '1';
                                         st        <= ST_READ_ADDRESS;
                                     else

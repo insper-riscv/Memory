@@ -18,7 +18,7 @@ The entity needs Quartus' `altera_mf` library, which the tools image does not ca
 | :--- | :--- | :--- | :--- |
 | `operation_mode` | `string` | `"SINGLE_PORT"` | `"SINGLE_PORT"` (port A only) or `"BIDIR_DUAL_PORT"` (ports A and B read and write) |
 | `word_count` | `positive` | 1024 | Number of words |
-| `address_width` | `positive` | 10 | Word address width |
+| `addr_bits` | `positive` | 10 | Word address width |
 | `data_width` | `positive` | 32 | Word width, a multiple of `byte_lanes` |
 | `byte_lanes` | `positive` | 1 | Byte-enabled lanes per word on the port A write (1 writes the whole word; more than 1 only in single-port mode) |
 | `init_file` | `string` | `"UNUSED"` | Initialization `.mif` file |
@@ -31,14 +31,14 @@ The entity needs Quartus' `altera_mf` library, which the tools image does not ca
 | Port | Direction | Width | Default | Meaning |
 | :--- | :--- | ---: | :--- | :--- |
 | `i_clk_a` | in | 1 | `'1'` | Port A clock |
-| `i_address_a` | in | `address_width` | | Word index of port A |
+| `i_address_a` | in | `addr_bits` | | Word index of port A |
 | `i_byteena_a` | in | `byte_lanes` | all `'1'` | Write byte enables of port A |
 | `i_data_a` | in | `data_width` | zeros | Write data of port A |
 | `i_rden_a` | in | 1 | `'1'` | Port A read enable |
 | `i_wren_a` | in | 1 | `'0'` | Port A write enable |
 | `o_q_a` | out | `data_width` | | Word read by port A |
 | `i_clk_b` | in | 1 | `'1'` | Port B clock |
-| `i_address_b` | in | `address_width` | zeros | Word index of port B |
+| `i_address_b` | in | `addr_bits` | zeros | Word index of port B |
 | `i_data_b` | in | `data_width` | zeros | Write data of port B |
 | `i_rden_b` | in | 1 | `'1'` | Port B read enable |
 | `i_wren_b` | in | 1 | `'0'` | Port B write enable |

@@ -19,7 +19,7 @@ Memory in logic has a single write port. The true dual-port mode of `block_ram` 
 | Generic | Value |
 | :--- | :--- |
 | `word_count` | Words, always $2^{address\_width}$ |
-| `address_width` | Bits of the word address |
+| `addr_bits` | Bits of the word address |
 | `data_width` | Bits of the word |
 | `byte_lanes` | Bytes with an enable, single-port mode only |
 | `init_file` | `.mif` file of the initial content, or `"UNUSED"` |

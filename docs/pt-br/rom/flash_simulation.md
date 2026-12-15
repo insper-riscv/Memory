@@ -13,7 +13,7 @@ O modelo substitui, nas simulações em GHDL, o IP [flash](flash.md), que depend
 | Generic | Tipo | Padrão | Significado |
 | :--- | :--- | :--- | :--- |
 | `size_bytes` | `positive` | 32768 | Tamanho em bytes, potência de dois |
-| `instr_file` | `string` | vazio | Arquivo com o conteúdo inicial, uma palavra de 32 bits por linha em hexadecimal; vazio deixa a memória zerada |
+| `init_file` | `string` | vazio | Arquivo com o conteúdo inicial, uma palavra de 32 bits por linha em hexadecimal; vazio deixa a memória zerada |
 
 ### 2.2. Portas
 

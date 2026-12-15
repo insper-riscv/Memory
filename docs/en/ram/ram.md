@@ -37,7 +37,7 @@ With the default 256 KB, the address has 16 bits.
 | :--- | :--- | :--- |
 | `operation_mode` | `SINGLE_PORT` | one read and write port |
 | `word_count` | `word_count` | number of physically implemented words |
-| `address_width` | $\log_2$ `size_bytes` $- 2$ | address width |
+| `addr_bits` | $\log_2$ `size_bytes` $- 2$ | address width |
 | `byte_lanes` | 4 | four byte lanes of 8 bits |
 | `instance_name` | `RAM` | the content can be read and rewritten over JTAG with the Quartus memory content editor, through the instance named `RAM` |
 

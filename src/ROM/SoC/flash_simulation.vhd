@@ -4,7 +4,7 @@
 -- Equivalente em VHDL puro do IP flash (altsyncram de duas portas verdadeiras),
 -- com as mesmas portas e a mesma latência de um ciclo nas duas leituras, e com o
 -- vetor de palavras visível ao cocotb. A escrita existe só na porta B. O
--- conteúdo inicial vem de instr_file, uma palavra de 32 bits por linha em
+-- conteúdo inicial vem de init_file, uma palavra de 32 bits por linha em
 -- hexadecimal; sem arquivo, a memória começa zerada. Uma leitura que coincide
 -- com a escrita do mesmo endereço devolve o dado novo na porta B, como o IP.
 -- =============================================================================
@@ -20,7 +20,7 @@ entity flash_simulation is
         -- Tamanho da memória em bytes, uma potência de dois.
         size_bytes : positive := 32768;
         -- Arquivo com o conteúdo inicial, uma palavra de 32 bits por linha em hexadecimal.
-        instr_file   : string   := ""
+        init_file   : string   := ""
     );
     port (
         -- Clock da porta A.
@@ -98,7 +98,7 @@ architecture rtl of flash_simulation is
     end function load_words;
 
     -- Conteúdo da memória de instruções.
-    signal mem   : words_t                       := load_words(instr_file);
+    signal mem   : words_t                       := load_words(init_file);
     -- Registrador de saída da porta A.
     signal q_a_r : std_logic_vector(31 downto 0) := (others => '0');
     -- Registrador de saída da porta B.

@@ -119,7 +119,7 @@ See [dcache_axi.md](dcache_axi.md) for the full path, [sdram_line.md](../ram/sdr
 
 | Coverage | Where |
 | :--- | :--- |
-| slave with the simulated chip | `AxiSdramSlave`, module [axi_sdram_slave.py](../../../tests/python/unittests/barramento/axi_sdram_slave.py) |
+| slave with the simulated chip | `AxiSdramSlave`, module [axi_sdram_slave.py](../../../tests/python/unittests/bus/axi_sdram_slave.py) |
 | slave in the cache chain | `DataCache` and `DataCacheWriteThrough` |
 | formal proof | [formal/axi_slave](../../../formal/axi_slave/props.sv), run by `bash formal/axi_slave/run.sh` |
 

@@ -69,7 +69,7 @@ begin
             generic map (
                 operation_mode => "DUAL_PORT",
                 word_count     => size_bytes / 4,
-                address_width  => log2_exact(size_bytes) - 2,
+                addr_bits  => log2_exact(size_bytes) - 2,
                 init_file      => init_file,
                 ram_style      => ram_style
             )
@@ -96,7 +96,7 @@ begin
             generic map (
                 operation_mode => "ROM",
                 word_count     => size_bytes / 4,
-                address_width  => log2_exact(size_bytes) - 2,
+                addr_bits  => log2_exact(size_bytes) - 2,
                 init_file      => init_file
             )
             port map (
@@ -111,7 +111,7 @@ begin
             generic map (
                 operation_mode => "ROM",
                 word_count     => size_bytes / 4,
-                address_width  => log2_exact(size_bytes) - 2,
+                addr_bits  => log2_exact(size_bytes) - 2,
                 init_file      => init_file
             )
             port map (

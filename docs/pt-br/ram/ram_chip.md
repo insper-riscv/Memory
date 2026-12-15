@@ -101,7 +101,7 @@ No instante zero, um processo lê `init_file` linha a linha e grava cada palavra
 | Lista de portas | a mesma de `sdram_system`, o que deixa o topo trocar um pelo outro |
 | Porta de depuração | no topo modular, o testbench lê por ela o `tohost` do HTIF quando ele está no chip, sem passar pelas caches |
 
-O topo modular alimenta `data_base_kib` e `data_size_bytes` a partir do mapa de memória da plataforma. No mapa do core, a memória de dados interna ocupa de `0x00008000` a `0x3FFFFFFF` por padrão e a janela externa começa em `0x40000000`, e o mapa completo está no contrato de barramento e memória do repositório Core. O formato do acesso de linha, com a palavra 1 nos bits mais baixos dos vetores `_x`, é o da SDRAM real, descrito em [sdram_line.md](sdram_line.md), e o caminho de cache e barramento que leva a SDRAM está em [dcache_axi.md](../barramento/dcache_axi.md).
+O topo modular alimenta `data_base_kib` e `data_size_bytes` a partir do mapa de memória da plataforma. No mapa do core, a memória de dados interna ocupa de `0x00008000` a `0x3FFFFFFF` por padrão e a janela externa começa em `0x40000000`, e o mapa completo está no contrato de barramento e memória do repositório Core. O formato do acesso de linha, com a palavra 1 nos bits mais baixos dos vetores `_x`, é o da SDRAM real, descrito em [sdram_line.md](sdram_line.md), e o caminho de cache e barramento que leva a SDRAM está em [dcache_axi.md](../bus/dcache_axi.md).
 
 ## 5. Verificação
 

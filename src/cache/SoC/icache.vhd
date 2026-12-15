@@ -55,7 +55,7 @@
 -- genéricos instr_base_kib e instr_end_kib), bits window_bits-1:12
 -- tag, 11:4 linha, 3:2 palavra (com 256 linhas; o índice ocupa log2 do número de linhas bits a partir do
 -- bit 4 e a tag o que sobra até o bit window_bits-1). Os demais bits a partir de window_bits não são guardados; o
--- lado da memória acrescenta a base da região neles (base_instr ou base_sdram).
+-- lado da memória acrescenta a base da região neles (base_instr ou base_data).
 -- =============================================================================
 
 library ieee;
@@ -75,7 +75,7 @@ entity icache is
         window_bits  : natural range 26 to 29       := 26;
         -- Bits 31:26 dos endereços da SDRAM (0x40000000), acrescentados do lado da memória; só os bits de 31 até
         -- window_bits entram, os de baixo são da tag.
-        base_sdram   : std_logic_vector(5 downto 0) := "010000";
+        base_data    : std_logic_vector(5 downto 0) := "010000";
         -- Bits 31:26 dos endereços de instruções (0x20000000), acrescentados do lado da memória.
         base_instr   : std_logic_vector(5 downto 0) := "001000";
         -- Base, em KiB, da região de instruções; o que cai nela é tratado como instrução (0x20000000 por padrão).
@@ -294,8 +294,8 @@ begin
         report "window_bits maior que ADDR_BITS: a janela nao cabe no endereco fisico"
         severity failure;
 
-    assert base_fits(base_instr) and base_fits(base_sdram)
-        report "base_instr ou base_sdram fora do endereco fisico de ADDR_BITS bits"
+    assert base_fits(base_instr) and base_fits(base_data)
+        report "base_instr ou base_data fora do endereco fisico de ADDR_BITS bits"
         severity failure;
 
     assert XLEN = 32
@@ -470,7 +470,7 @@ begin
                             d_addr_i <= bus_addr(base_instr(5 downto window_bits - 26) & fill_tag(TAG_BITS - 2 downto 0)
                                         & fill_idx & "0000");
                         else
-                            d_addr_i <= bus_addr(base_sdram(5 downto window_bits - 26) & fill_tag(TAG_BITS - 2 downto 0)
+                            d_addr_i <= bus_addr(base_data(5 downto window_bits - 26) & fill_tag(TAG_BITS - 2 downto 0)
                                         & fill_idx & "0000");
                         end if;
                         d_line_i <= '1';

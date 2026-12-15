@@ -13,19 +13,19 @@ O modelo substitui, nas simulações em GHDL, os IPs de memória da placa ([boot
 | Generic | Tipo | Padrão | Significado |
 | :--- | :--- | :--- | :--- |
 | `data_width` | `natural` | 32 | Largura do dado em bits. O conversor de texto produz 32 bits, então o valor útil é 32 |
-| `addr_width` | `natural` | 30 | Largura do endereço de palavra em bits |
+| `addr_bits` | `natural` | 30 | Largura do endereço de palavra em bits |
 | `size_bytes` | `positive` | 2048 | Tamanho em bytes, potência de dois (512 palavras). Outro valor aborta a elaboração |
-| `instr_file` | `string` | `"initROM.hex"` | Arquivo com o conteúdo, uma palavra de 32 bits por linha em hexadecimal |
+| `init_file` | `string` | `"initROM.hex"` | Arquivo com o conteúdo, uma palavra de 32 bits por linha em hexadecimal |
 
 ### 2.2. Portas
 
 | Porta | Direção | Largura | Padrão | Significado |
 | :--- | :--- | ---: | :--- | :--- |
-| `i_addr` | entrada | `addr_width` | | Endereço da palavra, porta 1 |
+| `i_addr` | entrada | `addr_bits` | | Endereço da palavra, porta 1 |
 | `i_clk` | entrada | 1 | | Clock da porta 1 |
 | `i_re` | entrada | 1 | | Habilita a leitura da porta 1 |
 | `o_data` | saída | `data_width` | | Dado lido na porta 1 |
-| `i_addr2` | entrada | `addr_width` | zeros | Endereço da palavra, porta 2 |
+| `i_addr2` | entrada | `addr_bits` | zeros | Endereço da palavra, porta 2 |
 | `i_clk2` | entrada | 1 | `'0'` | Clock da porta 2 |
 | `i_re2` | entrada | 1 | `'0'` | Habilita a leitura da porta 2 |
 | `o_data2` | saída | `data_width` | | Dado lido na porta 2 |
@@ -38,7 +38,7 @@ O vetor tem $2^{A}$ palavras, com $A = \log_2(\text{size\_bytes}) - 2$. Cada por
 
 ### 3.2. Carga do conteúdo
 
-Um processo executado uma vez no início da simulação lê `instr_file` linha a linha e grava as palavras em ordem crescente de índice.
+Um processo executado uma vez no início da simulação lê `init_file` linha a linha e grava as palavras em ordem crescente de índice.
 
 | Situação da linha | Efeito |
 | :--- | :--- |
@@ -63,7 +63,7 @@ Cada porta lê na borda de subida do seu clock, quando a habilitação está em 
 
 | Entrada de `tests/python/tests.json` | Módulo cocotb | O que cobre |
 | :--- | :--- | :--- |
-| `ROM` | `tests.python.unittests.rom.rom_simulation` | Leituras síncronas de palavras do arquivo `testROM.hex` (parâmetro `INSTR_FILE`) e a saída mantida quando a habilitação está em `'0'`, apenas na porta 1 |
+| `ROM` | `tests.python.unittests.rom.rom_simulation` | Leituras síncronas de palavras do arquivo `testROM.hex` (parâmetro `INIT_FILE`) e a saída mantida quando a habilitação está em `'0'`, apenas na porta 1 |
 
 A porta 2 não é exercitada por esse teste.
 

@@ -18,7 +18,7 @@ from tests.python.unittests.dut import Dut
 
 OP_HALT, OP_RUN, OP_WRITE, OP_READ, OP_SUMMARY = 1, 2, 3, 4, 5
 HALTED, REFUSED = 1, 2
-ADDR_WIDTH = 8  # Generic addr_width da entidade.
+ADDR_WIDTH = 8  # Generic addr_bits da entidade.
 WORD_MASK = 0xFFFFFFFF
 SETTLE_NS = 1  # Tempo para as saídas registradas assentarem após a borda.
 DONE_CLOCKS = 20  # Clocks que o carregador pode levar para responder.
