@@ -72,7 +72,7 @@ $$
 \text{TAG\_BITS} = W - 3 - I
 $$
 
-Here $W$ is `window_bits`. The region bit in the tag keeps an instruction line and an SDRAM line with the same bits $W-1$ to $I+4$ from being confused. Bits 31 to $W$ are not stored, and the memory-side request rebuilds them with bits 5 down to $W-26$ of `base_instr` or `base_data`, according to the region bit of the line being filled. With `window_bits` equal to 26 (the default) these are the six bits of the base; with 27 the window covers the 128 MiB of the DE2-115 SDRAM and the base loses bit 26, which becomes the top bit of the address tag. The width is fixed at generation by the memory map of the platform (`I_CACHE_WINDOW_BITS`), so the default leaves the generated hardware unchanged.
+Here $W$ is `window_bits`. The region bit in the tag keeps an instruction line and an SDRAM line with the same bits $W-1$ to $I+4$ from being confused. Bits 31 to $W$ are not stored, and the memory-side request rebuilds them with bits 5 down to $W-26$ of `base_instr` or `base_data`, according to the region bit of the line being filled. With `window_bits` equal to 26 (the default) these are the six bits of the base; with 27 the window covers the 128 MiB of the DE2-115 SDRAM and the base loses bit 26, which becomes the top bit of the address tag. The width is fixed at generation by the memory map of the platform (`MEM_L1I_WINDOW_BITS`), so the default leaves the generated hardware unchanged.
 
 ### 3.2. Lookup and core-side contract
 

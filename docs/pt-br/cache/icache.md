@@ -72,7 +72,7 @@ $$
 \text{TAG\_BITS} = W - 3 - I
 $$
 
-Aqui $W$ é `window_bits`. O bit de região na tag impede que uma linha de instruções e uma da SDRAM com os mesmos bits de $W-1$ a $I+4$ se confundam. Os bits de 31 a $W$ não são guardados e o pedido ao lado da memória os reconstrói com os bits de 5 a $W-26$ de `base_instr` ou `base_data`, conforme o bit de região da linha em preenchimento. Com `window_bits` igual a 26 (padrão) são os seis bits da base; com 27, a janela cobre os 128 MiB da SDRAM da DE2-115 e a base perde o bit 26, que passa a ser o bit mais alto da tag de endereço. A largura é fixada em geração pelo mapa da plataforma (`I_CACHE_WINDOW_BITS`), de modo que o padrão não altera o hardware gerado.
+Aqui $W$ é `window_bits`. O bit de região na tag impede que uma linha de instruções e uma da SDRAM com os mesmos bits de $W-1$ a $I+4$ se confundam. Os bits de 31 a $W$ não são guardados e o pedido ao lado da memória os reconstrói com os bits de 5 a $W-26$ de `base_instr` ou `base_data`, conforme o bit de região da linha em preenchimento. Com `window_bits` igual a 26 (padrão) são os seis bits da base; com 27, a janela cobre os 128 MiB da SDRAM da DE2-115 e a base perde o bit 26, que passa a ser o bit mais alto da tag de endereço. A largura é fixada em geração pelo mapa da plataforma (`MEM_L1I_WINDOW_BITS`), de modo que o padrão não altera o hardware gerado.
 
 ### 3.2. Consulta e contrato do lado do core
 
