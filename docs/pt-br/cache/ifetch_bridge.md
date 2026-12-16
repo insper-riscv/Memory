@@ -24,7 +24,7 @@ O primeiro endereço fora do registrador, inclusive o alvo de um desvio, dispara
 | :--- | :--- | :--- | :--- |
 | `fetch_line` | boolean | `true` | Pede a linha de quatro palavras que contém o endereço (`true`) ou só a palavra dele (`false`) |
 | `window_bits` | natural de 26 a 29 | 26 | Largura da janela de endereços: $2^{\texttt{window\_bits}}$ bytes (26 é 64 MiB, 27 é 128 MiB). O pedido leva os bits do endereço abaixo dela |
-| `base_sdram` | vetor de 6 bits | `010000` | Bits 31 a 26 dos endereços da SDRAM no lado da memória (0x40000000); entram só os bits de 31 até `window_bits` |
+| `base_data` | vetor de 6 bits | `010000` | Bits 31 a 26 dos endereços da região de dados no lado da memória (0x40000000); entram só os bits de 31 até `window_bits` |
 | `base_instr` | vetor de 6 bits | `001000` | Bits 31 a 26 dos endereços de instruções no lado da memória (0x20000000); entram só os bits de 31 até `window_bits` |
 | `instr_base_kib` | natural | 524288 | Base da região de instruções em KiB; o que cai nela é tratado como instrução |
 | `instr_end_kib` | natural | 1048576 | Fim exclusivo da região de instruções em KiB |
@@ -72,7 +72,7 @@ A máquina roda em `i_clk`.
 | `S_IDLE` | Se `i_sel` vale 1, o registrador não contém o endereço de busca e `i_invalidate` vale 0, registra o endereço pendente, monta o pedido e passa a `S_WAIT` |
 | `S_WAIT` | Mantém o pedido até `i_d_ready`; então baixa `o_d_rden` e `o_d_line`, grava o registrador de busca e volta a `S_IDLE` |
 
-O endereço do pedido é a base da região (`base_instr` quando o endereço está em $[\texttt{instr\_base\_kib}, \texttt{instr\_end\_kib})$ KiB, `base_sdram` caso contrário) seguida dos bits `window_bits`$-1$ a 0 do endereço, com os bits abaixo do alinhamento zerados (16 bytes com `fetch_line` verdadeiro, 4 bytes com falso). O pedido fica estável até `i_d_ready`, que o chip mantém em nível até `o_d_advance`.
+O endereço do pedido é a base da região (`base_instr` quando o endereço está em $[\texttt{instr\_base\_kib}, \texttt{instr\_end\_kib})$ KiB, `base_data` caso contrário) seguida dos bits `window_bits`$-1$ a 0 do endereço, com os bits abaixo do alinhamento zerados (16 bytes com `fetch_line` verdadeiro, 4 bytes com falso). O pedido fica estável até `i_d_ready`, que o chip mantém em nível até `o_d_advance`.
 
 Um pedido em andamento não pode ser abortado, porque o chip termina a espera e só então aceita outro. Um desvio durante a espera paga o resto dela, grava a palavra do endereço antigo, que deixa de coincidir com o PC, e só então pede o endereço novo.
 

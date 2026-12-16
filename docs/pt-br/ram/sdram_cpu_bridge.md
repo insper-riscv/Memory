@@ -115,7 +115,7 @@ Depois disso a confirmação atravessa o sincronizador de volta ao clock do núc
 | `inst_bridge` em `sdram_system` | A, o caminho de dados | leitura, escrita e linha completas |
 | `inst_ibridge` em `sdram_system` | I, o caminho de instruções | `i_wren` e os dados de escrita fixos em zero, por isso só lê |
 
-As duas instâncias de `sdram_system` recebem a janela por generics próprios (`data_fixed_msb`, `data_word_offset`, `ins_fixed_msb` e `ins_word_offset`).
+As duas instâncias de `sdram_system` recebem a janela por generics próprios (`data_fixed_msb`, `data_word_offset`, `instr_fixed_msb` e `instr_word_offset`).
 
 A ponte e o árbitro ficam no caminho do barramento. A memória externa (SDRAM, SRAM e FLASH externa real) é lida pelo núcleo através do barramento, o que o mapa da plataforma declara com `on_bus: true`, e só a memória de porta dedicada (`on_bus: false`) é lida direto da porta do núcleo sem passar por elas. A ponte de instruções não pressupõe o que há além dela: atende a leitura de instruções e de constantes da face de instruções e qualquer outro mestre de leitura que siga o contrato da seção 1, como a porta de instruções que alcança a memória de dados.
 
@@ -130,7 +130,7 @@ O sincronizador vem de Common-Components (`src/common/src/synchronizer.vhd`). O 
 | `SdramSystem` | [sdram_system.py](../../../tests/python/unittests/ram/sdram_system.py) | escrita e leitura com todas as máscaras de bytes, dado lido que só muda quando o pipeline avança (pipeline parado por ciclos extras depois do pronto), clocks do núcleo e do controlador em relações diferentes (14 ns, 53 ns com deslocamento e 100 ns com deslocamento, contra 7 ns), limites de latência em ciclos do núcleo, acessos de linha e mistura de linhas e palavras |
 | `SdramCpuBridge` | [sdram_cpu_bridge.py](../../../tests/python/unittests/ram/sdram_cpu_bridge.py) | a ponte sozinha, com clocks de 50 e 100 MHz, acessos de palavra e de linha, pronto e dado mantidos até o avanço e nenhum pedido antes da inicialização |
 | `SdramDebugPort` | [sdram_debug_port.py](../../../tests/python/unittests/ram/sdram_debug_port.py) | acessos do núcleo concorrentes com o hospedeiro, com limite de espera |
-| `DataCache`, `DataCacheWriteThrough` e `AxiSdramSlave` | [axi_sdram_slave.py](../../../tests/python/unittests/barramento/axi_sdram_slave.py) e os módulos da cache | a ponte atrás da cache e do escravo AXI, com rajadas de linha e de palavra |
+| `DataCache`, `DataCacheWriteThrough` e `AxiSdramSlave` | [axi_sdram_slave.py](../../../tests/python/unittests/bus/axi_sdram_slave.py) e os módulos da cache | a ponte atrás da cache e do escravo AXI, com rajadas de linha e de palavra |
 | `SdramCpuBridgeWindowNeutral`, `SdramCpuBridgeWindowMsb0`, `SdramCpuBridgeWindowMsb1`, `SdramCpuBridgeWindow16`, `SdramCpuBridgeWindow48` e `SdramCpuBridgeWindowMsb1Offset` | [sdram_cpu_bridge_window.py](../../../tests/python/unittests/ram/sdram_cpu_bridge_window.py) | o endereço que o controlador recebe para cada combinação de `fixed_msb` e `word_offset`, em leitura, escrita e linha |
 | `SdramWindow` | [sdram_window.py](../../../tests/python/unittests/ram/sdram_window.py) | as duas pontes no `sdram_system` com o controlador e o modelo do chip: a de dados escreve na metade alta, a de instruções lê só a metade baixa, e o hospedeiro vê o chip inteiro |
 | `SdramCpuBridgeEarly` | [sdram_cpu_bridge_early.py](../../../tests/python/unittests/ram/sdram_cpu_bridge_early.py) | com `early_rdata`, palavra e linha novas já no pronto e depois do avanço, e a escrita que não mexe no dado lido |

@@ -115,7 +115,7 @@ After that the acknowledge crosses the synchronizer back to the core clock, and 
 | `inst_bridge` in `sdram_system` | A, the data path | full read, write and line |
 | `inst_ibridge` in `sdram_system` | I, the instruction path | `i_wren` and the write data fixed at zero, so it only reads |
 
-The two instances of `sdram_system` take the window through generics of their own (`data_fixed_msb`, `data_word_offset`, `ins_fixed_msb` and `ins_word_offset`).
+The two instances of `sdram_system` take the window through generics of their own (`data_fixed_msb`, `data_word_offset`, `instr_fixed_msb` and `instr_word_offset`).
 
 The bridge and the arbiter sit on the bus path. External memory (SDRAM, SRAM and real external FLASH) is read by the core through the bus, which the platform map declares with `on_bus: true`, and only dedicated-port memory (`on_bus: false`) is read straight from the core port without going through them. The instruction bridge does not assume what lies beyond it: it serves the instruction and constant reads of the instruction face and any other read master that follows the contract of section 1, such as the instruction port that reaches the data memory.
 
@@ -130,7 +130,7 @@ The synchronizer comes from Common-Components (`src/common/src/synchronizer.vhd`
 | `SdramSystem` | [sdram_system.py](../../../tests/python/unittests/ram/sdram_system.py) | write and read with every byte-enable mask, read data that changes only when the pipeline advances (pipeline held for extra cycles after ready), core and controller clocks in different relations (14 ns, 53 ns with offset and 100 ns with offset, against 7 ns), latency bounds in core cycles, line accesses and a mix of lines and words |
 | `SdramCpuBridge` | [sdram_cpu_bridge.py](../../../tests/python/unittests/ram/sdram_cpu_bridge.py) | the bridge alone, with 50 and 100 MHz clocks, word and line accesses, ready and data held until the advance and no request before the initialization |
 | `SdramDebugPort` | [sdram_debug_port.py](../../../tests/python/unittests/ram/sdram_debug_port.py) | core accesses concurrent with the host, with a wait bound |
-| `DataCache`, `DataCacheWriteThrough` and `AxiSdramSlave` | [axi_sdram_slave.py](../../../tests/python/unittests/barramento/axi_sdram_slave.py) and the cache modules | the bridge behind the cache and the AXI slave, with line and word bursts |
+| `DataCache`, `DataCacheWriteThrough` and `AxiSdramSlave` | [axi_sdram_slave.py](../../../tests/python/unittests/bus/axi_sdram_slave.py) and the cache modules | the bridge behind the cache and the AXI slave, with line and word bursts |
 | `SdramCpuBridgeWindowNeutral`, `SdramCpuBridgeWindowMsb0`, `SdramCpuBridgeWindowMsb1`, `SdramCpuBridgeWindow16`, `SdramCpuBridgeWindow48` and `SdramCpuBridgeWindowMsb1Offset` | [sdram_cpu_bridge_window.py](../../../tests/python/unittests/ram/sdram_cpu_bridge_window.py) | the address the controller receives for each combination of `fixed_msb` and `word_offset`, in read, write and line |
 | `SdramWindow` | [sdram_window.py](../../../tests/python/unittests/ram/sdram_window.py) | the two bridges in `sdram_system` with the controller and the chip model: the data bridge writes the upper half, the instruction bridge reads only the lower half, and the host sees the whole chip |
 | `SdramCpuBridgeEarly` | [sdram_cpu_bridge_early.py](../../../tests/python/unittests/ram/sdram_cpu_bridge_early.py) | with `early_rdata`, new word and line already at ready and after the advance, and a write that leaves the read data |

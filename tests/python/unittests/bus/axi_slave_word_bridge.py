@@ -11,7 +11,7 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, RisingEdge, Timer
 
-from tests.python.unittests.barramento.axi_burst import (
+from tests.python.unittests.bus.axi_burst import (
     OKAY,
     read_burst,
     unserved_cases,

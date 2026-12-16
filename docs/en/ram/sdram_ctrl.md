@@ -203,7 +203,7 @@ The chip model fails the simulation on any violation of timing, command order, p
 | `SdramBist` | [sdram_bist.py](../../../tests/python/unittests/ram/sdram_bist.py) | the controller connected directly to the self test, in the quick, patterns, sweep and random address modes, plus the control of a bit flipped in the chip |
 | `SdramBistRegisteredPins` | [sdram_bist.py](../../../tests/python/unittests/ram/sdram_bist.py) | the same tests with `capture_extra` equal to 1 and the data pins registered |
 | `SdramDebugPort` | [sdram_debug_port.py](../../../tests/python/unittests/ram/sdram_debug_port.py) | accesses from the core and the host at the same time, a long fill and the wait bound of the core |
-| `DataCache`, `DataCacheWriteThrough` and `AxiSdramSlave` | `data_cache.py`, `data_cache_write_through.py` and [axi_sdram_slave.py](../../../tests/python/unittests/barramento/axi_sdram_slave.py) | word and line accesses coming from the cache and from the AXI slave, through the same subsystem |
+| `DataCache`, `DataCacheWriteThrough` and `AxiSdramSlave` | `data_cache.py`, `data_cache_write_through.py` and [axi_sdram_slave.py](../../../tests/python/unittests/bus/axi_sdram_slave.py) | word and line accesses coming from the cache and from the AXI slave, through the same subsystem |
 
 ---
 

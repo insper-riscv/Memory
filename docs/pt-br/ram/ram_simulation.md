@@ -11,16 +11,16 @@ O modelo de simulação da memória de dados faz, nas simulações com GHDL, o p
 | Generic | Tipo | Padrão | Significado |
 | :--- | :--- | ---: | :--- |
 | `data_width` | natural | 32 | largura da porta de dados em bits; o vetor interno é sempre de 32 bits, então só o valor 32 é coerente |
-| `addr_width` | natural | 30 | largura do endereço de palavra em bits |
+| `addr_bits` | natural | 30 | largura do endereço de palavra em bits |
 | `size_bytes` | positive | 2048 | tamanho da memória em bytes, uma potência de dois (2048 são 512 palavras) |
-| `data_file` | string | vazio | arquivo com o conteúdo inicial, uma palavra de 32 bits por linha em hexadecimal; vazio deixa a memória zerada |
+| `init_file` | string | vazio | arquivo com o conteúdo inicial, uma palavra de 32 bits por linha em hexadecimal; vazio deixa a memória zerada |
 
 ### 2.2. Portas
 
 | Porta | Direção | Largura | Significado |
 | :--- | :--- | ---: | :--- |
 | `i_clk` | entrada | 1 | clock da memória de dados |
-| `i_addr` | entrada | `addr_width` | endereço em índice de palavra |
+| `i_addr` | entrada | `addr_bits` | endereço em índice de palavra |
 | `i_data_in` | entrada | `data_width` | dado de escrita |
 | `o_data_out` | saída | `data_width` | dado lido, válido no ciclo seguinte ao pedido |
 | `i_we_ram` | entrada | 1 | habilita de escrita |
@@ -56,7 +56,7 @@ Um único processo carrega o arquivo e depois escreve o vetor, para o vetor ter 
 
 | Item | Descrição |
 | :--- | :--- |
-| Instanciado em | `src/simulation/modular_sim_top.vhd` do repositório Platform, instância `inst_ram`, quando `data_external` e `mem_l1d` são falsos, com `size_bytes` igual a `data_size_bytes` e `data_file` igual a `data_file` |
+| Instanciado em | `src/simulation/modular_sim_top.vhd` do repositório Platform, instância `inst_ram`, quando `data_external` e `mem_l1d` são falsos, com `size_bytes` igual a `data_size_bytes` e `init_file` igual a `data_file` |
 | Endereço | `i_addr` recebe os bits 31 a 2 do endereço de byte na memória de dados do core |
 | Clock | `pll_clk_idexmem`, o mesmo dos estágios de instrução, execução e memória |
 | Biblioteca | usa `utils_pkg` de Common-Components, para `log2_exact`, que falha a elaboração se `size_bytes` não for potência de dois |

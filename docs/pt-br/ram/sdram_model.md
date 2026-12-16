@@ -120,7 +120,7 @@ O modelo não tem teste dedicado. Ele é o juiz dos testes de controlador, e as 
 | `SdramSystem` | [sdram_system.py](../../../tests/python/unittests/ram/sdram_system.py) | confere cada palavra lida com o conteúdo do chip, exige `o_dbg_init_ok` e ao menos 8 refreshes após a energização, conta refreshes em 60 µs e usa `i_dbg_flip` para provar que um bit invertido aparece na leitura |
 | `SdramBist` e `SdramBistRegisteredPins` | [sdram_bist.py](../../../tests/python/unittests/ram/sdram_bist.py) | o autoteste sobre o modelo, com o controle de um bit invertido no chip |
 | `SdramDebugPort` | [sdram_debug_port.py](../../../tests/python/unittests/ram/sdram_debug_port.py) | leituras e escritas do hospedeiro conferidas no chip |
-| `DataCache`, `DataCacheWriteThrough` e `AxiSdramSlave` | [axi_sdram_slave.py](../../../tests/python/unittests/barramento/axi_sdram_slave.py) e os módulos da cache | conferência do conteúdo do chip após acessos de linha e de palavra |
+| `DataCache`, `DataCacheWriteThrough` e `AxiSdramSlave` | [axi_sdram_slave.py](../../../tests/python/unittests/bus/axi_sdram_slave.py) e os módulos da cache | conferência do conteúdo do chip após acessos de linha e de palavra |
 
 Nenhum teste preenche o chip por `init_file`.
 

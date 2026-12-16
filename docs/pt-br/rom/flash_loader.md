@@ -28,7 +28,7 @@ O carregador é a porta de depuração do backend de FLASH emulada, e a tabela d
 
 | Generic | Tipo | Padrão | Significado |
 | :--- | :--- | :--- | :--- |
-| `addr_width` | `positive` | 13 | Largura em bits do índice de palavra da memória de instruções |
+| `addr_bits` | `positive` | 13 | Largura em bits do índice de palavra da memória de instruções |
 
 ### 2.2. Portas
 
@@ -45,9 +45,9 @@ O carregador é a porta de depuração do backend de FLASH emulada, e a tabela d
 | `o_rsp_data` | saída | 32 | dado da última leitura ou soma de verificação |
 | `o_rsp_status` | saída | 8 | bit 0 núcleo parado, bit 1 pedido recusado |
 | `o_halt` | saída | 1 | núcleo parado, para ligar ao reset do núcleo |
-| `i_mem_address` | entrada | `addr_width` | índice de palavra pedido pelo estágio MEM |
+| `i_mem_address` | entrada | `addr_bits` | índice de palavra pedido pelo estágio MEM |
 | `i_mem_rden` | entrada | 1 | habilita de leitura do estágio MEM |
-| `o_address_b` | saída | `addr_width` | índice de palavra da porta B da memória de instruções |
+| `o_address_b` | saída | `addr_bits` | índice de palavra da porta B da memória de instruções |
 | `o_rden_b` | saída | 1 | habilita de leitura da porta B |
 | `o_wren_b` | saída | 1 | habilita de escrita da porta B |
 | `o_data_b` | saída | 32 | dado de escrita da porta B |

@@ -53,7 +53,7 @@ begin
 	generic map (
 		operation_mode => "SINGLE_PORT",
 		word_count => word_count,
-		address_width => log2_exact(size_bytes) - 2,
+		addr_bits => log2_exact(size_bytes) - 2,
 		byte_lanes => 4,
 		instance_name => "RAM"
 	)

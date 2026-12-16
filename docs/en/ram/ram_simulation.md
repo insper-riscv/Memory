@@ -11,16 +11,16 @@ The data memory simulation model plays, in GHDL simulations, the role of the int
 | Generic | Type | Default | Meaning |
 | :--- | :--- | ---: | :--- |
 | `data_width` | natural | 32 | data port width in bits; the internal vector is always 32 bits, so only the value 32 is coherent |
-| `addr_width` | natural | 30 | word address width in bits |
+| `addr_bits` | natural | 30 | word address width in bits |
 | `size_bytes` | positive | 2048 | memory size in bytes, a power of two (2048 are 512 words) |
-| `data_file` | string | empty | file with the initial content, one 32-bit word per line in hexadecimal; empty leaves the memory zeroed |
+| `init_file` | string | empty | file with the initial content, one 32-bit word per line in hexadecimal; empty leaves the memory zeroed |
 
 ### 2.2. Ports
 
 | Port | Direction | Width | Meaning |
 | :--- | :--- | ---: | :--- |
 | `i_clk` | input | 1 | data memory clock |
-| `i_addr` | input | `addr_width` | address as a word index |
+| `i_addr` | input | `addr_bits` | address as a word index |
 | `i_data_in` | input | `data_width` | write data |
 | `o_data_out` | output | `data_width` | read data, valid in the cycle after the request |
 | `i_we_ram` | input | 1 | write enable |
@@ -56,7 +56,7 @@ A single process loads the file and then writes the vector, so the vector has a 
 
 | Item | Description |
 | :--- | :--- |
-| Instantiated in | `src/simulation/modular_sim_top.vhd` of the Platform repository, instance `inst_ram`, when `data_external` and `mem_l1d` are false, with `size_bytes` equal to `data_size_bytes` and `data_file` equal to `data_file` |
+| Instantiated in | `src/simulation/modular_sim_top.vhd` of the Platform repository, instance `inst_ram`, when `data_external` and `mem_l1d` are false, with `size_bytes` equal to `data_size_bytes` and `init_file` equal to `data_file` |
 | Address | `i_addr` receives bits 31 to 2 of the core data memory byte address |
 | Clock | `pll_clk_idexmem`, the same as the instruction, execute and memory stages |
 | Library | uses `utils_pkg` from Common-Components, for `log2_exact`, which fails elaboration if `size_bytes` is not a power of two |

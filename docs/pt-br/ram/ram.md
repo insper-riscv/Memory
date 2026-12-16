@@ -37,7 +37,7 @@ Com o padrão de 256 KB, o endereço tem 16 bits.
 | :--- | :--- | :--- |
 | `operation_mode` | `SINGLE_PORT` | uma porta de leitura e escrita |
 | `word_count` | `word_count` | quantidade de palavras fisicamente implementadas |
-| `address_width` | $\log_2$ `size_bytes` $- 2$ | largura do endereço |
+| `addr_bits` | $\log_2$ `size_bytes` $- 2$ | largura do endereço |
 | `byte_lanes` | 4 | quatro faixas de byte de 8 bits |
 | `instance_name` | `RAM` | o conteúdo pode ser lido e reescrito por JTAG com o editor de conteúdo de memória do Quartus, pela instância de nome `RAM` |
 

@@ -36,9 +36,9 @@ entity sdram_system is
         -- Deslocamento, em palavras, que a ponte de dados soma ao endereço do chip.
         data_word_offset : natural := 0;
         -- Bit mais significativo do endereço de palavra que a ponte de instruções força ('0', '1') ou deixa ('U').
-        ins_fixed_msb  : std_logic := 'U';
+        instr_fixed_msb  : std_logic := 'U';
         -- Deslocamento, em palavras, que a ponte de instruções soma ao endereço do chip.
-        ins_word_offset : natural := 0;
+        instr_word_offset : natural := 0;
         -- Latência CAS do controlador e do modelo do chip.
         cas_ck          : natural := CAS_LATENCY;
         -- Verdadeiro: o controlador usa a política de página aberta.
@@ -327,8 +327,8 @@ begin
     inst_ibridge : entity work.sdram_cpu_bridge
         generic map (
             addr_bits => ADDR_BITS,
-            fixed_msb   => ins_fixed_msb,
-            word_offset => ins_word_offset
+            fixed_msb   => instr_fixed_msb,
+            word_offset => instr_word_offset
         )
         port map (
             i_clk_cpu     => i_clk_cpu,

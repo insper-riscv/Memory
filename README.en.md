@@ -66,8 +66,8 @@ Sources live in `src/`. The `SoC/` folders hold portable VHDL, and target-specif
 
 | Block | What it does |
 | :--- | :--- |
-| [`axi_master_bridge`](docs/en/barramento/axi_master_bridge.md) | Turns a core access into AXI4 transactions. |
-| [`axi_slave_word_bridge`](docs/en/barramento/axi_slave_word_bridge.md) | Puts a memory behind an AXI4 slave. |
+| [`axi_master_bridge`](docs/en/bus/axi_master_bridge.md) | Turns a core access into AXI4 transactions. |
+| [`axi_slave_word_bridge`](docs/en/bus/axi_slave_word_bridge.md) | Puts a memory behind an AXI4 slave. |
 
 ### 1.7. Simulation and verification
 
@@ -104,7 +104,7 @@ The hardware top-level simulation in [Tests](https://github.com/insper-riscv/Tes
 | I want to | Read |
 | :--- | :--- |
 | Connect a memory to my design | [Memory contract](docs/en/contracts/contrato-de-memoria.md) |
-| Understand the data cache and AXI4 | [Data cache and bus](docs/en/barramento/dcache_axi.md) |
+| Understand the data cache and AXI4 | [Data cache and bus](docs/en/bus/dcache_axi.md) |
 | Find the document of a block | [Documentation index](docs/en/README.md) |
 | Contribute | [Contribution guide](CONTRIBUTING.en.md) |
 

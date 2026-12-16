@@ -46,7 +46,7 @@ begin
 	generic map (
 		operation_mode => "SINGLE_PORT",
 		word_count => size_bytes / 4,
-		address_width => log2_exact(size_bytes) - 2,
+		addr_bits => log2_exact(size_bytes) - 2,
 		init_file => "./flash_init.mif",
 		instance_name => "FLASH"
 	)

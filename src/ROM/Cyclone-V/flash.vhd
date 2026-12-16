@@ -66,7 +66,7 @@ begin
 	generic map (
 		operation_mode => "BIDIR_DUAL_PORT",
 		word_count => size_bytes / 4,
-		address_width => log2_exact(size_bytes) - 2,
+		addr_bits => log2_exact(size_bytes) - 2,
 		init_file => "./init.mif",
 		block_depth => BLOCK_DEPTH
 	)

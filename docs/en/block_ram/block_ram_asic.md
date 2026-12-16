@@ -21,9 +21,9 @@ The macros are instantiated by `component` and have no architecture in the synth
 
 | Macro | Generics | Ports |
 | :--- | :--- | :--- |
-| `rom_1r` | `word_count`, `address_width`, `data_width`, `init_file` | `i_clk`, `i_address`, `i_rden`, `o_q` |
-| `sram_1rw` | `word_count`, `address_width`, `data_width`, `byte_lanes` | `i_clk`, `i_address`, `i_byteena`, `i_data`, `i_rden`, `i_wren`, `o_q` |
-| `sram_2rw` | `word_count`, `address_width`, `data_width` | `i_clk_a`, `i_address_a`, `i_data_a`, `i_rden_a`, `i_wren_a`, `o_q_a` and the same of port B |
+| `rom_1r` | `word_count`, `addr_bits`, `data_width`, `init_file` | `i_clk`, `i_address`, `i_rden`, `o_q` |
+| `sram_1rw` | `word_count`, `addr_bits`, `data_width`, `byte_lanes` | `i_clk`, `i_address`, `i_byteena`, `i_data`, `i_rden`, `i_wren`, `o_q` |
+| `sram_2rw` | `word_count`, `addr_bits`, `data_width` | `i_clk_a`, `i_address_a`, `i_data_a`, `i_rden_a`, `i_wren_a`, `o_q_a` and the same of port B |
 
 `init_file` identifies the content the mask holds.
 

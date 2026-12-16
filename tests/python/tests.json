@@ -23,7 +23,7 @@
         ],
         "test_module": "tests.python.unittests.rom.rom_simulation",
         "parameters": {
-            "INSTR_FILE": "tests/python/unittests/rom/data/testROM.hex"
+            "INIT_FILE": "tests/python/unittests/rom/data/testROM.hex"
         },
         "build_args": [
             "--std=08",
@@ -265,7 +265,7 @@
         "test_module": "tests.python.unittests.ram.sdram_window",
         "parameters": {
             "data_fixed_msb": "'1'",
-            "ins_fixed_msb": "'0'"
+            "instr_fixed_msb": "'0'"
         },
         "build_args": [
             "--std=08"
@@ -570,8 +570,8 @@
             "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
             "src/RAM/SoC/sim/sdram_model.vhd",
             "src/RAM/SoC/sim/sdram_system.vhd",
-            "src/barramento/SoC/axi_master_bridge.vhd",
-            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/bus/SoC/axi_master_bridge.vhd",
+            "src/bus/SoC/axi_slave_word_bridge.vhd",
             "src/cache/SoC/cache_pkg.vhd",
             "src/cache/SoC/dcache.vhd",
             "src/cache/SoC/sim/sdram_dcache_system.vhd"
@@ -599,8 +599,8 @@
             "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
             "src/RAM/SoC/sim/sdram_model.vhd",
             "src/RAM/SoC/sim/sdram_system.vhd",
-            "src/barramento/SoC/axi_master_bridge.vhd",
-            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/bus/SoC/axi_master_bridge.vhd",
+            "src/bus/SoC/axi_slave_word_bridge.vhd",
             "src/cache/SoC/cache_pkg.vhd",
             "src/cache/SoC/dcache.vhd",
             "src/cache/SoC/sim/sdram_dcache_system.vhd"
@@ -631,10 +631,10 @@
             "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
             "src/RAM/SoC/sim/sdram_model.vhd",
             "src/RAM/SoC/sim/sdram_system.vhd",
-            "src/barramento/SoC/axi_slave_word_bridge.vhd",
-            "src/barramento/SoC/sim/axi_sdram_slave_system.vhd"
+            "src/bus/SoC/axi_slave_word_bridge.vhd",
+            "src/bus/SoC/sim/axi_sdram_slave_system.vhd"
         ],
-        "test_module": "tests.python.unittests.barramento.axi_sdram_slave",
+        "test_module": "tests.python.unittests.bus.axi_sdram_slave",
         "build_args": [
             "--std=08"
         ],
@@ -1565,7 +1565,7 @@
         "test_module": "tests.python.unittests.rom.flash_loader",
         "parameters": {
             "size_bytes": 4096,
-            "instr_file": "tests/python/unittests/rom/data/testROM.hex"
+            "init_file": "tests/python/unittests/rom/data/testROM.hex"
         },
         "build_args": [
             "--std=08",
@@ -1589,7 +1589,7 @@
         "test_module": "tests.python.unittests.rom.flash_loader",
         "parameters": {
             "size_bytes": 262144,
-            "instr_file": "tests/python/unittests/rom/data/testROM.hex"
+            "init_file": "tests/python/unittests/rom/data/testROM.hex"
         },
         "build_args": [
             "--std=08",
@@ -1609,7 +1609,7 @@
         "test_module": "tests.python.unittests.rom.flash_simulation",
         "parameters": {
             "size_bytes": 4096,
-            "instr_file": "tests/python/unittests/rom/data/testROM.hex"
+            "init_file": "tests/python/unittests/rom/data/testROM.hex"
         },
         "build_args": [
             "--std=08",
@@ -1628,7 +1628,7 @@
         ],
         "test_module": "tests.python.unittests.rom.flash_loader_unit",
         "parameters": {
-            "addr_width": 8
+            "addr_bits": 8
         },
         "build_args": [
             "--std=08",
@@ -1701,9 +1701,9 @@
         "sources": [
             "src/common/src/utils_pkg.vhd",
             "src/common/src/config_pkg.vhd",
-            "src/barramento/SoC/axi_slave_word_bridge.vhd"
+            "src/bus/SoC/axi_slave_word_bridge.vhd"
         ],
-        "test_module": "tests.python.unittests.barramento.axi_slave_word_bridge",
+        "test_module": "tests.python.unittests.bus.axi_slave_word_bridge",
         "build_args": [
             "--std=08"
         ],
@@ -1716,9 +1716,9 @@
         "sources": [
             "src/common/src/utils_pkg.vhd",
             "src/common/src/config_pkg.vhd",
-            "src/barramento/SoC/axi_master_bridge.vhd"
+            "src/bus/SoC/axi_master_bridge.vhd"
         ],
-        "test_module": "tests.python.unittests.barramento.axi_master_bridge",
+        "test_module": "tests.python.unittests.bus.axi_master_bridge",
         "build_args": [
             "--std=08"
         ],
@@ -2230,8 +2230,8 @@
             "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
             "src/RAM/SoC/sim/sdram_model.vhd",
             "src/RAM/SoC/sim/sdram_system.vhd",
-            "src/barramento/SoC/axi_master_bridge.vhd",
-            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/bus/SoC/axi_master_bridge.vhd",
+            "src/bus/SoC/axi_slave_word_bridge.vhd",
             "src/cache/SoC/cache_pkg.vhd",
             "src/cache/SoC/dcache.vhd",
             "src/cache/SoC/sim/sdram_dcache_system.vhd"
@@ -2263,8 +2263,8 @@
             "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
             "src/RAM/SoC/sim/sdram_model.vhd",
             "src/RAM/SoC/sim/sdram_system.vhd",
-            "src/barramento/SoC/axi_master_bridge.vhd",
-            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/bus/SoC/axi_master_bridge.vhd",
+            "src/bus/SoC/axi_slave_word_bridge.vhd",
             "src/cache/SoC/cache_pkg.vhd",
             "src/cache/SoC/dcache.vhd",
             "src/cache/SoC/sim/sdram_dcache_system.vhd"
@@ -2294,7 +2294,7 @@
         "test_module": "tests.python.unittests.block_ram.rom",
         "parameters": {
             "word_count": 16,
-            "address_width": 4,
+            "addr_bits": 4,
             "init_file": "tests/python/unittests/block_ram/data/rom.mif"
         },
         "build_args": [
@@ -2316,7 +2316,7 @@
         "test_module": "tests.python.unittests.block_ram.sram",
         "parameters": {
             "word_count": 16,
-            "address_width": 4,
+            "addr_bits": 4,
             "byte_lanes": 4
         },
         "build_args": [
@@ -2338,7 +2338,7 @@
         "test_module": "tests.python.unittests.block_ram.dual",
         "parameters": {
             "word_count": 16,
-            "address_width": 4,
+            "addr_bits": 4,
             "operation_mode": "BIDIR_DUAL_PORT"
         },
         "build_args": [
@@ -2359,7 +2359,7 @@
         "test_module": "tests.python.unittests.block_ram.rom",
         "parameters": {
             "word_count": 16,
-            "address_width": 4,
+            "addr_bits": 4,
             "operation_mode": "ROM",
             "init_file": "tests/python/unittests/block_ram/data/rom.mif"
         },
@@ -2381,7 +2381,7 @@
         "test_module": "tests.python.unittests.block_ram.lut_single",
         "parameters": {
             "word_count": 16,
-            "address_width": 4,
+            "addr_bits": 4,
             "byte_lanes": 4
         },
         "build_args": [
@@ -2402,7 +2402,7 @@
         "test_module": "tests.python.unittests.block_ram.lut_single",
         "parameters": {
             "word_count": 16,
-            "address_width": 4,
+            "addr_bits": 4,
             "byte_lanes": 4,
             "ram_style": "logic"
         },
@@ -2469,7 +2469,7 @@
         "test_module": "tests.python.unittests.block_ram.lut_dual",
         "parameters": {
             "word_count": 16,
-            "address_width": 4,
+            "addr_bits": 4,
             "operation_mode": "DUAL_PORT",
             "init_file": "tests/python/unittests/block_ram/data/rom.mif"
         },
@@ -2889,8 +2889,8 @@
             "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
             "src/RAM/SoC/sim/sdram_model.vhd",
             "src/RAM/SoC/sim/sdram_system.vhd",
-            "src/barramento/SoC/axi_master_bridge.vhd",
-            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/bus/SoC/axi_master_bridge.vhd",
+            "src/bus/SoC/axi_slave_word_bridge.vhd",
             "src/cache/SoC/cache_pkg.vhd",
             "src/cache/SoC/dcache.vhd",
             "src/cache/SoC/sim/sdram_dcache_system.vhd"
@@ -2921,8 +2921,8 @@
             "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
             "src/RAM/SoC/sim/sdram_model.vhd",
             "src/RAM/SoC/sim/sdram_system.vhd",
-            "src/barramento/SoC/axi_master_bridge.vhd",
-            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/bus/SoC/axi_master_bridge.vhd",
+            "src/bus/SoC/axi_slave_word_bridge.vhd",
             "src/cache/SoC/cache_pkg.vhd",
             "src/cache/SoC/dcache.vhd",
             "src/cache/SoC/sim/sdram_dcache_system.vhd"
@@ -3036,8 +3036,8 @@
             "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
             "src/RAM/SoC/sim/sdram_model.vhd",
             "src/RAM/SoC/sim/sdram_system.vhd",
-            "src/barramento/SoC/axi_master_bridge.vhd",
-            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/bus/SoC/axi_master_bridge.vhd",
+            "src/bus/SoC/axi_slave_word_bridge.vhd",
             "src/cache/SoC/cache_pkg.vhd",
             "src/cache/SoC/dcache.vhd",
             "src/cache/SoC/sim/sdram_dcache_system.vhd"
@@ -3070,8 +3070,8 @@
             "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
             "src/RAM/SoC/sim/sdram_model.vhd",
             "src/RAM/SoC/sim/sdram_system.vhd",
-            "src/barramento/SoC/axi_master_bridge.vhd",
-            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/bus/SoC/axi_master_bridge.vhd",
+            "src/bus/SoC/axi_slave_word_bridge.vhd",
             "src/cache/SoC/cache_pkg.vhd",
             "src/cache/SoC/dcache.vhd",
             "src/cache/SoC/sim/sdram_dcache_system.vhd"
@@ -3105,8 +3105,8 @@
             "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
             "src/RAM/SoC/sim/sdram_model.vhd",
             "src/RAM/SoC/sim/sdram_system.vhd",
-            "src/barramento/SoC/axi_master_bridge.vhd",
-            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/bus/SoC/axi_master_bridge.vhd",
+            "src/bus/SoC/axi_slave_word_bridge.vhd",
             "src/cache/SoC/cache_pkg.vhd",
             "src/cache/SoC/dcache.vhd",
             "src/cache/SoC/sim/sdram_dcache_system.vhd"
@@ -3137,8 +3137,8 @@
             "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
             "src/RAM/SoC/sim/sdram_model.vhd",
             "src/RAM/SoC/sim/sdram_system.vhd",
-            "src/barramento/SoC/axi_master_bridge.vhd",
-            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/bus/SoC/axi_master_bridge.vhd",
+            "src/bus/SoC/axi_slave_word_bridge.vhd",
             "src/cache/SoC/cache_pkg.vhd",
             "src/cache/SoC/dcache.vhd",
             "src/cache/SoC/sim/sdram_dcache_system.vhd"
@@ -3173,8 +3173,8 @@
             "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
             "src/RAM/SoC/sim/sdram_model.vhd",
             "src/RAM/SoC/sim/sdram_system.vhd",
-            "src/barramento/SoC/axi_master_bridge.vhd",
-            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/bus/SoC/axi_master_bridge.vhd",
+            "src/bus/SoC/axi_slave_word_bridge.vhd",
             "src/cache/SoC/cache_pkg.vhd",
             "src/cache/SoC/dcache.vhd",
             "src/cache/SoC/sim/sdram_dcache_system.vhd"
@@ -3203,8 +3203,8 @@
             "src/RAM/FPGA/debug/sdram/sdram_jtag_core.vhd",
             "src/RAM/SoC/sim/sdram_model.vhd",
             "src/RAM/SoC/sim/sdram_system.vhd",
-            "src/barramento/SoC/axi_master_bridge.vhd",
-            "src/barramento/SoC/axi_slave_word_bridge.vhd",
+            "src/bus/SoC/axi_master_bridge.vhd",
+            "src/bus/SoC/axi_slave_word_bridge.vhd",
             "src/cache/SoC/cache_pkg.vhd",
             "src/cache/SoC/dcache.vhd",
             "src/cache/SoC/sim/sdram_dcache_system.vhd"

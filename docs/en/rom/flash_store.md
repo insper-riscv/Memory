@@ -39,7 +39,7 @@ The read is done by an instance of [block_ram](../block_ram/block_ram.md), which
 | :--- | :--- |
 | `operation_mode` | `SINGLE_PORT` |
 | `word_count` | $\text{size\_bytes} / 4$ (65536 by default) |
-| `address_width` | $\log_2(\text{size\_bytes}) - 2$ (16 by default) |
+| `addr_bits` | $\log_2(\text{size\_bytes}) - 2$ (16 by default) |
 | `init_file` | `./flash_init.mif` |
 | `instance_name` | `FLASH` |
 

@@ -33,10 +33,10 @@ entity lut_ram is
     generic (
         -- Modo da memória: "ROM", "SINGLE_PORT" ou "DUAL_PORT".
         operation_mode : string   := "SINGLE_PORT";
-        -- Quantidade de palavras de data_width bits, igual a 2 ** address_width.
+        -- Quantidade de palavras de data_width bits, igual a 2 ** addr_bits.
         word_count     : positive := 1024;
         -- Largura do endereço de palavra, em bits.
-        address_width  : positive := 10;
+        addr_bits  : positive := 10;
         -- Largura da palavra, em bits.
         data_width     : positive := 32;
         -- Bytes habilitáveis por palavra na escrita da porta A (1 = a palavra inteira; maior que 1 só no modo de uma
@@ -51,7 +51,7 @@ entity lut_ram is
         -- Clock da porta A; a borda de subida captura endereço, dado e habilitações.
         i_clk_a     : in    std_logic                                    := '1';
         -- Índice da palavra acessada pela porta A.
-        i_address_a : in    std_logic_vector(address_width - 1 downto 0);
+        i_address_a : in    std_logic_vector(addr_bits - 1 downto 0);
         -- Habilita de bytes da escrita da porta A, um bit por byte ('1' escreve o byte).
         i_byteena_a : in    std_logic_vector(byte_lanes - 1 downto 0)    := (others => '1');
         -- Dado de escrita da porta A.
@@ -65,7 +65,7 @@ entity lut_ram is
         -- Clock da porta B (só no modo "DUAL_PORT").
         i_clk_b     : in    std_logic                                    := '1';
         -- Índice da palavra acessada pela porta B (só no modo "DUAL_PORT").
-        i_address_b : in    std_logic_vector(address_width - 1 downto 0) := (others => '0');
+        i_address_b : in    std_logic_vector(addr_bits - 1 downto 0) := (others => '0');
         -- Dado de escrita da porta B (só no modo "DUAL_PORT").
         i_data_b    : in    std_logic_vector(data_width - 1 downto 0)    := (others => '0');
         -- Habilita a leitura da porta B quando em '1' (só no modo "DUAL_PORT").
@@ -88,8 +88,8 @@ begin
         report "lut_ram: unsupported operation_mode " & operation_mode & " (logic memory has a single write port)"
         severity failure;
 
-    assert word_count = 2 ** address_width
-        report "lut_ram: word_count must be 2 ** address_width"
+    assert word_count = 2 ** addr_bits
+        report "lut_ram: word_count must be 2 ** addr_bits"
         severity failure;
 
     assert data_width mod byte_lanes = 0
@@ -114,7 +114,7 @@ begin
 
         inst_rom : entity work.lut_rom
             generic map (
-                address_width => address_width,
+                addr_bits => addr_bits,
                 data_width    => data_width,
                 init_file     => init_file
             )
@@ -142,7 +142,7 @@ begin
 
             inst_lane : entity work.lut_ram_lane
                 generic map (
-                    address_width => address_width,
+                    addr_bits => addr_bits,
                     data_width    => LANE_BITS,
                     init_file     => init_file,
                     ram_style     => ram_style
@@ -173,7 +173,7 @@ begin
 
         inst_copy_a : entity work.lut_ram_lane
             generic map (
-                address_width => address_width,
+                addr_bits => addr_bits,
                 data_width    => data_width,
                 init_file     => init_file,
                 ram_style     => ram_style
@@ -191,7 +191,7 @@ begin
 
         inst_copy_b : entity work.lut_ram_lane
             generic map (
-                address_width => address_width,
+                addr_bits => addr_bits,
                 data_width    => data_width,
                 init_file     => init_file,
                 ram_style     => ram_style

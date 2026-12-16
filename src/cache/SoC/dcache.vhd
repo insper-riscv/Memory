@@ -66,7 +66,7 @@
 -- Divisão do endereço (janela de 2**window_bits bytes por região, 64 MiB por padrão): região (1 = instruções, pelos
 -- genéricos instr_base_kib e instr_end_kib), bits window_bits-1:12
 -- tag, 11:4 linha, 3:2 palavra. Os demais bits a partir de window_bits não são guardados; o
--- lado da memória acrescenta a base da região neles (base_instr ou base_sdram).
+-- lado da memória acrescenta a base da região neles (base_instr ou base_data).
 --
 -- i_inval_region: um pulso derruba as linhas limpas da região de i_inval_first a i_inval_last (endereços de byte, o
 -- último
@@ -103,7 +103,7 @@ entity dcache is
         window_bits   : natural range 26 to 29       := 26;
         -- Bits 31:26 dos endereços da SDRAM (0x40000000), acrescentados do lado da memória; só os bits de 31 até
         -- window_bits entram, os de baixo são da tag.
-        base_sdram    : std_logic_vector(5 downto 0) := "010000";
+        base_data     : std_logic_vector(5 downto 0) := "010000";
         -- Bits 31:26 dos endereços de instruções (0x20000000), acrescentados do lado da memória.
         base_instr    : std_logic_vector(5 downto 0) := "001000";
         -- Base, em KiB, da região de instruções; o que cai nela é tratado como instrução (0x20000000 por padrão).
@@ -478,8 +478,8 @@ begin
         report "window_bits maior que ADDR_BITS: a janela nao cabe no endereco fisico"
         severity failure;
 
-    assert base_fits(base_instr) and base_fits(base_sdram)
-        report "base_instr ou base_sdram fora do endereco fisico de ADDR_BITS bits"
+    assert base_fits(base_instr) and base_fits(base_data)
+        report "base_instr ou base_data fora do endereco fisico de ADDR_BITS bits"
         severity failure;
 
     assert XLEN = 32
@@ -511,7 +511,7 @@ begin
     -- endereço de memória da palavra do store: a base da região completa os bits acima da janela da cache
     wt_addr <= bus_addr(base_instr(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00")
                    when is_instr = '1' else
-               bus_addr(base_sdram(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00");
+               bus_addr(base_data(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00");
 
     -- sem fila, um pedido de leitura sempre pode sair; com fila, só com ela vazia e o bloco de escrita parado
     wb_idle <= '1' when write_buffer = 0 or (wb_cnt = 0 and dr = DR_IDLE) else '0';
@@ -953,7 +953,7 @@ begin
                             if is_instr = '1' then
                             d_addr_i <= bus_addr(base_instr(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00");
                         else
-                            d_addr_i <= bus_addr(base_sdram(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00");
+                            d_addr_i <= bus_addr(base_data(5 downto window_bits - 26) & i_addr(window_bits - 1 downto 2) & "00");
                         end if;
                             d_rden_i <= '1';
                             st       <= S_BY_WAIT;
@@ -993,7 +993,7 @@ begin
                             d_addr_i <= bus_addr(base_instr(5 downto window_bits - 26) & tag_rd(TAG_BITS - 2 downto 0)
                                         & cur_idx & "0000");
                         else
-                            d_addr_i <= bus_addr(base_sdram(5 downto window_bits - 26) & tag_rd(TAG_BITS - 2 downto 0)
+                            d_addr_i <= bus_addr(base_data(5 downto window_bits - 26) & tag_rd(TAG_BITS - 2 downto 0)
                                         & cur_idx & "0000");
                         end if;
                         d_wdata_i <= wb_q(XLEN - 1 downto 0);
@@ -1024,7 +1024,7 @@ begin
                             d_addr_i <= bus_addr(base_instr(5 downto window_bits - 26) & req_tag(TAG_BITS - 2 downto 0)
                                         & req_idx & "0000");
                         else
-                            d_addr_i <= bus_addr(base_sdram(5 downto window_bits - 26) & req_tag(TAG_BITS - 2 downto 0)
+                            d_addr_i <= bus_addr(base_data(5 downto window_bits - 26) & req_tag(TAG_BITS - 2 downto 0)
                                         & req_idx & "0000");
                         end if;
                             d_line_i <= '1';

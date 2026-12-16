@@ -41,7 +41,7 @@
 --
 -- Endereço: o núcleo usa o PC; a região (1 = instruções, pelos genéricos
 -- instr_base_kib e instr_end_kib) escolhe a base dos bits 31 até window_bits (base_instr ou
--- base_sdram) e os bits window_bits-1:0 do PC seguem, como na icache.
+-- base_data) e os bits window_bits-1:0 do PC seguem, como na icache.
 -- ========================================================================
 
 library ieee;
@@ -59,7 +59,7 @@ entity ifetch_bridge is
         window_bits  : natural range 26 to 29       := 26;
         -- Bits 31:26 dos endereços da SDRAM (0x40000000), acrescentados do lado da memória; só os bits de 31 até
         -- window_bits entram, os de baixo são da tag.
-        base_sdram   : std_logic_vector(5 downto 0) := "010000";
+        base_data    : std_logic_vector(5 downto 0) := "010000";
         -- Bits 31:26 dos endereços de instruções (0x20000000), acrescentados do lado da memória.
         base_instr   : std_logic_vector(5 downto 0) := "001000";
         -- Base, em KiB, da região de instruções; o que cai nela é tratado como instrução (0x20000000 por padrão).
@@ -184,7 +184,7 @@ architecture rtl of ifetch_bridge is
             return bus_addr(base_instr(5 downto window_bits - 26) & low);
         end if;
 
-        return bus_addr(base_sdram(5 downto window_bits - 26) & low);
+        return bus_addr(base_data(5 downto window_bits - 26) & low);
 
     end function mem_addr_of;
 
@@ -196,8 +196,8 @@ begin
         report "window_bits maior que ADDR_BITS: a janela nao cabe no endereco fisico"
         severity failure;
 
-    assert base_fits(base_instr) and base_fits(base_sdram)
-        report "base_instr ou base_sdram fora do endereco fisico de ADDR_BITS bits"
+    assert base_fits(base_instr) and base_fits(base_data)
+        report "base_instr ou base_data fora do endereco fisico de ADDR_BITS bits"
         severity failure;
 
     assert XLEN = 32
