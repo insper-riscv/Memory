@@ -201,7 +201,7 @@ A cache confere sozinha que a leitura adiantada vale. Ela só é usada quando o 
 | Acerto com a leitura adiantada válida | 2 |
 | Acerto sem ela (caminho de dois clocks) | 3 |
 
-O SoC do repositório Platform liga o `o_ex_ea` do núcleo a `i_addr_nx` e repassa o generic `dcache_hit_latency` a `hit_latency`.
+O SoC do repositório Platform liga o `o_ex_ea` do núcleo a `i_addr_nx` e repassa o generic `mem_l1d_hit_latency` do SoC ao generic `hit_latency` da `dcache`.
 
 ## 4. Integração
 

@@ -201,7 +201,7 @@ The cache checks by itself that the early read is valid. It is used only when th
 | Hit with a valid early read | 2 |
 | Hit without it (two-clock path) | 3 |
 
-The SoC of the Platform repository wires the core's `o_ex_ea` to `i_addr_nx` and passes the generic `dcache_hit_latency` on to `hit_latency`.
+The SoC of the Platform repository wires the core's `o_ex_ea` to `i_addr_nx` and passes the SoC generic `mem_l1d_hit_latency` on to the `hit_latency` generic of `dcache`.
 
 ## 4. Integration
 
