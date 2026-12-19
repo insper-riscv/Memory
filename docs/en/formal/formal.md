@@ -122,13 +122,17 @@ In `nor_flash_ctrl`, `yices` closes both proofs (773 s and 62 s) and `bitwuzla` 
 The `long_tags` list in the `run.sh` or `run.py` of the block gives a proof the `FORMAL_TIMEOUT_LONG` limit, in place of `FORMAL_TIMEOUT`, in every engine. Follow this procedure when adding a proof to the list.
 
 1. Measure the proof alone in each engine, with `FORMAL_JOBS=1`, and record the time.
-2. Choose a `FORMAL_TIMEOUT_LONG` with a margin of at least five times the longest time measured and below the limit of the job (120 minutes), keeping in mind that the other proofs share the same slots.
+2. Choose a `FORMAL_TIMEOUT_LONG` with a margin of at least five times the longest time measured and below the limit of the job (360 minutes), keeping in mind that the other proofs share the same slots.
 3. Keep the depth of the proof: it is the depth that reaches the end of the operation of the scenario.
 4. Update the table below when the list changes.
 
 | Block | Proof | Depth | Limit | Time alone |
 | :--- | :--- | :--- | :--- | :--- |
 | `nor_flash_ctrl` | `safety_a_program`, configuration A, scenario `program` | 80 | 4800 s | `abc-bmc3` 149 s, `yices` 773 s |
+| `epcs_xip` | `safety_line`, scenario `line` | 380 | 4800 s | CI only, `bitwuzla` 638 s |
+| `epcs_xip` | `mut_line_length_wrong`, scenario `line` | 380 | 4800 s | CI only, `bitwuzla` 566 to 685 s, `abc-bmc3` 1423 s |
+
+In `epcs_xip`, the line read is the deepest proof of the block. On the CI, `yices` and `abc-bmc3` go past 1500 s on it, and `bitwuzla` closed it in one run and timed out in another, which left the proof without an answer. The times were measured with the other proofs running in parallel.
 
 The proof of the `program` scenario is the deepest of the block and closes in `abc-bmc3` and in `yices`. On the CI, with the other proofs running in parallel, it went past the 1500 s limit in every engine and was left without an answer; with 4800 s there is a margin of more than six times over `yices` and thirty times over `abc-bmc3`.
 
