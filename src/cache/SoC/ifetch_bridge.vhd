@@ -149,9 +149,9 @@ architecture rtl of ifetch_bridge is
     constant LOW_BIT : natural  := low_bit_of(fetch_line);
 
     -- Palavras de um registrador de busca (a palavra 0 nos bits mais baixos).
-    subtype fetch_data_t is std_logic_vector(XLEN * WORDS - 1 downto 0);
+    subtype fetch_data_st is std_logic_vector(XLEN * WORDS - 1 downto 0);
     -- Dados dos dois registradores.
-    type fetch_data_array_t is array (0 to 1) of fetch_data_t;
+    type fetch_data_array_t is array (0 to 1) of fetch_data_st;
     -- Endereços dos dois registradores.
     type fetch_addr_array_t is array (0 to 1) of addr_st;
 
@@ -181,7 +181,7 @@ architecture rtl of ifetch_bridge is
     -- O registrador do endereço de busca guarda esse endereço.
     signal match : std_logic;
     -- Palavras do registrador do endereço de busca.
-    signal held : fetch_data_t;
+    signal held : fetch_data_st;
 
     -- Endereço do pedido à memória: a base da região nos bits 31 até a janela, os bits abaixo dela do núcleo
     -- alinhados ao que se pede.
