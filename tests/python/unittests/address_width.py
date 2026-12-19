@@ -2,11 +2,11 @@
 
 Cada controlador de memória é sintetizado pelo GHDL com o endereço
 físico de 14 e de 32 bits, o que confere as fatias do endereço,
-inclusive as que só falham na elaboração. As caches montam o endereço do
-barramento pela janela de 26 bits ou mais, então recusam o de 14 bits.
+inclusive as que só falham na elaboração. Num espaço menor que a janela
+pedida, as caches usam o endereço inteiro na tag, e só recusam um espaço
+menor que elas mesmas.
 """
 
-import re
 import shutil
 import subprocess
 import tempfile
@@ -14,6 +14,7 @@ from pathlib import Path
 
 import cocotb
 
+from tests.python.runner import narrow_config
 from tests.python.unittests.checks import check_equal, check_true
 from tests.python.unittests.dut import Dut
 
@@ -38,18 +39,8 @@ CONTROLLERS = (
     "sdram_cpu_bridge",
     "sram_ctrl",
 )
-# Entidades que montam o endereço do barramento pela janela do chip.
+# Entidades que montam o endereço do barramento pela janela.
 CACHES = ("dcache", "icache", "ifetch_bridge")
-
-# Largura do mapa escrito no config_pkg.
-DEFAULT_WIDTH = 32
-# Mapa compacto, que cabe em 14 bits.
-COMPACT = (
-    ("INSTR_BASE", "0400"),
-    ("INSTR_END", "1000"),
-    ("DATA_BASE", "1000"),
-    ("DATA_END", "4000"),
-)
 
 
 def _tool(name: str) -> str:
@@ -57,27 +48,6 @@ def _tool(name: str) -> str:
     path = shutil.which(name)
     check_true(path is not None, f"{name} not found")
     return str(path)
-
-
-def _config(width: int) -> str:
-    """Devolva o config_pkg padrão com o endereço de width bits."""
-    text = CONFIG.read_text(encoding="utf-8")
-    text, count = re.subn(
-        r"(constant ADDR_BITS\s*:\s*natural\s*:= )[^;]+;",
-        rf"\g<1>{width};",
-        text,
-    )
-    check_equal(count, 1, "ADDR_BITS")
-    if width < DEFAULT_WIDTH:
-        for name, value in COMPACT:
-            text, count = re.subn(
-                rf"(constant {name}\s*:\s*map_addr_st := \w+\(unsigned'\(x\")"
-                r"[0-9A-F]+",
-                rf"\g<1>{value}",
-                text,
-            )
-            check_equal(count, 1, name)
-    return text
 
 
 def _sources(config: Path) -> list[str]:
@@ -107,12 +77,15 @@ def _sources(config: Path) -> list[str]:
     ]
 
 
-def _synthesize(width: int, entities: tuple[str, ...]) -> dict[str, str]:
+def _synthesize(
+    width: int, entities: tuple[str, ...], *generics: str
+) -> dict[str, str]:
     """Sintetize as entidades e devolva o erro das que falharam."""
     failed: dict[str, str] = {}
     with tempfile.TemporaryDirectory() as work:
         config = Path(work) / "config_pkg.vhd"
-        config.write_text(_config(width), encoding="utf-8")
+        text = CONFIG.read_text(encoding="utf-8")
+        config.write_text(narrow_config(text, width), encoding="utf-8")
         flags = ["--std=08", "-frelaxed", f"--workdir={work}"]
         subprocess.run(
             [_tool("ghdl"), "-a", *flags, *_sources(config)],
@@ -122,7 +95,7 @@ def _synthesize(width: int, entities: tuple[str, ...]) -> dict[str, str]:
         )
         for entity in entities:
             done = subprocess.run(
-                [_tool("ghdl"), "--synth", *flags, entity],
+                [_tool("ghdl"), "--synth", *flags, *generics, entity],
                 capture_output=True,
                 text=True,
                 check=False,
@@ -141,10 +114,18 @@ async def test_address_slices_at_32_bits(dut: Dut) -> None:
 
 
 @cocotb.test()
-async def test_address_slices_at_14_bits(dut: Dut) -> None:
-    """Cheque os controladores com 14 bits e a recusa das caches."""
+async def test_address_slices_below_the_window(dut: Dut) -> None:
+    """Cheque tudo com 14 bits, abaixo da janela pedida às caches."""
     del dut
     failed = _synthesize(14, CONTROLLERS + CACHES)
-    check_equal(sorted(failed), sorted(CACHES), failed)
+    check_equal(sorted(failed), [], failed)
+
+
+@cocotb.test()
+async def test_caches_reject_a_space_smaller_than_them(dut: Dut) -> None:
+    """Cheque que 64 KB de cache não cabem num espaço de 14 bits."""
+    del dut
+    failed = _synthesize(14, ("dcache", "icache"), "-gsize_bits=524288")
+    check_equal(sorted(failed), ["dcache", "icache"], failed)
     for message in failed.values():
-        check_true("window_bits maior que ADDR_BITS" in message, message)
+        check_true("falta bit de tag" in message, message)

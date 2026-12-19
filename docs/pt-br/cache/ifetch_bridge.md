@@ -23,7 +23,7 @@ O primeiro endereço fora do registrador, inclusive o alvo de um desvio, dispara
 | Generic | Tipo | Padrão | Significado |
 | :--- | :--- | :--- | :--- |
 | `fetch_line` | boolean | `true` | Pede a linha de quatro palavras que contém o endereço (`true`) ou só a palavra dele (`false`) |
-| `window_bits` | natural de 26 a 29 | 26 | Largura da janela de endereços: $2^{\texttt{window\_bits}}$ bytes (26 é 64 MiB, 27 é 128 MiB). O pedido leva os bits do endereço abaixo dela |
+| `window_bits` | natural de 26 a 29 | 26 | Largura da janela de endereços: $2^{\texttt{window\_bits}}$ bytes (26 é 64 MiB, 27 é 128 MiB). O pedido leva os bits do endereço abaixo dela. Com `ADDR_BITS` menor que ela, a janela é o endereço inteiro |
 | `base_data` | vetor de 6 bits | `010000` | Bits 31 a 26 dos endereços da região de dados no lado da memória (0x40000000); entram só os bits de 31 até `window_bits` |
 | `base_instr` | vetor de 6 bits | `001000` | Bits 31 a 26 dos endereços de instruções no lado da memória (0x20000000); entram só os bits de 31 até `window_bits` |
 | `instr_base_kib` | natural | 524288 | Base da região de instruções em KiB; o que cai nela é tratado como instrução |

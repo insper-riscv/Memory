@@ -23,7 +23,7 @@ The first address outside the register, the target of a branch included, starts 
 | Generic | Type | Default | Meaning |
 | :--- | :--- | :--- | :--- |
 | `fetch_line` | boolean | `true` | Asks for the line of four words that contains the address (`true`) or only its word (`false`) |
-| `window_bits` | natural from 26 to 29 | 26 | Width of the address window: $2^{\texttt{window\_bits}}$ bytes (26 is 64 MiB, 27 is 128 MiB). The request carries the address bits below it |
+| `window_bits` | natural from 26 to 29 | 26 | Width of the address window: $2^{\texttt{window\_bits}}$ bytes (26 is 64 MiB, 27 is 128 MiB). The request carries the address bits below it. With `ADDR_BITS` below it, the window is the whole address |
 | `base_data` | 6-bit vector | `010000` | Bits 31 to 26 of the data-region addresses on the memory side (0x40000000); only bits 31 down to `window_bits` are used |
 | `base_instr` | 6-bit vector | `001000` | Bits 31 to 26 of the instruction addresses on the memory side (0x20000000); only bits 31 down to `window_bits` are used |
 | `instr_base_kib` | natural | 524288 | Base of the instruction region in KiB; whatever falls in it is treated as an instruction |

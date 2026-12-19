@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -52,11 +53,64 @@ def _build_dir(tests_root: Path, test_module: str, toplevel: str) -> Path:
     return tests_root / "python/sim_build" / group / name
 
 
+CONFIG_SOURCE = "src/common/src/config_pkg.vhd"
+# Largura do mapa escrito no config_pkg.
+DEFAULT_WIDTH = 32
+# Mapa compacto, que cabe nas larguras abaixo da padrão.
+COMPACT_MAP = (
+    ("INSTR_BASE", "0400"),
+    ("INSTR_END", "1000"),
+    ("DATA_BASE", "1000"),
+    ("DATA_END", "4000"),
+)
+
+
+def _replace_once(pattern: str, new: str, text: str, name: str) -> str:
+    """Troque a única ocorrência de pattern e falhe se não houver."""
+    text, count = re.subn(pattern, new, text)
+    if count != 1:
+        raise ValueError(f"{name}: {count} ocorrências no config_pkg")
+    return text
+
+
+def narrow_config(text: str, width: int) -> str:
+    """Devolva o config_pkg com o endereço físico de width bits."""
+    text = _replace_once(
+        r"(constant ADDR_BITS\s*:\s*natural\s*:= )[^;]+;",
+        rf"\g<1>{width};",
+        text,
+        "ADDR_BITS",
+    )
+    if width >= DEFAULT_WIDTH:
+        return text
+    for name, value in COMPACT_MAP:
+        text = _replace_once(
+            rf"(constant {name}\s*:\s*map_addr_st := \w+\(unsigned'\(x\")"
+            r"[0-9A-F]+",
+            rf"\g<1>{value}",
+            text,
+            name,
+        )
+    return text
+
+
+def _narrowed_sources(
+    sources: list[Path], repo_root: Path, build_dir: Path, width: int
+) -> list[Path]:
+    """Troque o config_pkg dos fontes pela cópia de width bits."""
+    original = repo_root / CONFIG_SOURCE
+    config = build_dir / "config_pkg.vhd"
+    text = narrow_config(original.read_text(encoding="utf-8"), width)
+    config.write_text(text, encoding="utf-8")
+    return [config if source == original else source for source in sources]
+
+
 class SimArgs(TypedDict, total=False):
     """Argumentos extras do compilador e do simulador."""
 
     build_args: list[str] | None
     test_args: list[str] | None
+    addr_bits: int | None
 
 
 def run_cocotb_test(
@@ -76,7 +130,15 @@ def run_cocotb_test(
     runner = get_runner(os.getenv("SIM", "ghdl"))
 
     build_dir = _build_dir(tests_root, test_module, toplevel)
+    width = sim_args.get("addr_bits")
+    if width:
+        build_dir = build_dir / f"a{width}"
     build_dir.mkdir(parents=True, exist_ok=True)
+
+    if width:
+        vhdl_sources = _narrowed_sources(
+            vhdl_sources, repo_root, build_dir, width
+        )
 
     parameters = {
         k: _resolve_parameter(v, repo_root)

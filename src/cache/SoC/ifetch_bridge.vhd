@@ -56,6 +56,7 @@ entity ifetch_bridge is
         fetch_line   : boolean                      := true;
         -- Largura do endereço que a janela da cache cobre, de 2**window_bits bytes (26 é 64 MiB, 27 é 128 MiB): a tag
         -- guarda os bits abaixo dela e a base da região, do lado da memória, completa os de cima.
+        -- Com ADDR_BITS menor que ela, a janela é o endereço inteiro.
         window_bits  : natural range 26 to 29       := 26;
         -- Bits 31:26 dos endereços da SDRAM (0x40000000), acrescentados do lado da memória; só os bits de 31 até
         -- window_bits entram, os de baixo são da tag.
@@ -141,6 +142,8 @@ architecture rtl of ifetch_bridge is
 
     end function low_bit_of;
 
+    -- Janela efetiva: window_bits, limitada ao endereço físico.
+    constant WINDOW  : positive := minimum(window_bits, ADDR_BITS);
     -- Palavras que o registrador de busca guarda.
     constant WORDS   : positive := words_of(fetch_line);
     -- Primeiro bit do endereço comparado com o do registrador.
@@ -168,23 +171,23 @@ architecture rtl of ifetch_bridge is
     -- O endereço de busca é o do registrador de busca.
     signal match : std_logic;
 
-    -- Endereço do pedido à memória: a base da região nos bits 31 até window_bits, os bits abaixo dele do núcleo
+    -- Endereço do pedido à memória: a base da região nos bits 31 até a janela, os bits abaixo dela do núcleo
     -- alinhados ao que se pede.
 
     function mem_addr_of (addr : addr_st) return std_logic_vector is
 
-        -- Bits window_bits-1:0 do endereço com os bits baixos zerados pelo alinhamento.
-        variable low : std_logic_vector(window_bits - 1 downto 0) := addr(window_bits - 1 downto 0);
+        -- Bits WINDOW-1:0 do endereço com os bits baixos zerados pelo alinhamento.
+        variable low : std_logic_vector(WINDOW - 1 downto 0) := addr(WINDOW - 1 downto 0);
 
     begin
 
         low(LOW_BIT - 1 downto 0) := (others => '0');
 
         if in_window(addr, instr_base_kib, instr_end_kib) = '1' then
-            return bus_addr(base_instr(5 downto window_bits - 26) & low);
+            return bus_addr(base_instr, low);
         end if;
 
-        return bus_addr(base_data(5 downto window_bits - 26) & low);
+        return bus_addr(base_data, low);
 
     end function mem_addr_of;
 
@@ -192,11 +195,7 @@ begin
 
     -- A palavra do núcleo tem XLEN bits, mas a linha de 4 palavras, o mapa de bits do endereço e a largura física do
     -- dispositivo deste bloco supõem a palavra de 32 bits e só elaboram com XLEN = 32.
-    assert ADDR_BITS >= window_bits
-        report "window_bits maior que ADDR_BITS: a janela nao cabe no endereco fisico"
-        severity failure;
-
-    assert base_fits(base_instr) and base_fits(base_data)
+    assert base_fits(base_instr, WINDOW) and base_fits(base_data, WINDOW)
         report "base_instr ou base_data fora do endereco fisico de ADDR_BITS bits"
         severity failure;
 
