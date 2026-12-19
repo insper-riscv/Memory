@@ -3355,5 +3355,40 @@
             "base_instr": "000001",
             "base_data": "000010"
         }
+    },
+    "IfetchBridgeSplit": {
+        "toplevel": "ifetch_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/ifetch_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.ifetch_bridge_split",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "IfetchBridgeSplitWord": {
+        "toplevel": "ifetch_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/ifetch_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.ifetch_bridge_split",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "FETCH_LINE": false
+        }
     }
 }

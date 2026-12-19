@@ -43,16 +43,15 @@ async def check_fetch(dut: Dut, addr: int, version: int = 0) -> None:
 async def test_requests_keep_every_address_bit(dut: Dut) -> None:
     """Verifica que nenhum bit do endereço se perde no pedido."""
     memory, area = await start(dut)
-    top = (1 << area.width) - 16
-    # Os dois do meio diferem só no bit mais alto da região de dados.
-    high = area.data | (1 << (area.width - 1 if area.width == 14 else 24))
-    addrs = (area.instr + 0x20, area.data + 0x230, high + 0x230)
+    addrs = (
+        area.instr + 0x20,
+        area.data + 0x230,
+        area.high + 0x230,
+        area.top,
+    )
     for addr in addrs:
         await check_fetch(dut, addr)
     check_equal(memory.requests, [a & ~0xF for a in addrs])
-    if area.width == 14:
-        await check_fetch(dut, top)
-        check_equal(memory.requests[-1], top)
 
 
 @cocotb.test()

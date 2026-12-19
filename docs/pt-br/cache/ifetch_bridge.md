@@ -4,17 +4,17 @@
 
 A ponte de busca entrega ao núcleo a instrução do endereço de busca lendo-a diretamente da memória externa, para a plataforma com memória de instruções externa e sem cache de instruções. Ela ocupa o lugar da [icache](icache.md) com o mesmo contrato no lado do núcleo e o mesmo contrato de linha no lado da memória, então a troca de uma pela outra não altera quem as liga.
 
-Ela não é uma cache. Não há RAM de dados, vetor de tags, bit de validade por linha nem reaproveitamento por índice. Existe um único registrador de busca, que guarda a palavra pedida (ou a linha de quatro palavras que a contém, conforme o genérico `fetch_line`) e o endereço a que pertence.
+Ela não é uma cache. Não há RAM de dados, vetor de tags, bit de validade por linha nem reaproveitamento por índice. Existem dois registradores de busca, cada um com a palavra pedida (ou a linha de quatro palavras que a contém, conforme o genérico `fetch_line`) e o endereço a que pertence. O registrador de um endereço sai do seu bit de paridade (o bit 4 com linha, o bit 2 com palavra), então duas linhas, ou palavras, vizinhas ficam guardadas juntas. Isso é necessário com `Zca`: uma instrução de 32 bits partida entre as duas faz o núcleo ler a primeira, faltar na segunda e voltar à primeira, e com um só registrador a busca pode alternar entre elas sem fim.
 
 | Propriedade | Valor |
 | :--- | :--- |
-| Armazenamento | Um registrador de busca, de uma palavra ou de uma linha de quatro palavras |
-| Atende | Só o endereço de busca corrente, parado ou andando dentro da mesma linha |
+| Armazenamento | Dois registradores de busca, de uma palavra ou de uma linha de quatro palavras cada |
+| Atende | Só o endereço de busca corrente, quando um dos registradores o contém |
 | Regiões atendidas | SDRAM e instruções, a base de cada uma acrescentada do lado da memória |
 | Clock | Um só, o do núcleo |
 | Pedido à memória | Palavra ou linha, com o contrato de linha da [icache](icache.md) |
 
-O primeiro endereço fora do registrador, inclusive o alvo de um desvio, dispara um novo pedido. Os stores do núcleo não são observados, e só uma invalidação (o `fence.i` do programa) torna código escrito visível à busca.
+O primeiro endereço fora dos registradores, inclusive o alvo de um desvio, dispara um novo pedido. Os stores do núcleo não são observados, e só uma invalidação (o `fence.i` do programa) torna código escrito visível à busca.
 
 ## 2. Interface
 
@@ -33,13 +33,13 @@ O primeiro endereço fora do registrador, inclusive o alvo de um desvio, dispara
 
 | Porta | Direção | Largura | Significado |
 | :--- | :--- | ---: | :--- |
-| `i_clk` | entrada | 1 | Clock do núcleo; o do registrador de busca e da máquina de estados |
-| `i_rst` | entrada | 1 | Reset, ativo em 1; descarta o registrador de busca |
+| `i_clk` | entrada | 1 | Clock do núcleo; o dos registradores de busca e da máquina de estados |
+| `i_rst` | entrada | 1 | Reset, ativo em 1; descarta os registradores de busca |
 | `i_addr` | entrada | 32 | Endereço de busca (o PC) |
 | `i_sel` | entrada | 1 | O endereço de busca pertence à SDRAM ou à região de instruções |
 | `o_ready` | saída | 1 | A instrução em `o_data` é a do endereço atual |
 | `o_data` | saída | 32 | Instrução buscada |
-| `i_invalidate` | entrada | 1 | Pulso que descarta o registrador de busca (padrão 0) |
+| `i_invalidate` | entrada | 1 | Pulso que descarta os registradores de busca (padrão 0) |
 | `o_miss` | saída | 1 | Pulso de um ciclo no início de cada pedido à memória |
 | `o_d_addr` | saída | 32 | Endereço do pedido, com a base da região nos bits 31 a `window_bits` |
 | `o_d_rden` | saída | 1 | Pedido de leitura |
@@ -53,10 +53,10 @@ O primeiro endereço fora do registrador, inclusive o alvo de um desvio, dispara
 
 ### 3.1. Contrato do lado do núcleo
 
-O estágio de busca do núcleo não avança o PC enquanto a ponte não indica que a instrução é a do endereço corrente. A ponte compara o endereço de busca com o do registrador, de modo que `o_ready` obedece à equação abaixo, com $L = 4$ para `fetch_line` verdadeiro e $L = 2$ para falso.
+O estágio de busca do núcleo não avança o PC enquanto a ponte não indica que a instrução é a do endereço corrente. A ponte compara o endereço de busca com o do registrador $r$ escolhido pelo bit $L$ do endereço, de modo que `o_ready` obedece à equação abaixo, com $L = 4$ para `fetch_line` verdadeiro e $L = 2$ para falso.
 
 $$
-\text{o\_ready} = \text{ok} \wedge \text{i\_sel} \wedge (\text{i\_addr}_{31 \ldots L} = \text{fetch\_addr}_{31 \ldots L})
+\text{o\_ready} = \text{ok} \wedge \text{i\_sel} \wedge (\text{i\_addr}_{31 \ldots L} = \text{fetch\_addr}_{r,\,31 \ldots L})
 $$
 
 Como a comparação é combinacional sobre `i_addr`, `o_ready` cai no mesmo ciclo em que o PC sai da linha, e o núcleo nunca recebe a instrução do endereço anterior. Com `fetch_line` verdadeiro, `o_data` é a palavra de índice `i_addr(3:2)` da linha guardada.
@@ -69,8 +69,8 @@ A máquina roda em `i_clk`.
 
 | Estado | Função |
 | :--- | :--- |
-| `S_IDLE` | Se `i_sel` vale 1, o registrador não contém o endereço de busca e `i_invalidate` vale 0, registra o endereço pendente, monta o pedido e passa a `S_WAIT` |
-| `S_WAIT` | Mantém o pedido até `i_d_ready`; então baixa `o_d_rden` e `o_d_line`, grava o registrador de busca e volta a `S_IDLE` |
+| `S_IDLE` | Se `i_sel` vale 1, nenhum registrador contém o endereço de busca e `i_invalidate` vale 0, registra o endereço pendente, monta o pedido e passa a `S_WAIT` |
+| `S_WAIT` | Mantém o pedido até `i_d_ready`; então baixa `o_d_rden` e `o_d_line`, grava o registrador do endereço pedido e volta a `S_IDLE` |
 
 O endereço do pedido é a base da região (`base_instr` quando o endereço está em $[\texttt{instr\_base\_kib}, \texttt{instr\_end\_kib})$ KiB, `base_data` caso contrário) seguida dos bits `window_bits`$-1$ a 0 do endereço, com os bits abaixo do alinhamento zerados (16 bytes com `fetch_line` verdadeiro, 4 bytes com falso). O pedido fica estável até `i_d_ready`, que o chip mantém em nível até `o_d_advance`.
 
@@ -92,15 +92,15 @@ Com $F = 24$ e $N = 4$ (o padrão do chip de FLASH), as simulações do caminho 
 | falso | 29 | 116 |
 | verdadeiro | 11 | 44 |
 
-As instruções seguintes da linha guardada têm `o_ready` em 1 sem espera. Um desvio a um endereço fora do registrador custa a latência inteira do pedido de volta.
+As instruções seguintes da linha guardada têm `o_ready` em 1 sem espera. Um desvio a um endereço fora dos registradores custa a latência inteira do pedido de volta.
 
 ### 3.4. Invalidação
 
-Um pulso em `i_invalidate` descarta o registrador no mesmo ciclo. Se há um pedido em andamento, ele é concluído e a palavra que chega é descartada, de modo que nada guardado é mais antigo que a última invalidação. A marca de descarte é limpa quando a máquina volta a `S_IDLE`.
+Um pulso em `i_invalidate` descarta os dois registradores no mesmo ciclo. Se há um pedido em andamento, ele é concluído e a palavra que chega é descartada, de modo que nada guardado é mais antigo que a última invalidação. A marca de descarte é limpa quando a máquina volta a `S_IDLE`.
 
 ### 3.5. Reset
 
-`i_rst` leva a máquina a `S_IDLE` e descarta o registrador de busca, a marca de descarte e os sinais de pedido.
+`i_rst` leva a máquina a `S_IDLE` e descarta os registradores de busca, a marca de descarte e os sinais de pedido.
 
 ## 4. Integração
 
@@ -118,6 +118,7 @@ Os testes são cocotb em `tests/python/unittests/cache`, registrados em `tests/p
 | :--- | :--- | :--- |
 | `IfetchBridge` | [ifetch_bridge.py](../../../tests/python/unittests/cache/ifetch_bridge.py) | Falta seguida de palavras da linha sem espera, código sequencial entre linhas, `o_ready` cai com o endereço, endereço parado sem novo pedido, desvios, base da região no pedido, endereço não selecionado, invalidação e invalidação durante um pedido, desvio durante um pedido, um pulso de falta por pedido, reset |
 | `IfetchBridgeWord` | [ifetch_bridge_word.py](../../../tests/python/unittests/cache/ifetch_bridge_word.py) | `fetch_line` falso, um pedido de palavra por instrução, palavra parada sem novo pedido |
+| `IfetchBridgeSplit` e `IfetchBridgeSplitWord` | [ifetch_bridge_split.py](../../../tests/python/unittests/cache/ifetch_bridge_split.py) | Instrução partida entre duas linhas, ou duas palavras, em latências de 0 a 15 |
 | `IfetchPath` | [ifetch_path.py](../../../tests/python/unittests/cache/ifetch_path.py) | Busca de instruções de ponta a ponta com a ponte, dois roteadores, o árbitro e o chip de 24 bordas, bordas por instrução, desvios, espera com `o_ready` baixo, `fence.i` e `fence.i` durante a espera, o mestre de dados compartilhando o chip, endereço da SDRAM fora do chip |
 | `IfetchPathWord` | [ifetch_path_word.py](../../../tests/python/unittests/cache/ifetch_path_word.py) | O mesmo caminho com `fetch_line` falso e as bordas por instrução |
 

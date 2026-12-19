@@ -10,15 +10,14 @@
 -- um nível até o_d_advance), então uma pode ser trocada pela outra sem
 -- mexer em quem as liga.
 --
--- Isto NÃO é uma cache. Não há RAM de dados, vetor de tags nem
--- reaproveitamento por índice: existe um único registrador de busca, com
--- a palavra pedida (ou, com fetch_line, a linha de quatro palavras que a
--- contém, para que o código sequencial pague a latência do chip uma vez
--- por quatro instruções) e o endereço a que ele pertence. O registrador
--- só atende o endereço de busca corrente, enquanto o núcleo o mantém
--- parado (espera de outro estágio) ou caminha dentro da mesma linha; o
--- primeiro endereço fora dele, inclusive um desvio, dispara um novo
--- pedido à memória. Nada é guardado para um uso futuro além disso.
+-- Isto NÃO é uma cache. Não há RAM de dados nem vetor de tags: existem dois registradores de busca, cada um com a
+-- palavra pedida (ou, com fetch_line, a linha de quatro palavras que a contém, para que o código sequencial pague a
+-- latência do chip uma vez por quatro instruções) e o endereço a que ela pertence. O registrador de um endereço sai
+-- do seu bit de paridade (o bit 4 com fetch_line, o bit 2 sem), então duas linhas, ou palavras, vizinhas ficam
+-- guardadas ao mesmo tempo. Elas precisam ficar: com Zca uma instrução de 32 bits pode começar numa e terminar na
+-- seguinte, o núcleo lê as duas em sequência e, numa falta da segunda, volta à primeira. Com um só registrador a
+-- chegada de uma expulsaria a outra e a busca poderia alternar entre as duas sem fim. Os dois registradores só
+-- atendem o endereço de busca corrente; um endereço fora deles dispara um pedido à memória.
 --
 -- Contrato do lado do núcleo: o_ready sobe quando o_data é a instrução
 -- do endereço que está em i_addr agora, e cai sozinho assim que i_addr
@@ -31,9 +30,9 @@
 -- Um pedido em andamento não pode ser abortado (o chip termina a espera
 -- e só então aceita outro), então um desvio durante a espera paga o resto
 -- dela e depois a latência inteira do endereço novo. A palavra que
--- chegou para o endereço antigo fica no registrador e é substituída.
+-- chegou para o endereço antigo fica no registrador dela e é substituída depois.
 --
--- i_invalidate (o fence.i) descarta o registrador, e um pedido em
+-- i_invalidate (o fence.i) descarta os registradores, e um pedido em
 -- andamento quando o pulso chega é concluído e descartado, de modo que
 -- nada guardado é mais velho que a invalidação. O reset também o
 -- descarta. Stores do núcleo não são observados: só o fence.i torna
@@ -75,7 +74,7 @@ entity ifetch_bridge is
     port (
         -- Clock do núcleo: o do registrador de busca, da máquina de estados e do reset.
         i_clk : in    std_logic;
-        -- Reset, ativo em '1'; descarta o registrador de busca.
+        -- Reset, ativo em '1'; descarta os registradores de busca.
         i_rst : in    std_logic;
 
         -- Endereço de busca (o PC).
@@ -86,7 +85,7 @@ entity ifetch_bridge is
         o_ready      : out   std_logic;
         -- Instrução buscada.
         o_data       : out   word_st;
-        -- Pulso que descarta o registrador de busca (o fence.i).
+        -- Pulso que descarta os registradores de busca (o fence.i).
         i_invalidate : in    std_logic := '0';
         -- Pulso de um ciclo depois do início de cada pedido à memória.
         o_miss       : out   std_logic;
@@ -149,12 +148,19 @@ architecture rtl of ifetch_bridge is
     -- Primeiro bit do endereço comparado com o do registrador.
     constant LOW_BIT : natural  := low_bit_of(fetch_line);
 
-    -- Palavras do registrador de busca (a palavra 0 nos bits mais baixos).
-    signal fetch_data : std_logic_vector(XLEN * WORDS - 1 downto 0) := (others => '0');
-    -- Endereço do núcleo a que o registrador de busca pertence.
-    signal fetch_addr : addr_st             := (others => '0');
-    -- O registrador de busca guarda uma instrução válida.
-    signal fetch_ok   : std_logic                                 := '0';
+    -- Palavras de um registrador de busca (a palavra 0 nos bits mais baixos).
+    subtype fetch_data_t is std_logic_vector(XLEN * WORDS - 1 downto 0);
+    -- Dados dos dois registradores.
+    type fetch_data_array_t is array (0 to 1) of fetch_data_t;
+    -- Endereços dos dois registradores.
+    type fetch_addr_array_t is array (0 to 1) of addr_st;
+
+    -- Palavras guardadas em cada registrador de busca.
+    signal fetch_data : fetch_data_array_t := (others => (others => '0'));
+    -- Endereço do núcleo a que cada registrador pertence.
+    signal fetch_addr : fetch_addr_array_t := (others => (others => '0'));
+    -- O registrador guarda uma instrução válida, um bit por registrador.
+    signal fetch_ok   : std_logic_vector(0 to 1)                  := (others => '0');
     -- Endereço do núcleo do pedido em andamento.
     signal pend_addr  : addr_st             := (others => '0');
     -- Um invalidate chegou durante o pedido, a palavra será descartada.
@@ -168,8 +174,14 @@ architecture rtl of ifetch_bridge is
     -- Pulso do início de um pedido (registrado).
     signal miss_i     : std_logic                                 := '0';
 
-    -- O endereço de busca é o do registrador de busca.
+    -- Registrador do endereço de busca.
+    signal way : natural range 0 to 1;
+    -- Registrador que recebe o pedido em andamento.
+    signal pend_way : natural range 0 to 1;
+    -- O registrador do endereço de busca guarda esse endereço.
     signal match : std_logic;
+    -- Palavras do registrador do endereço de busca.
+    signal held : fetch_data_t;
 
     -- Endereço do pedido à memória: a base da região nos bits 31 até a janela, os bits abaixo dela do núcleo
     -- alinhados ao que se pede.
@@ -203,16 +215,20 @@ begin
         report "este bloco só elabora com XLEN = 32"
         severity failure;
 
-    match   <= '1' when i_addr(i_addr'high downto LOW_BIT) = fetch_addr(fetch_addr'high downto LOW_BIT) else '0';
-    o_ready <= fetch_ok and match and i_sel;
+    way      <= 1 when i_addr(LOW_BIT) = '1' else 0;
+    pend_way <= 1 when pend_addr(LOW_BIT) = '1' else 0;
+    held     <= fetch_data(way);
+    match    <= '1' when fetch_ok(way) = '1' and
+                         i_addr(addr_st'high downto LOW_BIT) = fetch_addr(way)(addr_st'high downto LOW_BIT) else '0';
+    o_ready  <= match and i_sel;
 
     gen_line : if fetch_line generate
-        o_data <= fetch_data(XLEN * to_integer(unsigned(i_addr(3 downto 2))) + XLEN - 1 downto
-                             XLEN * to_integer(unsigned(i_addr(3 downto 2))));
+        o_data <= held(XLEN * to_integer(unsigned(i_addr(3 downto 2))) + XLEN - 1 downto
+                       XLEN * to_integer(unsigned(i_addr(3 downto 2))));
     end generate gen_line;
 
     gen_word : if not fetch_line generate
-        o_data <= fetch_data;
+        o_data <= held;
     end generate gen_word;
 
     o_miss      <= miss_i;
@@ -227,7 +243,7 @@ begin
         if rising_edge(i_clk) then
             if i_rst = '1' then
                 st       <= S_IDLE;
-                fetch_ok <= '0';
+                fetch_ok <= (others => '0');
                 drop     <= '0';
                 d_rden_i <= '0';
                 d_line_i <= '0';
@@ -235,7 +251,7 @@ begin
             else
                 miss_i <= '0';
                 if i_invalidate = '1' then
-                    fetch_ok <= '0';
+                    fetch_ok <= (others => '0');
                     if st /= S_IDLE then
                         drop <= '1';
                     end if;
@@ -247,7 +263,7 @@ begin
 
                         drop <= '0';
                         -- uma falta do endereço de busca corrente: pede à memória
-                        if i_sel = '1' and not (fetch_ok = '1' and match = '1') and i_invalidate = '0' then
+                        if i_sel = '1' and match = '0' and i_invalidate = '0' then
                             pend_addr <= i_addr;
                             d_addr_i  <= mem_addr_of(i_addr);
                             d_rden_i  <= '1';
@@ -265,12 +281,12 @@ begin
                             d_line_i <= '0';
                             if drop = '0' and i_invalidate = '0' then
                                 if fetch_line then
-                                    fetch_data <= i_d_rdata_x & i_d_rdata;
+                                    fetch_data(pend_way) <= i_d_rdata_x & i_d_rdata;
                                 else
-                                    fetch_data <= i_d_rdata;
+                                    fetch_data(pend_way) <= i_d_rdata;
                                 end if;
-                                fetch_addr <= pend_addr;
-                                fetch_ok   <= '1';
+                                fetch_addr(pend_way) <= pend_addr;
+                                fetch_ok(pend_way)   <= '1';
                             end if;
                             drop <= '0';
                             st   <= S_IDLE;
