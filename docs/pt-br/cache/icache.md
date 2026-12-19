@@ -23,7 +23,7 @@ Os stores do core não são observados pela cache. Só uma invalidação (o `fen
 | Generic | Tipo | Padrão | Significado |
 | :--- | :--- | :--- | :--- |
 | `size_bits` | positive | 32768 | Tamanho da cache em bits, potência de dois de pelo menos 256 (duas linhas). 32768 é 4 KB e 4096 é 4 kbit |
-| `window_bits` | natural de 26 a 29 | 26 | Largura da janela de endereços da cache: $2^{\texttt{window\_bits}}$ bytes (26 é 64 MiB, 27 é 128 MiB). A tag guarda os bits abaixo dela |
+| `window_bits` | natural de 26 a 29 | 26 | Largura da janela de endereços da cache: $2^{\texttt{window\_bits}}$ bytes (26 é 64 MiB, 27 é 128 MiB). A tag guarda os bits abaixo dela. Com `ADDR_BITS` menor que ela, a janela é o endereço inteiro |
 | `base_data` | vetor de 6 bits | `010000` | Bits 31 a 26 dos endereços da região de dados no lado da memória (0x40000000); entram só os bits de 31 até `window_bits` |
 | `base_instr` | vetor de 6 bits | `001000` | Bits 31 a 26 dos endereços de instruções no lado da memória (0x20000000); entram só os bits de 31 até `window_bits` |
 | `instr_base_kib` | natural | 524288 | Base da região de instruções em KiB; o que cai nela é tratado como instrução (0x20000000) |

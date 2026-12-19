@@ -47,7 +47,7 @@ A linha tem 128 bits, então $b \ge 256$ garante duas linhas no mínimo. Um tama
 
 ### 2.3. Funções `bus_addr` e `base_fits`
 
-As caches e a ponte montam o endereço do lado da memória com os 6 bits da base da região e os bits da janela. A função `bus_addr` leva esse endereço à largura `ADDR_BITS` do `config_pkg`, e `base_fits` diz se a base, nos bits 31 a 26, cabe nela. A icache, a dcache e a ifetch_bridge falham a elaboração quando `ADDR_BITS` é menor que `window_bits` ou quando uma base não cabe, para que o endereço do barramento nunca seja cortado.
+As caches e a ponte montam o endereço do lado da memória com os 6 bits da base da região e os bits da janela efetiva, o menor valor entre `window_bits` e `ADDR_BITS`. A função `bus_addr` põe esses bits sobre a base e leva o resultado à largura `ADDR_BITS` do `config_pkg`. A função `base_fits` diz se a base, nos bits 31 a 26, cabe nela, e é verdadeira quando a janela cobre o endereço inteiro e a base não é usada. A elaboração falha quando uma base usada não cabe, ou quando uma cache é maior que o espaço físico, para que o endereço do barramento nunca seja cortado.
 
 ## 3. Verificação
 
@@ -55,7 +55,8 @@ As caches e a ponte montam o endereço do lado da memória com os 6 bits da base
 | :--- | :--- |
 | Entrada `CachePkg` de `tests/python/tests.json`, módulo `tests.python.unittests.cache.cache_pkg`, testbench `tests/vhdl/cache_pkg_tb.vhd` | Endereço uma unidade abaixo da base, igual à base, uma unidade acima, uma unidade abaixo do fim, igual ao fim e uma unidade acima; região vazia; região que termina no último KiB do espaço de endereços; larguras de índice de 256 bits a 1 Mibit |
 | Provas formais de `icache`, `dcache` e `mem_region_router` | Compilam o pacote junto com a entidade, e os mutantes que trocam a pertinência à região continuam pegos |
-| Entrada `AddressWidth` de `tests/python/tests.json`, módulo `tests.python.unittests.address_width` | Controladores de memória sintetizados com `ADDR_BITS` 14 e 32, e a recusa das caches com 14 |
+| Entrada `AddressWidth` de `tests/python/tests.json`, módulo `tests.python.unittests.address_width` | Controladores de memória e caches sintetizados com `ADDR_BITS` 14 e 32, e a recusa de uma cache maior que o espaço físico |
+| Entradas `icache_a*`, `ifetch_bridge_a*` e `dcache_a*` de `tests/python/tests.json`, módulos `narrow_fetch` e `narrow_data` | Caches e ponte simuladas com `ADDR_BITS` 14 e 28: o pedido à memória mantém todos os bits do endereço |
 
 ---
 
