@@ -23,7 +23,7 @@ The core's stores are not observed by the cache. Only an invalidation (the progr
 | Generic | Type | Default | Meaning |
 | :--- | :--- | :--- | :--- |
 | `size_bits` | positive | 32768 | Cache size in bits, a power of two of at least 256 (two lines). 32768 is 4 KB and 4096 is 4 kbit |
-| `window_bits` | natural from 26 to 29 | 26 | Width of the address window of the cache: $2^{\texttt{window\_bits}}$ bytes (26 is 64 MiB, 27 is 128 MiB). The tag stores the bits below it |
+| `window_bits` | natural from 26 to 29 | 26 | Width of the address window of the cache: $2^{\texttt{window\_bits}}$ bytes (26 is 64 MiB, 27 is 128 MiB). The tag stores the bits below it. With `ADDR_BITS` below it, the window is the whole address |
 | `base_data` | 6-bit vector | `010000` | Bits 31 to 26 of the data-region addresses on the memory side (0x40000000); only bits 31 down to `window_bits` are used |
 | `base_instr` | 6-bit vector | `001000` | Bits 31 to 26 of the instruction addresses on the memory side (0x20000000); only bits 31 down to `window_bits` are used |
 | `instr_base_kib` | natural | 524288 | Base of the instruction region in KiB; whatever falls in it is treated as an instruction (0x20000000) |

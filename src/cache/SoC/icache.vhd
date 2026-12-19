@@ -72,6 +72,7 @@ entity icache is
         size_bits    : positive                     := 32768;
         -- Largura do endereço que a janela da cache cobre, de 2**window_bits bytes (26 é 64 MiB, 27 é 128 MiB): a tag
         -- guarda os bits abaixo dela e a base da região, do lado da memória, completa os de cima.
+        -- Com ADDR_BITS menor que ela, a janela é o endereço inteiro.
         window_bits  : natural range 26 to 29       := 26;
         -- Bits 31:26 dos endereços da SDRAM (0x40000000), acrescentados do lado da memória; só os bits de 31 até
         -- window_bits entram, os de baixo são da tag.
@@ -167,8 +168,10 @@ architecture rtl of icache is
     constant INDEX_BITS : natural := index_bits_of(size_bits);
     -- Linhas da cache.
     constant LINES      : natural := 2 ** INDEX_BITS;
-    -- Bits da tag: a região (instruções ou não) e os bits window_bits-1 até INDEX_BITS + 4.
-    constant TAG_BITS   : natural := window_bits - 3 - INDEX_BITS;
+    -- Janela efetiva: window_bits, limitada ao endereço físico.
+    constant WINDOW     : positive := cache_window(window_bits, INDEX_BITS);
+    -- Bits da tag: a região (instruções ou não) e os bits WINDOW-1 até INDEX_BITS + 4.
+    constant TAG_BITS   : natural := WINDOW - 3 - INDEX_BITS;
     -- Primeiro bit da tag no endereço, logo acima do índice e do deslocamento dentro da linha.
     constant TAG_LOW    : natural := INDEX_BITS + 4;
 
@@ -290,11 +293,7 @@ begin
 
     -- A palavra do núcleo tem XLEN bits, mas a linha de 4 palavras, o mapa de bits do endereço e a largura física do
     -- dispositivo deste bloco supõem a palavra de 32 bits e só elaboram com XLEN = 32.
-    assert ADDR_BITS >= window_bits
-        report "window_bits maior que ADDR_BITS: a janela nao cabe no endereco fisico"
-        severity failure;
-
-    assert base_fits(base_instr) and base_fits(base_data)
+    assert base_fits(base_instr, WINDOW) and base_fits(base_data, WINDOW)
         report "base_instr ou base_data fora do endereco fisico de ADDR_BITS bits"
         severity failure;
 
@@ -305,7 +304,7 @@ begin
     instr_q    <= in_window(addr_q, instr_base_kib, instr_end_kib);
     instr_miss <= in_window(miss_a, instr_base_kib, instr_end_kib);
 
-    tag_match <= '1' when tag_rd = (instr_q & addr_q(window_bits - 1 downto TAG_LOW)) else '0';
+    tag_match <= '1' when tag_rd = (instr_q & addr_q(WINDOW - 1 downto TAG_LOW)) else '0';
     sel_eff   <= sel_q when sel_from_kib < 0 else
                  '1' when unsigned(addr_q) >= SEL_FROM_ADDR else
                  '0';
@@ -384,7 +383,7 @@ begin
     proc_cache_fsm : process (i_clk_cpu) is
 
         -- Linhas da região pedida menos uma, em linhas de 16 bytes.
-        variable span_m1 : unsigned(27 downto 0);
+        variable span_m1 : unsigned(ADDR_BITS - 5 downto 0);
 
     begin
 
@@ -411,8 +410,9 @@ begin
                 end if;
                 miss_a <= addr_q;
                 if i_inval_region = '1'
-                   and resize(unsigned(i_inval_last(i_inval_last'high downto 4)), 28) >= resize(unsigned(i_inval_first(i_inval_first'high downto 4)), 28) then
-                    span_m1  := resize(unsigned(i_inval_last(i_inval_last'high downto 4)), 28) - resize(unsigned(i_inval_first(i_inval_first'high downto 4)), 28);
+                   and unsigned(i_inval_last(ADDR_BITS - 1 downto 4)) >= unsigned(i_inval_first(ADDR_BITS - 1 downto 4)) then
+                    span_m1  := unsigned(i_inval_last(ADDR_BITS - 1 downto 4))
+                                - unsigned(i_inval_first(ADDR_BITS - 1 downto 4));
                     rq_v     <= '1';
                     rq_first <= unsigned(i_inval_first(INDEX_BITS + 3 downto 4));
                     rq_off   <= span_m1(INDEX_BITS - 1 downto 0);
@@ -459,7 +459,7 @@ begin
                         -- uma falha registrada no ciclo anterior (a decisão sai da leitura da tag em um registrador):
                         -- traz a sua linha
                         elsif miss_q = '1' and i_invalidate = '0' then
-                            fill_tag <= instr_miss & miss_a(window_bits - 1 downto TAG_LOW);
+                            fill_tag <= instr_miss & miss_a(WINDOW - 1 downto TAG_LOW);
                             fill_idx <= miss_a(INDEX_BITS + 3 downto 4);
                             st       <= S_FILL_REQ;
                         end if;
@@ -467,11 +467,9 @@ begin
                     when S_FILL_REQ =>
 
                         if fill_tag(TAG_BITS - 1) = '1' then
-                            d_addr_i <= bus_addr(base_instr(5 downto window_bits - 26) & fill_tag(TAG_BITS - 2 downto 0)
-                                        & fill_idx & "0000");
+                            d_addr_i <= bus_addr(base_instr, fill_tag(TAG_BITS - 2 downto 0) & fill_idx & "0000");
                         else
-                            d_addr_i <= bus_addr(base_data(5 downto window_bits - 26) & fill_tag(TAG_BITS - 2 downto 0)
-                                        & fill_idx & "0000");
+                            d_addr_i <= bus_addr(base_data, fill_tag(TAG_BITS - 2 downto 0) & fill_idx & "0000");
                         end if;
                         d_line_i <= '1';
                         d_rden_i <= '1';

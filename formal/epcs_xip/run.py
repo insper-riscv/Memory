@@ -16,6 +16,7 @@ tamanho de cada quadro que o adaptador envia e os dados que ele devolve
 (veja props.sv).
 """
 
+import os
 from pathlib import Path
 
 from formal import common
@@ -174,16 +175,29 @@ EXPECTATIONS = (
 )
 
 
+# A leitura de uma linha é a prova mais profunda do bloco (380 clocks).
+# Na CI ela e o mutante do tamanho da linha ficam na borda do
+# FORMAL_TIMEOUT: só o bitwuzla fechava a prova (638 s), e em outra
+# rodada passou de 1500 s. Os dois recebem FORMAL_TIMEOUT_LONG (4800 s);
+# as outras provas ficam com FORMAL_TIMEOUT.
+LONG_TAGS = " safety_line mut_line_length_wrong "
+
+
 PLAN = common.Plan(
     block=BLOCK,
     netlists=netlists,
     mutant_netlist=common.plain(netlist),
     proofs=PROOFS,
-    tuning=common.Tuning(mutant_suffix=".v", timeout="1500"),
+    tuning=common.Tuning(
+        mutant_suffix=".v", timeout="1500", long_tags=LONG_TAGS
+    ),
     mutants=MUTANTS,
     expectations=EXPECTATIONS,
 )
 
 
 if __name__ == "__main__":
+    os.environ["FORMAL_TIMEOUT_LONG"] = (
+        os.environ.get("FORMAL_TIMEOUT_LONG") or "4800"
+    )
     common.run_cli(PLAN)

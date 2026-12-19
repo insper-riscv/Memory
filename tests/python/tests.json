@@ -3223,5 +3223,172 @@
             "SCRATCH_KIB": 4,
             "SCRATCH_BASE_KIB": 1048608
         }
+    },
+    "icache_a14": {
+        "toplevel": "icache",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/icache.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.narrow_fetch",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "addr_bits": 14,
+        "parameters": {
+            "instr_base_kib": 1,
+            "instr_end_kib": 4
+        }
+    },
+    "ifetch_bridge_a14": {
+        "toplevel": "ifetch_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/ifetch_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.narrow_fetch",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "addr_bits": 14,
+        "parameters": {
+            "instr_base_kib": 1,
+            "instr_end_kib": 4
+        }
+    },
+    "dcache_a14": {
+        "toplevel": "dcache",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.narrow_data",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "addr_bits": 14,
+        "parameters": {
+            "instr_base_kib": 1,
+            "instr_end_kib": 4
+        }
+    },
+    "icache_a28": {
+        "toplevel": "icache",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/icache.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.narrow_fetch",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "addr_bits": 28,
+        "parameters": {
+            "instr_base_kib": 65536,
+            "instr_end_kib": 131072,
+            "base_instr": "000001",
+            "base_data": "000010"
+        }
+    },
+    "ifetch_bridge_a28": {
+        "toplevel": "ifetch_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/ifetch_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.narrow_fetch",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "addr_bits": 28,
+        "parameters": {
+            "instr_base_kib": 65536,
+            "instr_end_kib": 131072,
+            "base_instr": "000001",
+            "base_data": "000010"
+        }
+    },
+    "dcache_a28": {
+        "toplevel": "dcache",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.narrow_data",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "addr_bits": 28,
+        "parameters": {
+            "instr_base_kib": 65536,
+            "instr_end_kib": 131072,
+            "base_instr": "000001",
+            "base_data": "000010"
+        }
+    },
+    "IfetchBridgeSplit": {
+        "toplevel": "ifetch_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/ifetch_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.ifetch_bridge_split",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
+    "IfetchBridgeSplitWord": {
+        "toplevel": "ifetch_bridge",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/ifetch_bridge.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.ifetch_bridge_split",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "FETCH_LINE": false
+        }
     }
 }

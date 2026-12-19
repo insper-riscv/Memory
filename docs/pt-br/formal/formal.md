@@ -122,13 +122,17 @@ No `nor_flash_ctrl`, o `yices` fecha as duas provas (773 s e 62 s) e o `bitwuzla
 A lista `long_tags` do `run.sh` ou `run.py` do bloco dá a uma prova o limite `FORMAL_TIMEOUT_LONG`, no lugar do `FORMAL_TIMEOUT`, para todos os motores. Siga este procedimento ao incluir uma prova na lista.
 
 1. Meça a prova sozinha em cada motor, com `FORMAL_JOBS=1`, e registre o tempo.
-2. Escolha um `FORMAL_TIMEOUT_LONG` com folga de pelo menos cinco vezes o maior tempo medido e abaixo do limite do job (120 minutos), contando que as outras provas dividem os mesmos espaços.
+2. Escolha um `FORMAL_TIMEOUT_LONG` com folga de pelo menos cinco vezes o maior tempo medido e abaixo do limite do job (360 minutos), contando que as outras provas dividem os mesmos espaços.
 3. Mantenha a profundidade da prova: ela é a que alcança o fim da operação do cenário.
 4. Atualize a tabela abaixo quando a lista mudar.
 
 | Bloco | Prova | Profundidade | Limite | Tempo sozinha |
 | :--- | :--- | :--- | :--- | :--- |
 | `nor_flash_ctrl` | `safety_a_program`, configuração A, cenário `program` | 80 | 4800 s | `abc-bmc3` 149 s, `yices` 773 s |
+| `epcs_xip` | `safety_line`, cenário `line` | 380 | 4800 s | só na CI, `bitwuzla` 638 s |
+| `epcs_xip` | `mut_line_length_wrong`, cenário `line` | 380 | 4800 s | só na CI, `bitwuzla` 566 a 685 s, `abc-bmc3` 1423 s |
+
+No `epcs_xip`, a leitura de linha é a prova mais profunda do bloco. Na CI, `yices` e `abc-bmc3` passam de 1500 s nela, e o `bitwuzla` fechou numa rodada e estourou em outra, o que deixava a prova sem resposta. Os tempos foram medidos com as outras provas em paralelo.
 
 A prova do cenário `program` é a mais profunda do bloco e fecha em `abc-bmc3` e em `yices`. Na CI, com as outras provas rodando em paralelo, ela passou do limite de 1500 s em todos os motores e ficou sem resposta; com 4800 s há folga de mais de seis vezes sobre o `yices` e de trinta vezes sobre o `abc-bmc3`.
 
