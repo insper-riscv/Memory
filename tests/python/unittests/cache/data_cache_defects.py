@@ -81,3 +81,26 @@ async def test_a_hot_reset_clears_the_line_flag_and_byte_enables(dut: Dut):
         LINE_MASK,
         "the byte enables survived reset",
     )
+
+
+@cocotb.test()
+async def test_a_store_hit_is_not_lost_to_a_region_pulse(dut: Dut):
+    """Verifica que a escrita de um acerto sobrevive à região do mesmo ciclo."""
+    for delay in range(SWEEP):
+        mem = await start(dut)
+        line = SDRAM + 0x540
+        await access(dut, line)  # A linha entrou limpa
+        check_equal(len(mem.reads), 1)
+        job = cocotb.start_soon(access(dut, line, wr=STORED))
+        await wait_clocks(dut, delay)
+        await pulse_inval_region(dut, FLASH + 0x540, FLASH + 0x54F)
+        await job
+        await wait_clocks(dut, SWEEP)
+        value = (await access(dut, line))[0]
+        check_equal(
+            value,
+            STORED,
+            f"the store was lost with the region pulse {delay} clocks late",
+        )
+        dut.i_rst.value = 1
+        await wait_clocks(dut, 1)
