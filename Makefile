@@ -20,9 +20,10 @@ check:
 test:
 	uv run python tests/python/runner.py $(TEST)
 
-# Formal verification of the SDRAM arbiter (docs/pt-br/formal/formal.md) and of the AXI4 master and slave bridges
-# (docs/pt-br/bus/dcache_axi.md), all at once: needs yosys, sby and the solver, in the toolchain image. FORMAL_ENGINE
-# chooses the engine (yices, bitwuzla or abc-bmc3; default bitwuzla), and FORMAL_JOBS limits the
+# Formal verification of the blocks in formal/ (docs/pt-br/formal/formal.md): the caches, the SDRAM, flash and SRAM
+# controllers, the arbiters and the AXI4 bridges (docs/pt-br/bus/dcache_axi.md), all at once: needs yosys, sby and
+# the solver, in the toolchain image. FORMAL_ENGINE chooses the engine (yices, bitwuzla or abc-bmc3; default
+# bitwuzla), and FORMAL_JOBS limits the
 # proofs that run at the same time (default: the number of cores, up to 8). The results of the engine go to
 # build/formal-results, for formal/aggregate.py.
 formal:
