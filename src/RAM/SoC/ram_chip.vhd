@@ -419,9 +419,12 @@ begin
                                 if base < WORDS then
                                     store.write_word(base, d_wdata, d_be);
                                     if d_line = '1' then
-                                        store.write_word(base + 1, d_wdx(XLEN - 1 downto 0), d_bex(XLEN / 8 - 1 downto 0));
-                                        store.write_word(base + 2, d_wdx(2 * XLEN - 1 downto XLEN), d_bex(2 * XLEN / 8 - 1 downto XLEN / 8));
-                                        store.write_word(base + 3, d_wdx(3 * XLEN - 1 downto 2 * XLEN), d_bex(3 * XLEN / 8 - 1 downto 2 * XLEN / 8));
+                                        store.write_word(base + 1, d_wdx(XLEN - 1 downto 0),
+                                                         d_bex(XLEN / 8 - 1 downto 0));
+                                        store.write_word(base + 2, d_wdx(2 * XLEN - 1 downto XLEN),
+                                                         d_bex(2 * XLEN / 8 - 1 downto XLEN / 8));
+                                        store.write_word(base + 3, d_wdx(3 * XLEN - 1 downto 2 * XLEN),
+                                                         d_bex(3 * XLEN / 8 - 1 downto 2 * XLEN / 8));
                                     end if;
                                 end if;
                             else

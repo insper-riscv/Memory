@@ -99,7 +99,8 @@ begin
                 if i_rden = '1' then
                     o_q <= (others => 'X');
 
-                    -- Nenhum projeto do repositório lê e escreve no mesmo ciclo; o aviso denuncia quem passar a fazê-lo.
+                    -- Nenhum projeto do repositório lê e escreve no mesmo ciclo;
+                    -- o aviso denuncia quem passar a fazê-lo.
                     report "sram_1rw: read and write in the same cycle, the output is undefined"
                         severity warning;
                 end if;

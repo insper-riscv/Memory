@@ -4,7 +4,8 @@
 -- Contém a instância do Virtual JTAG (virtual_jtag, do Common-Components) e a
 -- lógica atrás dela (flash_jtag_core). É exclusiva da FPGA: precisa do
 -- sld_virtual_jtag da Intel, então não é analisada em simulação, onde o
--- testbench faz o papel da instância e conduz o flash_jtag_core diretamente. O hospedeiro vê uma instância com registrador de
+-- testbench faz o papel da instância e conduz o flash_jtag_core diretamente. O hospedeiro vê uma instância com
+-- registrador de
 -- instrução de 2 bits; a instrução 1 seleciona o registrador CMD de 64 bits e a
 -- instrução 2, o registrador STREAM.
 -- =============================================================================
