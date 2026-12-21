@@ -17,10 +17,10 @@ entity sdram_ctrl_tb is
     generic (
         -- Período do clock em picossegundos, base da conversão dos tempos do chip em ciclos.
         tck_ps         : natural := T_CK_PS;
-        -- Ciclos de espera após a energização antes do primeiro comando.
-        init_cycles    : natural := cycles(T_INIT_PS, T_CK_PS);
-        -- Ciclos entre dois refreshes.
-        refresh_cycles : natural := cycles(T_REFI_PS, T_CK_PS) * 9 / 10;
+        -- Ciclos de espera após a energização antes do primeiro comando; zero deriva de tck_ps.
+        init_cycles    : natural := 0;
+        -- Ciclos entre dois refreshes; zero deriva de tck_ps.
+        refresh_cycles : natural := 0;
         -- Largura do barramento de dados DQ do chip, em bits (16 ou 32).
         dq_width       : natural := 16;
         -- Latência CAS do controlador e do modelo do chip.
@@ -70,6 +70,12 @@ end entity sdram_ctrl_tb;
 
 architecture rtl of sdram_ctrl_tb is
 
+    -- Ciclos de espera da energização: o generic, ou o derivado de tck_ps quando ele é zero.
+    constant INIT_EFF    : natural := work.utils_pkg.pick(init_cycles = 0, cycles(T_INIT_PS, tck_ps), init_cycles);
+    -- Ciclos entre refreshes: o generic, ou 90 % de tREFI em ciclos de tck_ps quando ele é zero.
+    constant REFRESH_EFF : natural :=
+        work.utils_pkg.pick(refresh_cycles = 0, cycles(T_REFI_PS, tck_ps) * 9 / 10, refresh_cycles);
+
     -- Habilita de clock do chip.
     signal cke    : std_logic;
     -- Seleção do chip, ativa em '0'.
@@ -97,7 +103,9 @@ begin
 
     inst_ctrl : entity work.sdram_ctrl
         generic map (
-            tck_ps => tck_ps, init_cycles => init_cycles, refresh_cycles => refresh_cycles, dq_width => dq_width,
+            tck_ps => tck_ps,
+            init_cycles => INIT_EFF,
+            refresh_cycles => REFRESH_EFF, dq_width => dq_width,
             cas_ck => cas_ck, open_page => open_page
         )
         port map (
