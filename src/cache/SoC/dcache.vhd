@@ -796,20 +796,23 @@ begin
     proc_cache_fsm : process (i_clk) is
 
         -- Índice de linha usado no processo.
-        variable ci      : integer range 0 to LINES - 1;
+        variable ci        : integer range 0 to LINES - 1;
         -- Linhas da região pedida menos uma, em linhas de 16 bytes.
-        variable span_m1 : unsigned(ADDR_BITS - 5 downto 0);
+        variable span_m1   : unsigned(ADDR_BITS - 5 downto 0);
         -- Um store entra na fila neste ciclo.
-        variable push_v  : boolean;
+        variable push_v    : boolean;
         -- Um store sai da fila neste ciclo.
-        variable pop_v   : boolean;
+        variable pop_v     : boolean;
+        -- Um store que acerta marca a linha ci como suja neste ciclo.
+        variable dirty_now : boolean;
 
     begin
 
         if rising_edge(i_clk) then
-            fd_i   <= '0';
-            push_v := false;
-            pop_v  := false;
+            fd_i      <= '0';
+            push_v    := false;
+            pop_v     := false;
+            dirty_now := false;
             if i_rst = '1' then
                 dr         <= DR_IDLE;
                 wb_cnt     <= 0;
@@ -826,6 +829,8 @@ begin
                 inv_run    <= '0';
                 d_rden_i   <= '0';
                 d_wren_i   <= '0';
+                d_line_i   <= '0';
+                d_be_i     <= (others => '1');
                 cnt        <= (others => '0');
             else
                 ci   := to_integer(unsigned(cur_idx));
@@ -846,7 +851,7 @@ begin
                 end if;
                 if i_flush = '1' then
                     flush_pend <= '1';
-                    inv_pend   <= i_invalidate;
+                    inv_pend   <= inv_pend or i_invalidate;
                 end if;
 
                 case st is
@@ -894,6 +899,7 @@ begin
                             elsif hit_u = '1' then
                                 if i_wren = '1' then
                                     dirty(ci) <= '1';
+                                    dirty_now := true;
                                 elsif st = S_LOOK then
                                     pend <= ram_rd;
                                 end if;
@@ -911,8 +917,9 @@ begin
                                 end if;
                             end if;
                         elsif flush_pend = '1' then
-                            flush_pend <= '0';
+                            flush_pend <= i_flush;
                             inv_run    <= inv_pend;
+                            inv_pend   <= i_flush and i_invalidate;
                             flushing   <= '1';
                             f_idx      <= (others => '0');
                             st         <= S_FL_TAG;
@@ -945,6 +952,7 @@ begin
                             d_addr_i  <= wt_addr;
                             d_wdata_i <= i_wdata;
                             d_be_i    <= i_byteena;
+                            d_line_i  <= '0';
                             d_wren_i  <= '1';
                             st        <= S_WT_WAIT;
                         end if;
@@ -1139,7 +1147,8 @@ begin
 
                     for i in 0 to LINES - 1 loop
 
-                        if in_region(i, rq_first, rq_off, rq_all) and dirty(i) = '0' then
+                        if in_region(i, rq_first, rq_off, rq_all) and dirty(i) = '0'
+                           and not (dirty_now and i = ci) then
                             valid(i) <= '0';
                         end if;
 
