@@ -846,7 +846,7 @@ begin
                 end if;
                 if i_flush = '1' then
                     flush_pend <= '1';
-                    inv_pend   <= i_invalidate;
+                    inv_pend   <= inv_pend or i_invalidate;
                 end if;
 
                 case st is
@@ -910,8 +910,9 @@ begin
                                 end if;
                             end if;
                         elsif flush_pend = '1' then
-                            flush_pend <= '0';
+                            flush_pend <= i_flush;
                             inv_run    <= inv_pend;
+                            inv_pend   <= i_flush and i_invalidate;
                             flushing   <= '1';
                             f_idx      <= (others => '0');
                             st         <= S_FL_TAG;

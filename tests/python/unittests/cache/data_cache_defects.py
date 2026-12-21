@@ -104,3 +104,29 @@ async def test_a_store_hit_is_not_lost_to_a_region_pulse(dut: Dut):
         )
         dut.i_rst.value = 1
         await wait_clocks(dut, 1)
+
+
+@cocotb.test()
+async def test_a_plain_flush_keeps_the_pending_invalidation(dut: Dut):
+    """Verifica que um flush simples não apaga a invalidação pendente."""
+    mem = await start(dut)
+    line = SDRAM + 0x300
+    job = cocotb.start_soon(access(dut, line, timeout=FLUSH_CLOCKS))
+    await wait_memory_read(dut)
+    # A cache está ocupada: o flush com invalidação fica pendente e o
+    # flush simples do ciclo seguinte não pode desfazê-lo.
+    dut.i_flush.value = 1
+    dut.i_invalidate.value = 1
+    await wait_clocks(dut, 1)
+    dut.i_invalidate.value = 0
+    await wait_clocks(dut, 1)
+    dut.i_flush.value = 0
+    # O acesso em andamento espera o flush e, se a invalidação valeu,
+    # traz a linha de novo: são duas leituras de linha, e não uma.
+    value, _ = await job
+    check_equal(value, word(line))
+    check_equal(
+        len(mem.reads),
+        2,
+        "the line survived the flush with invalidation",
+    )
