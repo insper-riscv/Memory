@@ -9,8 +9,8 @@
 -- addr/wdata/byteena/rden/wren enquanto o estágio de memória está parado; ready
 -- sobe quando o acesso termina e permanece em nível alto até mem_advance; rdata
 -- só muda nessa borda. Um acerto leva dois clocks (as RAMs têm leitura
--- registrada, como as RAMs de bloco da FPGA); uma falha leva os quatro acessos
--- de palavra da linha, mais quatro antes se a linha a trocar estiver suja.
+-- registrada, como as RAMs de bloco da FPGA); uma falha emite um pedido de linha de quatro palavras (o_d_line),
+-- precedido de uma escrita de linha se a linha a trocar estiver suja.
 --
 -- hit_latency = 1: um acerto leva um clock de parada. As RAMs de dados e de tags e a memória interna são lidas um ciclo
 -- antes do acesso, com i_addr_nx (o endereço efetivo que o estágio EX entrega ao MEM no próximo avanço, a saída do
@@ -27,9 +27,9 @@
 --
 -- Lado da memória: uma palavra por vez em d_*, com o mesmo contrato (o pedido
 -- fica até d_ready, e d_ready é consumido pela própria cache, porque o resto do
--- pipeline está parado). O AXI4-Lite não carrega rajada, então a linha se move
--- como quatro acessos de uma palavra; a porta é a que o axi_master_bridge
--- converte em AXI4-Lite.
+-- pipeline está parado). Uma falha e a escrita de volta são pedidos de linha (o_d_line alto, as palavras 1 a 3 em
+-- o_d_wdata_x e i_d_rdata_x), e os stores e os loads sem cache são pedidos de uma palavra; a porta é a que o
+-- axi_master_bridge converte em AXI4.
 --
 -- flush: um pedido (um pulso basta) para escrever de volta toda linha suja (as
 -- linhas continuam válidas e ficam limpas); com invalidate no mesmo clock, depois
@@ -299,7 +299,6 @@ architecture rtl of dcache is
     -- Memória de tags: uma tag por linha.
     type tag_t is array(0 to LINES - 1) of std_logic_vector(TAG_BITS - 1 downto 0);
 
-    -- Palavras das 256 linhas.
     -- Tag de cada linha.
     signal tag_ram : tag_t                                := (others => (others => '0'));
     -- Bit de validade de cada linha.

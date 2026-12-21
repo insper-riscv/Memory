@@ -18,6 +18,7 @@ Os fontes ficam em `src/`. As pastas `SoC/` guardam VHDL portável, e o código 
 | [`boot_memory`](docs/pt-br/rom/boot_memory.md) | Memória de boot, de 4 KB por padrão. |
 | [`flash`](docs/pt-br/rom/flash.md) | Memória de instruções interna, de duas portas. |
 | [`lut_flash`](docs/pt-br/rom/lut_flash.md) | Memória de instruções interna guardada em lógica. |
+| [`flash_store`](docs/pt-br/rom/flash_store.md) | Armazenamento interno do chip de flash emulado. |
 | [`ram`](docs/pt-br/ram/ram.md) | Memória de dados interna, de 256 KB por padrão. |
 | [`onchip_ram_port`](docs/pt-br/ram/onchip_ram_port.md) | Permite colocar a memória de dados interna atrás de cache. |
 
@@ -61,6 +62,9 @@ Os fontes ficam em `src/`. As pastas `SoC/` guardam VHDL portável, e o código 
 | [`mem_region_router`](docs/pt-br/cache/mem_region_router.md) | Encaminha cada pedido à flash ou à SDRAM. |
 | [`mem_range_decoder`](docs/pt-br/cache/mem_range_decoder.md) | Junta vários chips de memória em faixas de endereço. |
 | [`flash_arbiter`](docs/pt-br/cache/flash_arbiter.md) | Divide o chip de flash entre dois mestres. |
+| [`flash_chip`](docs/pt-br/rom/flash_chip.md) | Modelo do chip de flash externo, somente leitura, com latência configurável. |
+| [`flash_cmd_port`](docs/pt-br/rom/flash_cmd_port.md) | Porta de comandos (apagar, gravar, proteger) do modelo do chip de flash. |
+| [`latency_counter`](docs/pt-br/latency/latency_counter.md) | Conta a latência dos modelos de memória emulados. |
 
 ### 1.6. Pontes de barramento
 
