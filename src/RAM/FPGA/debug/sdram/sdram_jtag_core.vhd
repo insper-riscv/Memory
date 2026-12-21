@@ -33,8 +33,10 @@
 -- do comando (o bit 63 é o bit 24 do endereço). O status de um comando só está
 -- atualizado alguns clocks JTAG depois do envio, então o primeiro deslocamento
 -- após um comando ainda pode mostrar ocupado e o seguinte não. cmd_tog, op, be,
--- addr e data ficam estáveis até o próximo comando aceito; done_tog e rsp_* são
--- lidos por um sincronizador em tck.
+-- addr e data ficam estáveis até o próximo comando aceito. Só done_tog passa por um
+-- sincronizador em tck; os rsp_* são lidos direto, porque só mudam enquanto o comando está em andamento (ocupado) e
+-- ficam estáveis depois que a inversão sincronizada de done_tog o conclui: um quadro capturado com o status ocupado
+-- pode trazer rsp_* em transição, e o hospedeiro o descarta.
 --
 -- Rajada. Um deslocamento das instruções 2 e 3 move palavras de 32 bits (o bit
 -- menos significativo primeiro) entre o hospedeiro e a SDRAM a partir do
