@@ -822,6 +822,8 @@ begin
                 inv_run    <= '0';
                 d_rden_i   <= '0';
                 d_wren_i   <= '0';
+                d_line_i   <= '0';
+                d_be_i     <= (others => '1');
                 cnt        <= (others => '0');
             else
                 ci   := to_integer(unsigned(cur_idx));
@@ -938,6 +940,7 @@ begin
                             d_addr_i  <= wt_addr;
                             d_wdata_i <= i_wdata;
                             d_be_i    <= i_byteena;
+                            d_line_i  <= '0';
                             d_wren_i  <= '1';
                             st        <= S_WT_WAIT;
                         end if;

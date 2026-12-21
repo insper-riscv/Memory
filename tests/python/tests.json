@@ -1167,6 +1167,25 @@
             "WRITE_THROUGH": false
         }
     },
+    "DataCacheDefects": {
+        "toplevel": "dcache",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/dcache.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.data_cache_defects",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ],
+        "parameters": {
+            "WRITE_THROUGH": false
+        }
+    },
     "InstructionCacheSmall": {
         "toplevel": "icache",
         "sources": [
