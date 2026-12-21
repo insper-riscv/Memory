@@ -229,7 +229,8 @@ begin
     o_irq  <= done and irq_en;
 
     -- Escrita no buffer: o barramento escreve a palavra, o enlace um byte.
-    bus_buf    <= '1' when (i_write = '1' or i_read = '1') and unsigned(i_address) = REG_BUFDATA and idle = '1' else '0';
+    bus_buf    <= '1' when (i_write = '1' or i_read = '1') and unsigned(i_address) = REG_BUFDATA
+                           and idle = '1' else '0';
     bus_buf_we <= '1' when i_write = '1' and bus_buf = '1' else '0';
     rx_we      <= '1' when i_rx_valid = '1' and link_op = LINK_READ else '0';
 

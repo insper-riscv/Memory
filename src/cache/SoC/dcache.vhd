@@ -417,7 +417,8 @@ architecture rtl of dcache is
     signal inv_req    : std_logic;
     -- Endereço de leitura do vetor de validade e sujeira (a linha do acesso, nunca o endereço adiantado).
     signal vd_ra      : std_logic_vector(INDEX_BITS - 1 downto 0);
-    -- Bit de validade da linha consultada, lido na mesma borda que a tag (o vetor valid não entra no caminho do acerto).
+    -- Bit de validade da linha consultada, lido na mesma borda que a tag (o vetor valid não entra no caminho do
+    -- acerto).
     signal valid_rd : std_logic;
     -- Bit de linha suja da linha consultada, lido na mesma borda que a tag.
     signal dirty_rd : std_logic;
@@ -536,7 +537,8 @@ begin
         vr_wd <= '0';
         sw_trig <= '0';
         inv_req <= '0';
-        ram_ra <= i_addr(INDEX_BITS + 3 downto 2) when (st = S_IDLE or st = S_LOOK) else cur_idx & std_logic_vector(cnt);
+        ram_ra <= i_addr(INDEX_BITS + 3 downto 2) when (st = S_IDLE or st = S_LOOK)
+                  else cur_idx & std_logic_vector(cnt);
         tag_ra <= cur_idx;
         scr_ra <= i_addr(SCR_BITS + 1 downto 2);
         hit_u  <= hit;
@@ -559,7 +561,8 @@ begin
         scr_ra <= ea_mux(SCR_BITS + 1 downto 2);
 
         -- uma escrita (acerto de store, wr_q, ou store na memória interna, scr_wq) na borda da leitura adiantada e na
-        -- mesma palavra deixa o dado velho na saída da RAM; a conferência é feita no ciclo do acesso, entre registradores
+        -- mesma palavra deixa o dado velho na saída da RAM; a conferência é feita no ciclo do acesso, entre
+        -- registradores
         coll <= (wc_q and to_sl(wc_a_q = nx_q(INDEX_BITS + 3 downto 2)))
                 or (sc_q and to_sl(sc_a_q = nx_q(SCR_BITS + 1 downto 2)));
 
@@ -650,7 +653,8 @@ begin
 
     end generate gen_ra_fast;
 
-    -- porta de escrita: o acerto de um store escreve a palavra no ciclo seguinte ao S_LOOK, a partir do que ficou registrado
+    -- porta de escrita: o acerto de um store escreve a palavra no ciclo seguinte ao S_LOOK, a partir do que ficou
+    -- registrado
     -- (wr_q), e um preenchimento escreve a palavra que chegou; assim o acerto, que depende da tag lida, só alimenta
     -- registradores, e não a habilitação de escrita das RAMs
     ram_we <= '1' when wr_q = '1' or st = S_FILL_GET else '0';
@@ -827,7 +831,8 @@ begin
                 ci   := to_integer(unsigned(cur_idx));
                 rq_v <= '0';
                 if i_inval_region = '1'
-                   and unsigned(i_inval_last(ADDR_BITS - 1 downto 4)) >= unsigned(i_inval_first(ADDR_BITS - 1 downto 4)) then
+                   and unsigned(i_inval_last(ADDR_BITS - 1 downto 4))
+                   >= unsigned(i_inval_first(ADDR_BITS - 1 downto 4)) then
                     span_m1  := unsigned(i_inval_last(ADDR_BITS - 1 downto 4))
                                 - unsigned(i_inval_first(ADDR_BITS - 1 downto 4));
                     rq_v     <= '1';
@@ -871,11 +876,13 @@ begin
                                 -- load sem cache: uma palavra da memória
                                 st <= S_BY_REQ;
                             elsif (write_through or is_instr = '1' or i_bypass = '1') and i_wren = '1' then
-                                -- a RAM da cache recebe a palavra num acerto (ram_we); a memória a recebe nos dois casos.
+                                -- a RAM da cache recebe a palavra num acerto (ram_we); a memória a recebe nos dois
+                                -- casos.
                                 -- Um store à memória de instruções nunca atualiza a cache, porque ela ignora o store:
                                 -- só passa adiante
                                 if FAST and st = S_IDLE and write_buffer > 0 and wb_cnt < WB_DEPTH then
-                                    -- com a fila livre o store entra nela já neste ciclo (o que S_WT_REQ faria no seguinte)
+                                    -- com a fila livre o store entra nela já neste ciclo (o que S_WT_REQ faria no
+                                    -- seguinte)
                                     wb_a(wb_wr) <= wt_addr;
                                     wb_d(wb_wr) <= i_wdata;
                                     wb_b(wb_wr) <= i_byteena;
