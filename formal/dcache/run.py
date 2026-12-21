@@ -95,6 +95,7 @@ PROOFS = (
         "cover_inv_w{w}",
     ),
     ("dc_w{w}_dbg.v", "bmc", "22", "-DWINDOW={w} -DREGION", "region_w{w}"),
+    ("dc_w{w}_dbg.v", "bmc", "12", "-DWINDOW={w} -DRESET", "reset_w{w}"),
     (
         "dc_w{w}_dbg.v",
         "cover",
@@ -146,6 +147,12 @@ EXPECTATIONS = (
         "cover_inv_w{w}",
     ),
     (
+        "a hot reset leaves the lower-memory request idle and clean "
+        "(bounded, 12 clocks, window {w})",
+        "PASS",
+        "reset_w{w}",
+    ),
+    (
         "after a region, a load is the current data of the lower memory "
         "(bounded, 22 clocks, window {w})",
         "PASS",
@@ -192,6 +199,16 @@ MUTANT_EXPECTATIONS = (
     ("mutant store_acked_early is caught", "FAIL", "mut_store_acked_early"),
     ("mutant store_data_lost is caught", "FAIL", "mut_store_data_lost"),
     ("mutant inv_inverted is caught", "FAIL", "mut_inv_inverted"),
+    (
+        "mutant reset_keeps_line_flag is caught",
+        "FAIL",
+        "mut_reset_keeps_line_flag",
+    ),
+    (
+        "mutant reset_keeps_byte_enables is caught",
+        "FAIL",
+        "mut_reset_keeps_byte_enables",
+    ),
 )
 # Os mutantes da leitura adiantada rodam com hit_latency = 1 (variante
 # "h1"). A colisão entre a escrita de um store e a leitura adiantada do
@@ -330,9 +347,23 @@ MUTANTS = (
     ),
     (
         common.Mutant(
+            "reset_keeps_line_flag",
+            "/^                d_line_i   <= '0';$/d",
+            "12",
+            "-DRESET",
+        ),
+        common.Mutant(
+            "reset_keeps_byte_enables",
+            "/^                d_be_i     <= (others => '1');$/d",
+            "12",
+            "-DRESET",
+        ),
+    ),
+    (
+        common.Mutant(
             "region_ignored",
-            "s/if in_region(i, rq_first, rq_off, rq_all) and dirty(i) = '0' "
-            "then/if false then/",
+            "/if in_region(i, rq_first, rq_off, rq_all) and dirty(i) = '0'$/"
+            "{N;s/.*/                        if false then/}",
             "22",
             "-DREGION",
         ),
