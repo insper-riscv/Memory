@@ -137,6 +137,17 @@ em que $i_{primeira}$ é o índice do endereço `i_inval_first`. Uma região com
 
 `i_rst` leva a máquina a `S_IDLE` com `blocked` em 1 e uma varredura de todas as linhas pendente, e zera os sinais de pedido e o contador de palavras. A cache fica pronta $L + 4$ ciclos depois do reset.
 
+### 3.8. Relação entre os clocks
+
+Os dois clocks têm a mesma frequência e saem da mesma fonte (o PLL da plataforma). A defasagem entre eles pode ser qualquer, de zero a menos de um período, porque cada cruzamento carrega um valor que a origem mantém estável por um clock inteiro do destino, e não há sincronizador. A cache não aceita frequências diferentes nem clocks de fontes sem relação.
+
+A análise de tempo da plataforma precisa limitar cada caminho entre os dois clocks a um período do clock de destino, com restrições como as abaixo (`<busca>` é o clock ligado a `i_clk` e `<core>` o ligado a `i_clk_cpu`, e `<periodo>` é o período em nanossegundos).
+
+```tcl
+set_max_delay -from [get_clocks <busca>] -to [get_clocks <core>] <periodo>
+set_max_delay -from [get_clocks <core>] -to [get_clocks <busca>] <periodo>
+```
+
 ## 4. Integração
 
 | Instância | Arquivo | Conexão |
@@ -154,6 +165,7 @@ Os testes são cocotb em `tests/python/unittests/cache`, registrados em `tests/p
 | `InstructionCache` | [instruction_cache.py](../../../tests/python/unittests/cache/instruction_cache.py) | Falha seguida de acertos na linha, código sequencial entre linhas, conflito que expulsa a linha, endereço não selecionado nunca acerta nem preenche, invalidação de todas as linhas e durante um preenchimento, troca de endereço durante um preenchimento, regiões sem alias, base da região nos endereços de preenchimento, um pulso de falha por linha, invalidação por região (só a linha da região, várias linhas, volta do índice, região do tamanho da cache, região invertida, durante um preenchimento dentro e fora da região) |
 | `InstructionCacheSmall` | [instruction_cache_small.py](../../../tests/python/unittests/cache/instruction_cache_small.py) | `size_bits` igual a 4096, capacidade de 32 linhas, a linha 33 toma o lugar da primeira, conflito a 512 bytes, instruções e SDRAM no mesmo índice em conflito |
 | `InstructionCacheWindow128` | [instruction_cache_window.py](../../../tests/python/unittests/cache/instruction_cache_window.py) | `window_bits` igual a 27: o bit 26 faz parte da tag e o pedido da última linha dos 128 MiB leva o endereço inteiro |
+| `InstructionCachePhase` | [instruction_cache_phase.py](../../../tests/python/unittests/cache/instruction_cache_phase.py) | Busca sequencial e conflitos com o clock do core defasado em zero, um quarto, meio período e três quartos, com o core amostrando na sua própria borda |
 | `FlashPath` | [flash_path.py](../../../tests/python/unittests/cache/flash_path.py) | Busca de instrução da memória de instruções de ponta a ponta, com a icache, dois roteadores, o árbitro e o chip |
 
 ---
