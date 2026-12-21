@@ -50,9 +50,9 @@ entity sdram_ctrl is
         -- Período do clock em picossegundos, base da conversão dos tempos do chip em ciclos.
         tck_ps         : natural := T_CK_PS;
         -- Ciclos de espera após a energização antes do primeiro comando (reduzível em simulações curtas).
-        init_cycles    : natural := cycles(T_INIT_PS, T_CK_PS);
+        init_cycles    : natural := cycles(T_INIT_PS, tck_ps);
         -- Ciclos entre dois comandos AUTO REFRESH (reduzível em simulações curtas).
-        refresh_cycles : natural := cycles(T_REFI_PS, T_CK_PS) * 9 / 10;
+        refresh_cycles : natural := cycles(T_REFI_PS, tck_ps) * 9 / 10;
         -- Clocks extras antes de amostrar o dado lido (ajuste de fase da placa e do clock).
         capture_extra  : natural := 0;
         -- Verdadeiro: req_tog vem de outro clock e é sincronizado aqui; falso: vem deste clock (o árbitro) e é usado
