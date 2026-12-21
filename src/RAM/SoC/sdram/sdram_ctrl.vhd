@@ -142,7 +142,8 @@ architecture rtl of sdram_ctrl is
     -- Bytes do barramento DQ (largura da máscara DQM).
     constant DQB       : natural                               := dq_width / 8;
     -- Registrador de modo da rajada desta largura, no barramento de endereço do chip.
-    constant MODE_A    : std_logic_vector(A_BITS - 1 downto 0) := dram_fit_a(dram_mode_register(dq_width, cas_ck), A_BITS);
+    constant MODE_A    : std_logic_vector(A_BITS - 1 downto 0) :=
+        dram_fit_a(dram_mode_register(dq_width, cas_ck), A_BITS);
 
     -- ACTIVE até READ/WRITE, em ciclos.
     constant C_RCD           : natural := cycles(T_RCD_PS, tck_ps);

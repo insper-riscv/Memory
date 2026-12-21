@@ -16,43 +16,48 @@ library work;
 use work.utils_pkg.all;
 
 entity boot_memory is
-	generic (
-		-- Tamanho da memória em bytes, uma potência de dois: é o que ela ocupa na FPGA.
-		size_bytes : positive := 4096
-	);
-	port (
-		-- Índice da palavra (endereço de byte sem os dois bits baixos).
-		i_address : in  std_logic_vector (log2_exact(size_bytes) - 3 downto 0);
-		-- Clock da memória; a borda de subida captura endereço, dado e habilitações.
-		i_clk     : in  std_logic := '1';
-		-- Habilita a leitura quando em '1'.
-		i_rden    : in  std_logic := '1';
-		-- Habilita a escrita quando em '1'.
-		i_wren    : in  std_logic := '0';
-		-- Dado de escrita.
-		i_data    : in  std_logic_vector (31 downto 0) := (others => '0');
-		-- Palavra lida.
-		o_q       : out std_logic_vector (31 downto 0)
-	);
+    generic (
+        -- Tamanho da memória em bytes, uma potência de dois: é o que ela ocupa na FPGA.
+        size_bytes : positive := 4096
+    );
+    port (
+        -- Índice da palavra (endereço de byte sem os dois bits baixos).
+        i_address : in  std_logic_vector (log2_exact(size_bytes) - 3 downto 0);
+        -- Clock da memória; a borda de subida captura endereço, dado e habilitações.
+        i_clk     : in  std_logic := '1';
+        -- Habilita a leitura quando em '1'.
+        i_rden    : in  std_logic := '1';
+        -- Habilita a escrita quando em '1'.
+        i_wren    : in  std_logic := '0';
+        -- Dado de escrita.
+        i_data    : in  std_logic_vector (31 downto 0) := (others => '0');
+        -- Palavra lida.
+        o_q       : out std_logic_vector (31 downto 0)
+    );
 end entity boot_memory;
 
 architecture rtl of boot_memory is
 begin
 
-	inst_block_ram : entity work.block_ram
-	generic map (
-		operation_mode => "SINGLE_PORT",
-		word_count => size_bytes / 4,
-		addr_bits => log2_exact(size_bytes) - 2,
-		init_file => "./boot_memory_init.mif"
-	)
-	port map (
-		i_clk_a => i_clk,
-		i_address_a => i_address,
-		i_data_a => i_data,
-		i_rden_a => i_rden,
-		i_wren_a => i_wren,
-		o_q_a => o_q
-	);
+    -- O tamanho é uma potência de dois de pelo menos uma palavra, a granularidade do bloco de memória.
+    assert size_bytes >= 4 and is_power_of_two(size_bytes)
+        report "size_bytes deve ser uma potência de dois de pelo menos 4"
+        severity failure;
+
+    inst_block_ram : entity work.block_ram
+    generic map (
+        operation_mode => "SINGLE_PORT",
+        word_count => size_bytes / 4,
+        addr_bits => log2_exact(size_bytes) - 2,
+        init_file => "./boot_memory_init.mif"
+    )
+    port map (
+        i_clk_a => i_clk,
+        i_address_a => i_address,
+        i_data_a => i_data,
+        i_rden_a => i_rden,
+        i_wren_a => i_wren,
+        o_q_a => o_q
+    );
 
 end architecture rtl;

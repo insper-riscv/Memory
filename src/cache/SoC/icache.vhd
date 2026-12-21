@@ -410,7 +410,8 @@ begin
                 end if;
                 miss_a <= addr_q;
                 if i_inval_region = '1'
-                   and unsigned(i_inval_last(ADDR_BITS - 1 downto 4)) >= unsigned(i_inval_first(ADDR_BITS - 1 downto 4)) then
+                   and unsigned(i_inval_last(ADDR_BITS - 1 downto 4))
+                   >= unsigned(i_inval_first(ADDR_BITS - 1 downto 4)) then
                     span_m1  := unsigned(i_inval_last(ADDR_BITS - 1 downto 4))
                                 - unsigned(i_inval_first(ADDR_BITS - 1 downto 4));
                     rq_v     <= '1';

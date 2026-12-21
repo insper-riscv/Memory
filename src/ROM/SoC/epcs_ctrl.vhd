@@ -82,6 +82,11 @@ architecture rtl of epcs_ctrl is
 
 begin
 
+    -- A região de usuário começa dentro do chip.
+    assert user_base < size_bytes
+        report "user_base deve ficar abaixo de size_bytes"
+        severity failure;
+
     inst_cmd : entity work.epcs_cmd
         generic map (
             size_bytes => size_bytes,
