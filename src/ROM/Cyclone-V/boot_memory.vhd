@@ -39,6 +39,11 @@ end entity boot_memory;
 architecture rtl of boot_memory is
 begin
 
+    -- O tamanho é uma potência de dois de pelo menos uma palavra, a granularidade do bloco de memória.
+    assert size_bytes >= 4 and is_power_of_two(size_bytes)
+        report "size_bytes deve ser uma potência de dois de pelo menos 4"
+        severity failure;
+
     inst_block_ram : entity work.block_ram
     generic map (
         operation_mode => "SINGLE_PORT",

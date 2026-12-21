@@ -215,6 +215,11 @@ architecture rtl of epcs_cmd is
 
 begin
 
+    -- A região de usuário começa dentro do chip.
+    assert user_base < size_bytes
+        report "user_base deve ficar abaixo de size_bytes"
+        severity failure;
+
     idle <= '1' when st = S_IDLE else '0';
 
     o_req  <= req_q;

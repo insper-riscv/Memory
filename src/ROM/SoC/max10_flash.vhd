@@ -163,6 +163,11 @@ architecture rtl of max10_flash is
 
 begin
 
+    -- O endereço de dados cabe na palavra de 32 bits do registrador de dados.
+    assert data_addr_bits <= 32
+        report "data_addr_bits deve ser no máximo 32"
+        severity failure;
+
     -- Leitura dos registradores.
     proc_read : process (all) is
     begin
