@@ -1,7 +1,7 @@
 [project]
 name = "riscv-memory"
 version = "0.21.0"
-description = "Memories of the RV32 SoC: simulation models, Quartus IPs of the board, and (future) external memory controllers."
+description = "Memories of the RV32 SoC: simulation models, Quartus IPs of the board, caches and external memory controllers."
 license = "Apache-2.0"
 # Same Python as the ci-vhdl image of Infra, which also carries riscv-tools.
 requires-python = ">=3.14,<3.15"
