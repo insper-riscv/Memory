@@ -6,6 +6,8 @@
 // a escreveu. Modos, por define:
 //   DATA  a ordem dos stores e o dado de cada acerto, sem flush;
 //   INV   a invalidação por flush deixa todas as linhas inválidas;
+//   RESET  um reset a quente, em qualquer ponto de um acesso, deixa o pedido à memória de baixo parado e limpo (sem
+//         leitura, escrita, flag de linha nem habilita de bytes parcial).
 //   REGION a memória de baixo muda a palavra vigiada quando uma invalidação por região cobre a linha dela (o que o
 //         controlador de FLASH faz depois de apagar ou gravar), e nenhum load devolve o dado velho a partir do
 //         quarto ciclo depois do pulso, nem o preenchimento que estava em andamento.
@@ -90,7 +92,9 @@ module props (input clk);
 
   // ---- o ambiente ----
   always @* if (!f_past_valid) assume (rst);
+`ifndef RESET
   always @* if (f_past_valid) assume (!rst);
+`endif
   initial assume (V == Mw);
   // os endereços do núcleo ficam na mesma janela (2**WIN bytes, 64 MiB por padrão) do endereço vigiado
   always @* assume (addr[31:WIN] == wa[31:WIN]);
@@ -136,6 +140,16 @@ module props (input clk);
     assert (d_adv == d_ready);
     // 4. O pronto só vem com o pedido do núcleo ativo.
     if (ready) assert (rden || wren);
+  end
+`endif
+
+`ifdef RESET
+  reg p_rst = 0;
+  always @(posedge clk) p_rst <= rst;
+  always @(posedge clk) if (f_past_valid && p_rst) begin
+    // 7. No ciclo seguinte a um reset o pedido à memória de baixo está limpo: a flag de linha e a habilita de bytes
+    //    sujas de um acesso interrompido vazariam para a escrita seguinte.
+    assert (!d_rden && !d_wren && !d_line && d_be == 4'b1111);
   end
 `endif
 
