@@ -658,6 +658,22 @@
             "--std=08"
         ]
     },
+    "InstructionCachePhase": {
+        "toplevel": "icache",
+        "sources": [
+            "src/common/src/utils_pkg.vhd",
+            "src/common/src/config_pkg.vhd",
+            "src/cache/SoC/cache_pkg.vhd",
+            "src/cache/SoC/icache.vhd"
+        ],
+        "test_module": "tests.python.unittests.cache.instruction_cache_phase",
+        "build_args": [
+            "--std=08"
+        ],
+        "test_args": [
+            "--std=08"
+        ]
+    },
     "FlashChip": {
         "toplevel": "flash_chip",
         "sources": [
