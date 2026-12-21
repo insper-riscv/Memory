@@ -11,13 +11,12 @@ import cocotb
 
 from tests.python.unittests.cache.data_cache_flash import (
     FLASH,
-    LAT,
     SDRAM,
     start,
     word,
 )
 from tests.python.unittests.cache.memory_port import access
-from tests.python.unittests.checks import check_equal, check_true
+from tests.python.unittests.checks import check_equal
 from tests.python.unittests.clocking import (
     pulse_inval_region,
     settle,
@@ -50,7 +49,7 @@ async def hot_reset(dut: Dut) -> None:
 
 @cocotb.test()
 async def test_a_hot_reset_clears_the_line_flag_and_byte_enables(dut: Dut):
-    """Verifica que o reset a quente limpa a flag de linha e os bytes."""
+    """Verifica que o reset limpa a flag de linha e os bytes."""
     await start(dut)
     # Um reset no meio de um preenchimento deixaria o_d_line ligado.
     dut.i_addr.value = SDRAM + 0x100
@@ -60,8 +59,9 @@ async def test_a_hot_reset_clears_the_line_flag_and_byte_enables(dut: Dut):
     dut.i_rden.value = 0
     await hot_reset(dut)
     check_equal(int(dut.o_d_line.value), 0, "the line flag survived reset")
-    # Um store de um byte sem cache deixa a habilita parcial no meio da
-    # espera; o reset nesse ponto não pode vazar para a escrita seguinte.
+    # Um store de um byte sem cache deixa a habilita parcial no meio
+    # da espera; o reset nesse ponto não pode vazar para a escrita
+    # seguinte.
     dut.i_bypass.value = 1
     dut.i_addr.value = SDRAM + 0x200
     dut.i_wdata.value = 0x11
@@ -85,7 +85,7 @@ async def test_a_hot_reset_clears_the_line_flag_and_byte_enables(dut: Dut):
 
 @cocotb.test()
 async def test_a_store_hit_is_not_lost_to_a_region_pulse(dut: Dut):
-    """Verifica que a escrita de um acerto sobrevive à região do mesmo ciclo."""
+    """Verifica que o acerto de escrita sobrevive ao pulso de região."""
     for delay in range(SWEEP):
         mem = await start(dut)
         line = SDRAM + 0x540
@@ -108,7 +108,7 @@ async def test_a_store_hit_is_not_lost_to_a_region_pulse(dut: Dut):
 
 @cocotb.test()
 async def test_a_plain_flush_keeps_the_pending_invalidation(dut: Dut):
-    """Verifica que um flush simples não apaga a invalidação pendente."""
+    """Verifica que um flush simples mantém a invalidação pendente."""
     mem = await start(dut)
     line = SDRAM + 0x300
     job = cocotb.start_soon(access(dut, line, timeout=FLUSH_CLOCKS))
