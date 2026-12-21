@@ -15,10 +15,10 @@ entity axi_sdram_slave_system is
     generic (
         -- Período do clock em picossegundos.
         tck_ps         : natural := T_CK_PS;
-        -- Ciclos de espera após a energização antes do primeiro comando.
-        init_cycles    : natural := cycles(T_INIT_PS, T_CK_PS);
-        -- Ciclos entre dois refreshes.
-        refresh_cycles : natural := cycles(T_REFI_PS, T_CK_PS) * 9 / 10
+        -- Ciclos de espera após a energização antes do primeiro comando; zero deriva de tck_ps.
+        init_cycles    : natural := 0;
+        -- Ciclos entre dois refreshes; zero deriva de tck_ps.
+        refresh_cycles : natural := 0
     );
     port (
         -- Clock do módulo.
@@ -96,6 +96,12 @@ end entity axi_sdram_slave_system;
 
 architecture rtl of axi_sdram_slave_system is
 
+    -- Ciclos de espera da energização: o generic, ou o derivado de tck_ps quando ele é zero.
+    constant INIT_EFF    : natural := work.utils_pkg.pick(init_cycles = 0, cycles(T_INIT_PS, tck_ps), init_cycles);
+    -- Ciclos entre refreshes: o generic, ou 90 % de tREFI em ciclos de tck_ps quando ele é zero.
+    constant REFRESH_EFF : natural :=
+        work.utils_pkg.pick(refresh_cycles = 0, cycles(T_REFI_PS, tck_ps) * 9 / 10, refresh_cycles);
+
     -- Lado da palavra da ponte escrava AXI4: endereço.
     signal m_addr  : std_logic_vector(31 downto 0);
     -- Lado da palavra da ponte escrava AXI4: dado de escrita.
@@ -168,7 +174,9 @@ begin
 
     inst_sdram : entity work.sdram_system
         generic map (
-            tck_ps => tck_ps, init_cycles => init_cycles, refresh_cycles => refresh_cycles
+            tck_ps => tck_ps,
+            init_cycles => INIT_EFF,
+            refresh_cycles => REFRESH_EFF
         )
         port map (
             i_clk_mem       => i_clk_mem,
