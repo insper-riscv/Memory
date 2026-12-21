@@ -13,16 +13,19 @@ The chip times come from [sdram_pkg](sdram_pkg.md) and are compared with the dat
 | Generic | Type | Default | Meaning |
 | :--- | :--- | :--- | :--- |
 | `tck_ps` | natural | `T_CK_PS` (7000) | clock period in ps, the base for converting the chip times into cycles |
-| `init_cycles` | natural | `cycles(T_INIT_PS, T_CK_PS)` (28572) | wait cycles after reset before the first command |
-| `refresh_cycles` | natural | `cycles(T_REFI_PS, T_CK_PS) * 9 / 10` (1005) | count of the interval between two refreshes |
+| `init_cycles` | natural | `cycles(T_INIT_PS, tck_ps)` (28572 with the default `tck_ps`) | wait cycles after reset before the first command |
+| `refresh_cycles` | natural | `cycles(T_REFI_PS, tck_ps) * 9 / 10` (1005 with the default `tck_ps`) | count of the interval between two refreshes; its product by `tck_ps` cannot pass `t_refi_ps` |
 | `capture_extra` | natural | 0 | extra clocks before sampling the read data, to compensate the phase of the board |
 | `sync_req` | boolean | true | true sends the request toggle through a synchronizer, false uses it directly because it comes from this clock |
 | `dq_width` | natural | 16 | width of the chip data bus in bits, 16 or 32, which sets the burst of $B = 32 / \text{dq\_width}$ beats per word |
 | `row_bits` | natural | 13 | row address bits of the chip |
 | `bank_bits` | natural | 2 | bank address bits of the chip |
 | `col_bits` | natural | 10 | column address bits of the chip, at most 10 because bit 10 of `o_dram_addr` is the auto-precharge |
-| `cas_ck` | natural, 2 or 3 | `CAS_LATENCY` (3) | CAS latency in clocks, programmed into the mode register; 2 requires a period of at least `T_CK_CL2_PS` |
+| `cas_ck` | natural, 2 or 3 | `CAS_LATENCY` (3) | CAS latency in clocks, programmed into the mode register; 2 requires a period of at least `t_ck_cl2_ps` |
 | `open_page` | boolean | false | false uses closed page (auto-precharge on every access); true uses open page, with one open row per bank and no auto-precharge |
+| `t_rcd_ps`, `t_rp_ps`, `t_ras_ps`, `t_rc_ps`, `t_rfc_ps`, `t_wr_ps` | natural | `T_RCD_PS`, `T_RP_PS`, `T_RAS_PS`, `T_RC_PS`, `T_RFC_PS`, `T_WR_PS` | chip timings in ps, converted into cycles with `tck_ps`; the default is the chip of [sdram_timings](sdram_timings.md), and another chip takes the values from `chips/` |
+| `t_refi_ps` | natural | `T_REFI_PS` | refresh interval of the chip in ps, the limit of `refresh_cycles` |
+| `t_ck_cl2_ps` | natural | `T_CK_CL2_PS` | shortest clock period of the chip with CAS latency 2 |
 
 ### 2.2. Request ports
 
@@ -183,7 +186,7 @@ Each row hit saves $C_{RCD}$ clocks, and each row miss costs $C_{RP}$ clocks mor
 
 | Instance | Where | How it connects the controller |
 | :--- | :--- | :--- |
-| `inst_ctrl` in `sdram_system` | simulation top of the subsystem | behind [sdram_arbiter](sdram_arbiter.md), with `sync_req` false and `tck_ps`, `init_cycles` and `refresh_cycles` passed from the top generics |
+| `inst_ctrl` in `sdram_system` | simulation top of the subsystem | behind [sdram_arbiter](sdram_arbiter.md), with `sync_req` false and `tck_ps`, `init_cycles` and `refresh_cycles` passed from the top generics (zero in `init_cycles` or `refresh_cycles` derives the value from `tck_ps`) |
 | `inst_ctrl` in `sdram_bist_system` | simulation top of the self test | connected directly to the self test, with default `sync_req` and `capture_extra` from the top generic |
 
 With `capture_extra` equal to 1, the top of the self test registers the data pins once before they enter the controller. The DQ pins are resolved outside the controller. The top places `o_dram_dq_out` on the pins when `o_dram_dq_oe` is `'1'`, and the chip model ([sdram_model](sdram_model.md)) drives the pins otherwise. The synchronizer instantiated comes from Common-Components (`src/common/src/synchronizer.vhd`), which the tests compile before the controller.
