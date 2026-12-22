@@ -9,8 +9,8 @@
 -- addr/wdata/byteena/rden/wren enquanto o estágio de memória está parado; ready
 -- sobe quando o acesso termina e permanece em nível alto até mem_advance; rdata
 -- só muda nessa borda. Um acerto leva dois clocks (as RAMs têm leitura
--- registrada, como as RAMs de bloco da FPGA); uma falha leva os quatro acessos
--- de palavra da linha, mais quatro antes se a linha a trocar estiver suja.
+-- registrada, como as RAMs de bloco da FPGA); uma falha emite um pedido de linha de quatro palavras (o_d_line),
+-- precedido de uma escrita de linha se a linha a trocar estiver suja.
 --
 -- hit_latency = 1: um acerto leva um clock de parada. As RAMs de dados e de tags e a memória interna são lidas um ciclo
 -- antes do acesso, com i_addr_nx (o endereço efetivo que o estágio EX entrega ao MEM no próximo avanço, a saída do
@@ -27,9 +27,9 @@
 --
 -- Lado da memória: uma palavra por vez em d_*, com o mesmo contrato (o pedido
 -- fica até d_ready, e d_ready é consumido pela própria cache, porque o resto do
--- pipeline está parado). O AXI4-Lite não carrega rajada, então a linha se move
--- como quatro acessos de uma palavra; a porta é a que o axi_master_bridge
--- converte em AXI4-Lite.
+-- pipeline está parado). Uma falha e a escrita de volta são pedidos de linha (o_d_line alto, as palavras 1 a 3 em
+-- o_d_wdata_x e i_d_rdata_x), e os stores e os loads sem cache são pedidos de uma palavra; a porta é a que o
+-- axi_master_bridge converte em AXI4.
 --
 -- flush: um pedido (um pulso basta) para escrever de volta toda linha suja (as
 -- linhas continuam válidas e ficam limpas); com invalidate no mesmo clock, depois
@@ -299,7 +299,6 @@ architecture rtl of dcache is
     -- Memória de tags: uma tag por linha.
     type tag_t is array(0 to LINES - 1) of std_logic_vector(TAG_BITS - 1 downto 0);
 
-    -- Palavras das 256 linhas.
     -- Tag de cada linha.
     signal tag_ram : tag_t                                := (others => (others => '0'));
     -- Bit de validade de cada linha.
@@ -417,7 +416,8 @@ architecture rtl of dcache is
     signal inv_req    : std_logic;
     -- Endereço de leitura do vetor de validade e sujeira (a linha do acesso, nunca o endereço adiantado).
     signal vd_ra      : std_logic_vector(INDEX_BITS - 1 downto 0);
-    -- Bit de validade da linha consultada, lido na mesma borda que a tag (o vetor valid não entra no caminho do acerto).
+    -- Bit de validade da linha consultada, lido na mesma borda que a tag (o vetor valid não entra no caminho do
+    -- acerto).
     signal valid_rd : std_logic;
     -- Bit de linha suja da linha consultada, lido na mesma borda que a tag.
     signal dirty_rd : std_logic;
@@ -536,7 +536,8 @@ begin
         vr_wd <= '0';
         sw_trig <= '0';
         inv_req <= '0';
-        ram_ra <= i_addr(INDEX_BITS + 3 downto 2) when (st = S_IDLE or st = S_LOOK) else cur_idx & std_logic_vector(cnt);
+        ram_ra <= i_addr(INDEX_BITS + 3 downto 2) when (st = S_IDLE or st = S_LOOK)
+                  else cur_idx & std_logic_vector(cnt);
         tag_ra <= cur_idx;
         scr_ra <= i_addr(SCR_BITS + 1 downto 2);
         hit_u  <= hit;
@@ -559,7 +560,8 @@ begin
         scr_ra <= ea_mux(SCR_BITS + 1 downto 2);
 
         -- uma escrita (acerto de store, wr_q, ou store na memória interna, scr_wq) na borda da leitura adiantada e na
-        -- mesma palavra deixa o dado velho na saída da RAM; a conferência é feita no ciclo do acesso, entre registradores
+        -- mesma palavra deixa o dado velho na saída da RAM; a conferência é feita no ciclo do acesso, entre
+        -- registradores
         coll <= (wc_q and to_sl(wc_a_q = nx_q(INDEX_BITS + 3 downto 2)))
                 or (sc_q and to_sl(sc_a_q = nx_q(SCR_BITS + 1 downto 2)));
 
@@ -650,7 +652,8 @@ begin
 
     end generate gen_ra_fast;
 
-    -- porta de escrita: o acerto de um store escreve a palavra no ciclo seguinte ao S_LOOK, a partir do que ficou registrado
+    -- porta de escrita: o acerto de um store escreve a palavra no ciclo seguinte ao S_LOOK, a partir do que ficou
+    -- registrado
     -- (wr_q), e um preenchimento escreve a palavra que chegou; assim o acerto, que depende da tag lida, só alimenta
     -- registradores, e não a habilitação de escrita das RAMs
     ram_we <= '1' when wr_q = '1' or st = S_FILL_GET else '0';
@@ -792,20 +795,23 @@ begin
     proc_cache_fsm : process (i_clk) is
 
         -- Índice de linha usado no processo.
-        variable ci      : integer range 0 to LINES - 1;
+        variable ci        : integer range 0 to LINES - 1;
         -- Linhas da região pedida menos uma, em linhas de 16 bytes.
-        variable span_m1 : unsigned(ADDR_BITS - 5 downto 0);
+        variable span_m1   : unsigned(ADDR_BITS - 5 downto 0);
         -- Um store entra na fila neste ciclo.
-        variable push_v  : boolean;
+        variable push_v    : boolean;
         -- Um store sai da fila neste ciclo.
-        variable pop_v   : boolean;
+        variable pop_v     : boolean;
+        -- Um store que acerta marca a linha ci como suja neste ciclo.
+        variable dirty_now : boolean;
 
     begin
 
         if rising_edge(i_clk) then
-            fd_i   <= '0';
-            push_v := false;
-            pop_v  := false;
+            fd_i      <= '0';
+            push_v    := false;
+            pop_v     := false;
+            dirty_now := false;
             if i_rst = '1' then
                 dr         <= DR_IDLE;
                 wb_cnt     <= 0;
@@ -822,12 +828,15 @@ begin
                 inv_run    <= '0';
                 d_rden_i   <= '0';
                 d_wren_i   <= '0';
+                d_line_i   <= '0';
+                d_be_i     <= (others => '1');
                 cnt        <= (others => '0');
             else
                 ci   := to_integer(unsigned(cur_idx));
                 rq_v <= '0';
                 if i_inval_region = '1'
-                   and unsigned(i_inval_last(ADDR_BITS - 1 downto 4)) >= unsigned(i_inval_first(ADDR_BITS - 1 downto 4)) then
+                   and unsigned(i_inval_last(ADDR_BITS - 1 downto 4))
+                   >= unsigned(i_inval_first(ADDR_BITS - 1 downto 4)) then
                     span_m1  := unsigned(i_inval_last(ADDR_BITS - 1 downto 4))
                                 - unsigned(i_inval_first(ADDR_BITS - 1 downto 4));
                     rq_v     <= '1';
@@ -841,7 +850,7 @@ begin
                 end if;
                 if i_flush = '1' then
                     flush_pend <= '1';
-                    inv_pend   <= i_invalidate;
+                    inv_pend   <= inv_pend or i_invalidate;
                 end if;
 
                 case st is
@@ -871,11 +880,13 @@ begin
                                 -- load sem cache: uma palavra da memória
                                 st <= S_BY_REQ;
                             elsif (write_through or is_instr = '1' or i_bypass = '1') and i_wren = '1' then
-                                -- a RAM da cache recebe a palavra num acerto (ram_we); a memória a recebe nos dois casos.
+                                -- a RAM da cache recebe a palavra num acerto (ram_we); a memória a recebe nos dois
+                                -- casos.
                                 -- Um store à memória de instruções nunca atualiza a cache, porque ela ignora o store:
                                 -- só passa adiante
                                 if FAST and st = S_IDLE and write_buffer > 0 and wb_cnt < WB_DEPTH then
-                                    -- com a fila livre o store entra nela já neste ciclo (o que S_WT_REQ faria no seguinte)
+                                    -- com a fila livre o store entra nela já neste ciclo (o que S_WT_REQ faria no
+                                    -- seguinte)
                                     wb_a(wb_wr) <= wt_addr;
                                     wb_d(wb_wr) <= i_wdata;
                                     wb_b(wb_wr) <= i_byteena;
@@ -887,6 +898,7 @@ begin
                             elsif hit_u = '1' then
                                 if i_wren = '1' then
                                     dirty(ci) <= '1';
+                                    dirty_now := true;
                                 elsif st = S_LOOK then
                                     pend <= ram_rd;
                                 end if;
@@ -904,8 +916,9 @@ begin
                                 end if;
                             end if;
                         elsif flush_pend = '1' then
-                            flush_pend <= '0';
+                            flush_pend <= i_flush;
                             inv_run    <= inv_pend;
+                            inv_pend   <= i_flush and i_invalidate;
                             flushing   <= '1';
                             f_idx      <= (others => '0');
                             st         <= S_FL_TAG;
@@ -938,6 +951,7 @@ begin
                             d_addr_i  <= wt_addr;
                             d_wdata_i <= i_wdata;
                             d_be_i    <= i_byteena;
+                            d_line_i  <= '0';
                             d_wren_i  <= '1';
                             st        <= S_WT_WAIT;
                         end if;
@@ -1132,7 +1146,8 @@ begin
 
                     for i in 0 to LINES - 1 loop
 
-                        if in_region(i, rq_first, rq_off, rq_all) and dirty(i) = '0' then
+                        if in_region(i, rq_first, rq_off, rq_all) and dirty(i) = '0'
+                           and not (dirty_now and i = ci) then
                             valid(i) <= '0';
                         end if;
 

@@ -18,6 +18,7 @@ Sources live in `src/`. The `SoC/` folders hold portable VHDL, and target-specif
 | [`boot_memory`](docs/en/rom/boot_memory.md) | Boot memory, 4 KB by default. |
 | [`flash`](docs/en/rom/flash.md) | Internal instruction memory, dual port. |
 | [`lut_flash`](docs/en/rom/lut_flash.md) | Internal instruction memory kept in logic. |
+| [`flash_store`](docs/en/rom/flash_store.md) | Internal storage of the emulated flash chip. |
 | [`ram`](docs/en/ram/ram.md) | Internal data memory, 256 KB by default. |
 | [`onchip_ram_port`](docs/en/ram/onchip_ram_port.md) | Lets the internal data memory sit behind a cache. |
 
@@ -61,6 +62,9 @@ Sources live in `src/`. The `SoC/` folders hold portable VHDL, and target-specif
 | [`mem_region_router`](docs/en/cache/mem_region_router.md) | Sends each request to flash or SDRAM. |
 | [`mem_range_decoder`](docs/en/cache/mem_range_decoder.md) | Joins several memory chips as address ranges. |
 | [`flash_arbiter`](docs/en/cache/flash_arbiter.md) | Shares the flash chip between two masters. |
+| [`flash_chip`](docs/en/rom/flash_chip.md) | Read-only model of the external flash chip, with configurable latency. |
+| [`flash_cmd_port`](docs/en/rom/flash_cmd_port.md) | Command port (erase, program, protect) of the flash chip model. |
+| [`latency_counter`](docs/en/latency/latency_counter.md) | Counts the latency of the emulated memory models. |
 
 ### 1.6. Bus bridges
 

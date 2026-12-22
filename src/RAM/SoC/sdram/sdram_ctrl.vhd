@@ -50,9 +50,9 @@ entity sdram_ctrl is
         -- Período do clock em picossegundos, base da conversão dos tempos do chip em ciclos.
         tck_ps         : natural := T_CK_PS;
         -- Ciclos de espera após a energização antes do primeiro comando (reduzível em simulações curtas).
-        init_cycles    : natural := cycles(T_INIT_PS, T_CK_PS);
+        init_cycles    : natural := cycles(T_INIT_PS, tck_ps);
         -- Ciclos entre dois comandos AUTO REFRESH (reduzível em simulações curtas).
-        refresh_cycles : natural := cycles(T_REFI_PS, T_CK_PS) * 9 / 10;
+        refresh_cycles : natural := cycles(T_REFI_PS, tck_ps) * 9 / 10;
         -- Clocks extras antes de amostrar o dado lido (ajuste de fase da placa e do clock).
         capture_extra  : natural := 0;
         -- Verdadeiro: req_tog vem de outro clock e é sincronizado aqui; falso: vem deste clock (o árbitro) e é usado
@@ -66,11 +66,28 @@ entity sdram_ctrl is
         bank_bits      : natural := 2;
         -- Bits do endereço de coluna do chip (no máximo 10, o A10 é o auto-precharge).
         col_bits       : natural := 10;
-        -- Latência CAS em clocks; a 2 exige um período de pelo menos T_CK_CL2_PS.
+        -- Latência CAS em clocks; a 2 exige um período de pelo menos t_ck_cl2_ps.
         cas_ck         : natural range 2 to 3 := CAS_LATENCY;
         -- Verdadeiro: política de página aberta (acompanha a linha aberta de cada banco, sem auto-precharge); falso:
         -- política de página fechada (todo acesso usa auto-precharge).
-        open_page      : boolean := false
+        open_page      : boolean := false;
+        -- ACTIVE até READ/WRITE (tRCD) do chip, em picossegundos; o padrão é o do chip do pacote, e outro chip o recebe
+        -- do catálogo chips/.
+        t_rcd_ps       : natural := T_RCD_PS;
+        -- PRECHARGE até ACTIVE (tRP) do chip, em picossegundos.
+        t_rp_ps        : natural := T_RP_PS;
+        -- ACTIVE até PRECHARGE (tRAS) do chip, em picossegundos.
+        t_ras_ps       : natural := T_RAS_PS;
+        -- ACTIVE até ACTIVE no mesmo banco (tRC) do chip, em picossegundos.
+        t_rc_ps        : natural := T_RC_PS;
+        -- AUTO REFRESH até qualquer comando (tRFC) do chip, em picossegundos.
+        t_rfc_ps       : natural := T_RFC_PS;
+        -- Último dado de escrita até PRECHARGE (tWR) do chip, em picossegundos.
+        t_wr_ps        : natural := T_WR_PS;
+        -- Intervalo entre refreshes (tREFI) do chip, em picossegundos: refresh_cycles não pode passar dele.
+        t_refi_ps      : natural := T_REFI_PS;
+        -- Menor período de clock com latência CAS 2 (tCK2) do chip, em picossegundos.
+        t_ck_cl2_ps    : natural := T_CK_CL2_PS
     );
     port (
         -- Clock do módulo.
@@ -142,20 +159,21 @@ architecture rtl of sdram_ctrl is
     -- Bytes do barramento DQ (largura da máscara DQM).
     constant DQB       : natural                               := dq_width / 8;
     -- Registrador de modo da rajada desta largura, no barramento de endereço do chip.
-    constant MODE_A    : std_logic_vector(A_BITS - 1 downto 0) := dram_fit_a(dram_mode_register(dq_width, cas_ck), A_BITS);
+    constant MODE_A    : std_logic_vector(A_BITS - 1 downto 0) :=
+        dram_fit_a(dram_mode_register(dq_width, cas_ck), A_BITS);
 
     -- ACTIVE até READ/WRITE, em ciclos.
-    constant C_RCD           : natural := cycles(T_RCD_PS, tck_ps);
+    constant C_RCD           : natural := cycles(t_rcd_ps, tck_ps);
     -- PRECHARGE até ACTIVE, em ciclos.
-    constant C_RP            : natural := cycles(T_RP_PS, tck_ps);
+    constant C_RP            : natural := cycles(t_rp_ps, tck_ps);
     -- ACTIVE até ACTIVE no mesmo banco, em ciclos.
-    constant C_RC            : natural := cycles(T_RC_PS, tck_ps);
+    constant C_RC            : natural := cycles(t_rc_ps, tck_ps);
     -- AUTO REFRESH até qualquer comando, em ciclos.
-    constant C_RFC           : natural := cycles(T_RFC_PS, tck_ps);
+    constant C_RFC           : natural := cycles(t_rfc_ps, tck_ps);
     -- Último dado de escrita até PRECHARGE, em ciclos.
-    constant C_WR            : natural := cycles(T_WR_PS, tck_ps);
+    constant C_WR            : natural := cycles(t_wr_ps, tck_ps);
     -- ACTIVE até PRECHARGE, em ciclos.
-    constant C_RAS           : natural := cycles(T_RAS_PS, tck_ps);
+    constant C_RAS           : natural := cycles(t_ras_ps, tck_ps);
     -- Bancos do chip.
     constant NBANKS          : natural := 2 ** bank_bits;
     -- ACTIVE até o próximo ACTIVE de um acesso de página fechada: o maior entre tRC e o caminho de leitura (ACTIVE,
@@ -265,6 +283,31 @@ begin
     -- dispositivo deste bloco supõem a palavra de 32 bits e só elaboram com XLEN = 32.
     assert XLEN = 32
         report "este bloco só elabora com XLEN = 32"
+        severity failure;
+
+    -- A largura de DQ é uma das duas que a rajada de uma palavra de 32 bits aceita.
+    assert dq_width = 16 or dq_width = 32
+        report "dq_width deve ser 16 ou 32"
+        severity failure;
+
+    -- O A10 do chip é o auto-precharge, então a coluna ocupa no máximo 10 bits.
+    assert col_bits >= 1 and col_bits <= 10
+        report "col_bits deve estar entre 1 e 10"
+        severity failure;
+
+    -- O contador de refresh precisa de pelo menos um clock, e o intervalo dele não passa de tREFI do chip.
+    assert refresh_cycles >= 1 and refresh_cycles * tck_ps <= t_refi_ps
+        report "refresh_cycles x tck_ps deve ficar entre 1 clock e tREFI do chip"
+        severity failure;
+
+    -- Com latência CAS 2 o clock precisa respeitar o tCK2 do chip.
+    assert cas_ck /= 2 or tck_ps >= t_ck_cl2_ps
+        report "cas_ck = 2 exige tck_ps >= t_ck_cl2_ps"
+        severity failure;
+
+    -- O chip tem ao menos um bit de linha e um de banco.
+    assert row_bits >= 1 and bank_bits >= 1
+        report "row_bits e bank_bits devem ser pelo menos 1"
         severity failure;
 
     -- Leva o toggle de pedido do clock do core ao do controlador (sem uso quando sync_req = false).

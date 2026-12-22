@@ -40,7 +40,8 @@ package cache_pkg is
     pure function index_bits_of (bits : positive) return natural;
 
     -- Janela efetiva de uma cache, o menor valor entre window e ADDR_BITS. Falha quando ela não deixa um bit de tag
-    -- acima dos index_bits do índice e dos 4 bits do deslocamento na linha, ou seja, quando a cache é maior que o espaço
+    -- acima dos index_bits do índice e dos 4 bits do deslocamento na linha, ou seja, quando a cache é maior que o
+    -- espaço
     -- físico.
 
     pure function cache_window (

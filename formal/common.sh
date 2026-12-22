@@ -1,4 +1,4 @@
-# shellcheck shell=bash
+#!/bin/bash
 # Carregado (source) pelos scripts formal/*/run.sh, nunca executado. Roda
 # as provas lado a lado, no máximo FORMAL_JOBS por vez (padrão: os núcleos,
 # até 8), com o engine de FORMAL_ENGINE. Quem o carrega define BLOCK, SRC,

@@ -28,6 +28,8 @@ authors:
 repository-code: "https://github.com/insper-riscv/Memory"
 url: "https://github.com/insper-riscv/Memory"
 license: Apache-2.0
+version: "0.21.6"
+date-released: "2026-12-21"
 keywords:
   - RISC-V
   - VHDL

@@ -26,6 +26,10 @@
 -- e o que as RAMs leram. Com os dois clocks iguais o comportamento é o de um
 -- clock só.
 --
+-- Relação de fase: os dois clocks têm a mesma frequência e a mesma fonte, com qualquer defasagem de zero a menos de um
+-- período. Os cruzamentos não têm sincronizador, então a análise de tempo da plataforma limita cada caminho entre os
+-- clocks a um período do clock de destino (set_max_delay); frequências diferentes não são aceitas.
+--
 -- Lado da memória: o mesmo contrato da dcache. Um pedido de linha (quatro
 -- palavras, d_line alto, as três últimas em d_rdata_x) fica em d_addr e d_rden
 -- até d_ready; d_advance o responde.
@@ -410,7 +414,8 @@ begin
                 end if;
                 miss_a <= addr_q;
                 if i_inval_region = '1'
-                   and unsigned(i_inval_last(ADDR_BITS - 1 downto 4)) >= unsigned(i_inval_first(ADDR_BITS - 1 downto 4)) then
+                   and unsigned(i_inval_last(ADDR_BITS - 1 downto 4))
+                   >= unsigned(i_inval_first(ADDR_BITS - 1 downto 4)) then
                     span_m1  := unsigned(i_inval_last(ADDR_BITS - 1 downto 4))
                                 - unsigned(i_inval_first(ADDR_BITS - 1 downto 4));
                     rq_v     <= '1';

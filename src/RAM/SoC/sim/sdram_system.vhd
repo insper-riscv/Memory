@@ -17,10 +17,10 @@ entity sdram_system is
     generic (
         -- Período do clock em picossegundos.
         tck_ps         : natural := T_CK_PS;
-        -- Ciclos de espera após a energização antes do primeiro comando.
-        init_cycles    : natural := cycles(T_INIT_PS, T_CK_PS);
-        -- Ciclos entre dois refreshes.
-        refresh_cycles : natural := cycles(T_REFI_PS, T_CK_PS) * 9 / 10;
+        -- Ciclos de espera após a energização antes do primeiro comando; zero deriva de tck_ps.
+        init_cycles    : natural := 0;
+        -- Ciclos entre dois refreshes; zero deriva de tck_ps.
+        refresh_cycles : natural := 0;
         -- Arquivo com a imagem inicial do chip.
         init_file      : string  := "";
         -- Largura do barramento de dados DQ do chip, em bits (16 ou 32).
@@ -137,6 +137,12 @@ entity sdram_system is
 end entity sdram_system;
 
 architecture rtl of sdram_system is
+
+    -- Ciclos de espera da energização: o generic, ou o derivado de tck_ps quando ele é zero.
+    constant INIT_EFF    : natural := work.utils_pkg.pick(init_cycles = 0, cycles(T_INIT_PS, tck_ps), init_cycles);
+    -- Ciclos entre refreshes: o generic, ou 90 % de tREFI em ciclos de tck_ps quando ele é zero.
+    constant REFRESH_EFF : natural :=
+        work.utils_pkg.pick(refresh_cycles = 0, cycles(T_REFI_PS, tck_ps) * 9 / 10, refresh_cycles);
 
     -- Bits do endereço de palavra de 32 bits do chip.
     constant ADDR_BITS : natural := dram_word_addr_bits(row_bits, bank_bits, col_bits, dq_width);
@@ -458,7 +464,9 @@ begin
 
     inst_ctrl : entity work.sdram_ctrl
         generic map (
-            tck_ps   => tck_ps, init_cycles => init_cycles, refresh_cycles => refresh_cycles,
+            tck_ps => tck_ps,
+            init_cycles => INIT_EFF,
+            refresh_cycles => REFRESH_EFF,
             sync_req => false, dq_width => dq_width, row_bits => row_bits, bank_bits => bank_bits,
             col_bits => col_bits, cas_ck => cas_ck, open_page => open_page
         )
